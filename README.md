@@ -4,11 +4,11 @@ Add this source in SideStore → Sources → +:
 
 https://raw.githubusercontent.com/noahmumbert-hub/noahmumbert-hub-pivot-ios-build/ipa-builds/source.json
 
-Current update: **1.18.10 / build 100.369.3**, iOS 17.0+.
+Current update: **1.18.11 / build 100.370.1**, iOS 17.0+.
 
-Fixed the clipped outer edge of the refresh button on Waits and Shows. Its size and position now match Plan, including while the arrow rotates and at large text sizes.
+X2 has permanently retired at Six Flags Magic Mountain. It no longer appears in the active map, ride search, wait list, or new routes, even if a provider lists it as open. Saved day packs keep their original X2 stops and ride details.
 
-IPA SHA-256: `5abc7a731e493b2c6f0924d670f3a8700b46e11469aabb1b4ec5c789744fdcb8`. [Tested build](https://github.com/noahmumbert-hub/noahmumbert-hub-pivot-ios-build/actions/runs/44524660178).
+IPA SHA-256: `8209959eb0958643295be5177eca4c89c15642ef9ec44fd7f7d65421466fdc98`. [Tested build](https://github.com/noahmumbert-hub/noahmumbert-hub-pivot-ios-build/actions/runs/45137364738).
 The unsigned IPA preserves `com.noahmumbert.PIVOT` and its Live Activity extension.
 Install as an update using the same signing identity; keep the existing app installed to retain saved data.
 Native unit and simulator UI tests passed for this build. Physical SideStore installation remains untested.
