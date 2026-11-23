@@ -2,6 +2,14 @@
   "schemaVersion": 1,
   "records": [
     {
+      "key": "32-54316865275675",
+      "rideName": "X2",
+      "parkName": "Six Flags Magic Mountain",
+      "state": "retired-hold-active-ride-photo-encodes",
+      "reason": "The operator permanently retired X2. Preserve existing artwork and provenance for historical records.",
+      "sourceURL": "https://www.sixflags.com/blog/retiring-x2-magic-mountain"
+    },
+    {
       "key": "33-243330476059929",
       "rideName": "Sylvester’s Pounce & Bounce",
       "parkName": "Six Flags Discovery Kingdom",

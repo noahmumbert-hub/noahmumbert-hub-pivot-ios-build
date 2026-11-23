@@ -414,11 +414,16 @@ private struct NativeFavoriteSelectionView: View {
 
     private var options: [(id: Int, name: String, land: String)] {
         var rides: [Int: (id: Int, name: String, land: String)] = [:]
-        for ride in savedRides { rides[ride.id] = (ride.id, ride.name, ride.land) }
+        let favorites = experience.favorites(for: park)
+        for ride in savedRides {
+            guard favorites.contains(ride.id) || !NativeRetiredAttractions.excludes(
+                parkID: park.id, rideID: ride.id, name: ride.name) else { continue }
+            rides[ride.id] = (ride.id, ride.name, ride.land)
+        }
         if store.snapshot?.parkId == park.id {
             for ride in store.reviewedRides { rides[ride.id] = (ride.id, ride.name, ride.land) }
         }
-        for id in experience.favorites(for: park) where rides[id] == nil {
+        for id in favorites where rides[id] == nil {
             rides[id] = (id, "Saved favorite #\(id) · not in current feed", "")
         }
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -437,19 +442,21 @@ private struct NativeFavoriteSelectionView: View {
                     ForEach(options, id: \.id) { ride in
                         let current = RideWaitPresentation.resolve(rideID: ride.id, parkID: park.id,
                             snapshot: store.snapshot, refreshFailed: store.errorMessage != nil, at: date)
+                        let status = NativeRetiredAttractions.excludes(parkID: park.id, rideID: ride.id, name: ride.name)
+                            ? "Retired · saved favorite" : current.title
                         Toggle(isOn: Binding(get: { experience.favorites(for: park).contains(ride.id) }, set: {
                             experience.setFavorite($0, rideID: ride.id, park: park)
                         })) {
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(ride.name).font(.body.weight(.semibold)).fixedSize(horizontal: false, vertical: true)
-                                Text([ride.land, current.title].filter { !$0.isEmpty }.joined(separator: " · "))
+                                Text([ride.land, status].filter { !$0.isEmpty }.joined(separator: " · "))
                                     .font(.caption).foregroundStyle(Color.pivotMuted)
                                     .fixedSize(horizontal: false, vertical: true)
                             }
                         }
                         .frame(minHeight: 44)
                         .accessibilityIdentifier("favorite-ride-\(ride.id)")
-                        .accessibilityLabel([ride.name, ride.land, current.title].filter { !$0.isEmpty }.joined(separator: ". "))
+                        .accessibilityLabel([ride.name, ride.land, status].filter { !$0.isEmpty }.joined(separator: ". "))
                     }
                 }
             }

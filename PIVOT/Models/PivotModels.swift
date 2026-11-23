@@ -1068,6 +1068,10 @@ enum NativeOpeningEligibility {
 /// https://touringplans.com/universal-studios-florida/attractions/fast-and-furious-supercharged
 enum NativeRetiredAttractions {
     static func excludes(parkID: Int, rideID: Int, name: String, entityID: String? = nil) -> Bool {
+        if parkID == FloridaPark.sixFlagsMagicMountain.rawValue {
+            // Six Flags permanently retired X2. Match its identifiers even if the feed reports OPEN.
+            return rideID == 54_316_865_275_675 || entityID == "7ac167da-22ac-45f9-b0c7-4836dd7d8573"
+        }
         guard parkID == FloridaPark.universalStudiosFlorida.rawValue else { return false }
         if rideID == 6038 || entityID == "6a3ffac7-bef4-4a22-8ba6-f2963aac7f70" { return true }
         // A provider rename or remapping must not revive the same retired ride.

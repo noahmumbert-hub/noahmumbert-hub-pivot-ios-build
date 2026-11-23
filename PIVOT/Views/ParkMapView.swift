@@ -18,6 +18,12 @@ struct ParkMapPark: Decodable {
     let name: String
     let points: [ParkMapPoint]
     let missing: [ParkMapMissingPoint]
+
+    func activePoints(for park: FloridaPark) -> [ParkMapPoint] {
+        points.filter {
+            !NativeRetiredAttractions.excludes(parkID: park.id, rideID: $0.rideId ?? -1, name: $0.name, entityID: $0.id)
+        }
+    }
 }
 struct ParkMapMissingPoint: Decodable {
     let name: String
@@ -551,9 +557,7 @@ struct ParkMapView: View {
     private var rides: [LiveRide] { freshSnapshot?.rides ?? [] }
     private var allPoints: [ParkMapPoint] {
         guard let park else { return [] }
-        return (parkData?.points ?? []).filter {
-            !NativeRetiredAttractions.excludes(parkID: park.id, rideID: $0.rideId ?? -1, name: $0.name, entityID: $0.id)
-        }
+        return parkData?.activePoints(for: park) ?? []
     }
     private var points: [ParkMapPoint] {
         allPoints.filter { point in

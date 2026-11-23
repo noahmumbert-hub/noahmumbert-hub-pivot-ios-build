@@ -324,6 +324,61 @@ final class NativeDayExperienceTests: XCTestCase {
         }
     }
 
+    func testMagicMountainRetirementFiltersBundledMapEvenWithoutLiveData() throws {
+        let park = FloridaPark.sixFlagsMagicMountain
+        let bundled = try XCTUnwrap(ParkMapCatalog.load().parks[String(park.id)])
+        let x2ID = 54_316_865_275_675
+        let entityID = "7ac167da-22ac-45f9-b0c7-4836dd7d8573"
+        let activeIDs = bundled.activePoints(for: park).map(\.id)
+        XCTAssertTrue(bundled.points.contains { $0.rideId == x2ID })
+        XCTAssertEqual(activeIDs, bundled.points.filter { $0.rideId != x2ID }.map(\.id))
+        XCTAssertTrue(bundled.activePoints(for: park).contains { $0.rideId == 6_173_967_272_242 })
+        XCTAssertTrue(NativeRetiredAttractions.excludes(parkID: park.id, rideID: 999, name: "Renamed", entityID: entityID))
+        XCTAssertFalse(NativeRetiredAttractions.excludes(parkID: park.id, rideID: 999, name: "X2"))
+        XCTAssertFalse(NativeRetiredAttractions.excludes(parkID: 33, rideID: x2ID, name: "X2", entityID: entityID))
+    }
+
+    @MainActor
+    func testX2IsExcludedFromCurrentWaitsAndRoutingWhileSavedHistorySurvivesColdLaunch() throws {
+        let park = FloridaPark.sixFlagsMagicMountain
+        var x2 = ride(54_316_865_275_675, name: "X2", wait: 15)
+        x2.details = RideDetails(reviewedAt: "2026-08-01", facts: [], sources: [], unverified: [], riderNote: "Saved X2 note")
+        let control = ride(6_173_967_272_242, name: "WONDER WOMAN™ Flight of Courage")
+        let favorites: Set<Int> = [x2.id, control.id]
+        func route(_ rides: [LiveRide]) -> NativeDayRoute {
+            NativeDayPlanning.build(rides: rides, favoriteIDs: favorites, day: NativeDayState(), park: park,
+                                    startAt: now, endAt: now.addingTimeInterval(3 * 3600), now: now)
+        }
+        try withStore { store, directory, defaults in
+            var historical = snapshot(for: park)
+            historical.rides = [x2, control]
+            let savedRoute = route(historical.rides)
+            XCTAssertTrue(savedRoute.stops.contains { $0.rideID == x2.id && $0.rideName == "X2" })
+            store.setFavorite(true, rideID: x2.id, park: park)
+            try store.savePack(snapshot: historical, park: park, route: savedRoute, sourceIsLive: true, now: now)
+            try store.setProgress(.done, rideID: x2.id, park: park, now: now)
+
+            for providerRows in [[control], [x2, control]] {
+                var raw = historical
+                raw.rides = providerRows
+                let current = NativeRetiredAttractions.applying(to: raw)
+                XCTAssertEqual(current.rides.map(\.id), [control.id])
+                XCTAssertEqual(current.metrics.openCount, 1)
+                XCTAssertEqual(route(current.rides).stops.map(\.rideID), [control.id])
+            }
+
+            let reopened = NativeDayExperienceStore(directory: directory, defaults: defaults)
+            let pack = try XCTUnwrap(reopened.pack(for: park))
+            XCTAssertEqual(pack.route, savedRoute)
+            let savedRide = try XCTUnwrap(pack.rides.first { $0.id == x2.id })
+            XCTAssertEqual(savedRide.name, "X2")
+            XCTAssertEqual(savedRide.savedWaitMinutes, 15)
+            XCTAssertEqual(savedRide.details?.riderNote, "Saved X2 note")
+            XCTAssertTrue(reopened.favorites(for: park).contains(x2.id))
+            XCTAssertEqual(reopened.state(for: park, at: now).progress[x2.id], .done)
+        }
+    }
+
     @MainActor
     func testExplicitPackSaveColdLaunchAndImmutableProgress() throws {
         try withStore { store, directory, defaults in
@@ -453,8 +508,8 @@ final class NativeDayExperienceTests: XCTestCase {
         try block(NativeDayExperienceStore(directory: directory, defaults: defaults), directory, defaults)
     }
 
-    private func ride(_ id: Int, wait: Int? = 5, location: AttractionLocation? = nil) -> LiveRide {
-        LiveRide(id: id, name: "Ride \(id)", land: "Tomorrowland", status: .open, isOpen: true, waitTime: wait,
+    private func ride(_ id: Int, name: String? = nil, wait: Int? = 5, location: AttractionLocation? = nil) -> LiveRide {
+        LiveRide(id: id, name: name ?? "Ride \(id)", land: "Tomorrowland", status: .open, isOpen: true, waitTime: wait,
                  lastUpdated: now, downSince: nil, elapsedDownMinutes: nil, minimumDownMinutes: nil,
                  estimate: nil, estimateReason: nil, delayType: nil, delayEvidence: nil, weatherExposure: "INDOOR",
                  radarEligible: true, radarCategory: "RIDE", reopenPending: false, trend: [], location: location,
@@ -462,9 +517,9 @@ final class NativeDayExperienceTests: XCTestCase {
                  statusAgreement: nil, statusProvenance: nil, statusComparisonReason: nil, scheduledReason: nil, operatingWindow: nil)
     }
 
-    private func snapshot() -> LiveParkSnapshot {
-        LiveParkSnapshot(parkId: 6, park: ParkMetadata(name: "Magic Kingdom Park", destination: "Walt Disney World",
-                                                    operatorName: "Disney", country: "United States", timezone: "America/New_York"),
+    private func snapshot(for park: FloridaPark = .magicKingdom) -> LiveParkSnapshot {
+        LiveParkSnapshot(parkId: park.id, park: ParkMetadata(name: park.name, destination: park.destination,
+                                                    operatorName: park.operatorName, country: park.country, timezone: park.timeZone.identifier),
                          parkActive: true, feedHealthy: true, fetchedAt: now, sourceUpdatedAt: now,
                          sourceUpdatedAtByProvider: nil, cacheAgeSeconds: 0, rides: [ride(1)],
                          metrics: ParkMetrics(openCount: 1, downCount: 0, scheduledCount: 0, averageWait: 5, reportingCount: 1),
