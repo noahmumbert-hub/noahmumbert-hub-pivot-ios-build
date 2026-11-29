@@ -1675,6 +1675,22 @@ final class PIVOTUITests: XCTestCase {
         checkReopeningPredictions(in: ["supported", "v3", "uncalibrated"])
     }
 
+    func testScheduledRiverAdventureDetailShowsThePublishedDayOnly() {
+        let app = rootFixture(["--reference-ui-park=64", "--reference-ui-ride=5994", "--scheduled-reopening-day"])
+        defer { app.terminate() }
+        let ride = app.buttons["ride-row-action-5994"]
+        reveal(ride, in: app)
+        XCTAssertTrue(ride.isHittable)
+        ride.tap()
+        XCTAssertTrue(app.navigationBars["Ride information"].waitForExistence(timeout: 5))
+        let day = app.staticTexts["scheduled-reopen-5994"]
+        reveal(day, in: app)
+        XCTAssertEqual(day.label, "Expected reopen Dec 17, 2026")
+        XCTAssertFalse(app.staticTexts["reopening-window-5994"].exists)
+        XCTAssertFalse(app.staticTexts["reopening-best-prediction-5994"].exists)
+        screenshot("River Adventure published reopening date", app: app)
+    }
+
     func testReopeningWindowWithholdsRangeOnlyStaleAndMissingPoints() {
         checkReopeningPredictions(in: ["range-only", "stale", "missing"])
     }
@@ -1712,6 +1728,7 @@ final class PIVOTUITests: XCTestCase {
                     XCTAssertEqual(prediction.label, "Best prediction unavailable")
                 }
                 XCTAssertEqual(window.exists, hasPrediction || mode == "range-only")
+                if mode == "supported" { XCTAssertTrue(window.label.contains("–"), window.label) }
             }
             checkPrediction()
             screenshot("Reopening best prediction \(mode) row", app: app)

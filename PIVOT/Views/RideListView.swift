@@ -471,7 +471,8 @@ struct RideDetailScreenView: View {
                             }
                             if ride.status == .scheduled {
                                 if let closure = ride.scheduledClosure {
-                                    Text(closure.expectedReopenAt.map { "Expected reopen \(ParkTimeFormatter.dateTime($0, timeZone: timeZone))" } ?? "Expected reopen date not published")
+                                    Text(ParkTimeFormatter.scheduledReopenLabel(closure, timeZone: timeZone))
+                                        .accessibilityIdentifier("scheduled-reopen-\(ride.id)")
                                     Text("Reviewed operator schedule · \(closure.source.name)")
                                 }
                                 if let window = ride.operatingWindow { Text(window.label) }

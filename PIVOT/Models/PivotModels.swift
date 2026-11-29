@@ -482,6 +482,7 @@ struct ScheduledClosure: Codable, Sendable {
     let rideName: String
     let startsAt: Date
     let expectedReopenAt: Date?
+    var expectedReopenLocalDate: String? = nil
     let source: ScheduledClosureSource
     let reason: String
 }

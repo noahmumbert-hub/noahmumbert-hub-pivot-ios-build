@@ -499,6 +499,25 @@ enum ParkTimeFormatter {
         return displayFormatter("MMM d h:mm a z", timeZone: timeZone).string(from: date)
     }
 
+    static func scheduledReopenLabel(_ closure: ScheduledClosure, timeZone: TimeZone) -> String {
+        if let day = closure.expectedReopenLocalDate {
+            // Parse and display a civil date in the same fixed zone. A park's
+            // calendar day is independent of the viewer's zone or any timestamp.
+            let utc = TimeZone(secondsFromGMT: 0)!
+            let parser = DateFormatter()
+            parser.locale = Locale(identifier: "en_US_POSIX")
+            parser.calendar = Calendar(identifier: .gregorian)
+            parser.timeZone = utc
+            parser.dateFormat = "yyyy-MM-dd"
+            guard let date = parser.date(from: day), parser.string(from: date) == day else {
+                return "Expected reopen date not published"
+            }
+            return "Expected reopen \(displayFormatter("MMM d y", timeZone: utc).string(from: date))"
+        }
+        guard let instant = closure.expectedReopenAt else { return "Expected reopen date not published" }
+        return "Expected reopen \(dateTime(instant, timeZone: timeZone))"
+    }
+
     static func observationTime(_ date: Date?, timeZone: TimeZone? = nil) -> String {
         guard let date else { return "Not available" }
         return displayFormatter("h:mm:ss a z", timeZone: timeZone).string(from: date)

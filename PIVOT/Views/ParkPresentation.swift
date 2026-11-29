@@ -322,6 +322,20 @@ enum ReferenceParkUITestFixture {
                     ride["estimate"] = reopeningEstimate(at: now)
                 }
             }
+            if park == .islandsOfAdventure, point.rideId == 5994,
+               ProcessInfo.processInfo.arguments.contains("--scheduled-reopening-day") {
+                ride["status"] = "SCHEDULED"
+                ride["isOpen"] = false
+                ride["waitTime"] = NSNull()
+                ride["estimate"] = NSNull()
+                ride["scheduledReason"] = "REFURBISHMENT"
+                ride["scheduledClosure"] = [
+                    "parkId": park.id, "rideId": 5994, "rideName": point.name,
+                    "startsAt": 1_767_589_200, "expectedReopenAt": NSNull(),
+                    "expectedReopenLocalDate": "2026-12-17", "reason": "REFURBISHMENT",
+                    "source": ["name": "Universal Orlando", "url": "https://www.universalorlando.com"]
+                ] as [String: Any]
+            }
             return ride
         }
         let decoder = JSONDecoder(); decoder.dateDecodingStrategy = .secondsSince1970

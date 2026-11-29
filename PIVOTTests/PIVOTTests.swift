@@ -1865,7 +1865,8 @@ final class PIVOTTests: XCTestCase {
             rideId: 5994,
             rideName: "Jurassic Park River Adventure",
             startsAt: Self.isoDate("2026-01-05T05:00:00.000Z"),
-            expectedReopenAt: Self.isoDate("2026-12-17T05:00:00.000Z"),
+            expectedReopenAt: nil,
+            expectedReopenLocalDate: "2026-12-17",
             source: ScheduledClosureSource(
                 name: "Universal Orlando",
                 url: "https://www.universalorlando.com/web/en/us/things-to-do/rides-attractions/jurassic-park-river-adventure",
@@ -1876,10 +1877,36 @@ final class PIVOTTests: XCTestCase {
         let ride = makeRide(status: .scheduled, scheduledReason: "REFURBISHMENT", scheduledClosure: closure)
 
         XCTAssertEqual(ride.statusDescription, "Universal Orlando lists refurbishment")
-        XCTAssertEqual(ride.scheduledClosure?.expectedReopenAt, Self.isoDate("2026-12-17T05:00:00.000Z"))
+        XCTAssertEqual(ParkTimeFormatter.scheduledReopenLabel(closure, timeZone: FloridaPark.islandsOfAdventure.timeZone), "Expected reopen Dec 17, 2026")
         let pending = makeRide(id: 5994, status: .stale, statusComparisonReason: "REFURBISHMENT_RETURN_UNCONFIRMED")
         XCTAssertEqual(pending.statusDescription, "Scheduled refurbishment period ended · awaiting an operating report")
         XCTAssertNil(pending.estimate)
+    }
+
+    func testScheduledReopeningUsesPublishedDatePrecisionAndPreservesConfirmedTimes() throws {
+        var payload: [String: Any] = [
+            "parkId": 64, "rideId": 5994, "rideName": "Jurassic Park River Adventure",
+            "startsAt": "2026-01-05T05:00:00Z", "reason": "REFURBISHMENT",
+            "source": ["name": "Universal Orlando", "url": "https://www.universalorlando.com"],
+            "expectedReopenLocalDate": "2026-12-17", "expectedReopenAt": "2026-12-17T00:00:00Z"
+        ]
+        func label(in zone: TimeZone) throws -> String {
+            let closure = try PivotAPIClient.makeDecoder().decode(ScheduledClosure.self, from: JSONSerialization.data(withJSONObject: payload))
+            return ParkTimeFormatter.scheduledReopenLabel(closure, timeZone: zone)
+        }
+        let eastern = FloridaPark.islandsOfAdventure.timeZone
+        XCTAssertEqual(try label(in: eastern), "Expected reopen Dec 17, 2026")
+        XCTAssertEqual(try label(in: XCTUnwrap(TimeZone(identifier: "America/Los_Angeles"))), "Expected reopen Dec 17, 2026")
+        payload["expectedReopenLocalDate"] = "2026-02-30"
+        XCTAssertEqual(try label(in: eastern), "Expected reopen date not published")
+        payload.removeValue(forKey: "expectedReopenLocalDate")
+        payload["rideId"] = 8721
+        payload["rideName"] = "Jurassic World VelociCoaster"
+        let midnightUTC = Self.isoDate("2026-12-17T00:00:00.000Z")
+        XCTAssertEqual(try label(in: eastern), "Expected reopen \(ParkTimeFormatter.dateTime(midnightUTC, timeZone: eastern))")
+        XCTAssertTrue(try label(in: eastern).contains("7:00"))
+        payload.removeValue(forKey: "expectedReopenAt")
+        XCTAssertEqual(try label(in: eastern), "Expected reopen date not published")
     }
 
     func testReopeningEvidenceExplainsTheSecondObservationAndPreservesRevisionNumbers() {
