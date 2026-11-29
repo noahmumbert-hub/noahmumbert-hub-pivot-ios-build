@@ -7,7 +7,7 @@
   "localizedDescription": "PIVOT updates for SideStore. Uses the existing PIVOT app identity.",
   "website": "https://github.com/noahmumbert-hub/noahmumbert-hub-pivot-ios-build",
   "websiteURL": "https://github.com/noahmumbert-hub/noahmumbert-hub-pivot-ios-build",
-  "iconURL": "https://raw.githubusercontent.com/noahmumbert-hub/noahmumbert-hub-pivot-ios-build/f7b844a6da164eacea108bb1a49643e05ca7ba80/icon.png",
+  "iconURL": "https://raw.githubusercontent.com/noahmumbert-hub/noahmumbert-hub-pivot-ios-build/a69e5b4a5b240cfc4f4f41075a1a0036351eb243/icon.png",
   "tintColor": "70DFC0",
   "apps": [
     {
@@ -16,14 +16,23 @@
       "developerName": "Noah Mumbert",
       "subtitle": "Theme park companion",
       "localizedDescription": "Park wait times, ride status, weather observations, planning, shows and Live Activities.",
-      "iconURL": "https://raw.githubusercontent.com/noahmumbert-hub/noahmumbert-hub-pivot-ios-build/f7b844a6da164eacea108bb1a49643e05ca7ba80/icon.png",
+      "iconURL": "https://raw.githubusercontent.com/noahmumbert-hub/noahmumbert-hub-pivot-ios-build/a69e5b4a5b240cfc4f4f41075a1a0036351eb243/icon.png",
       "tintColor": "70DFC0",
-      "version": "1.18.11",
-      "versionDate": "2026-11-23T10:31:23Z",
-      "versionDescription": "X2 has permanently retired at Six Flags Magic Mountain. It no longer appears in the active map, ride search, wait list, or new routes, even if a provider lists it as open. Saved day packs keep their original X2 stops and ride details.",
-      "downloadURL": "https://raw.githubusercontent.com/noahmumbert-hub/noahmumbert-hub-pivot-ios-build/f7b844a6da164eacea108bb1a49643e05ca7ba80/PIVOT-1.18.11-100.370.1.ipa",
-      "size": 8641872,
+      "version": "1.18.12",
+      "versionDate": "2026-11-29T21:17:10Z",
+      "versionDescription": "Ride information now shows the published day when a park gives a reopening date without a clock time. Reopen Radar can explain when a second live observation confirms a closure. Waits can also show when a scheduled refurbishment has ended and the ride is awaiting an operating update. These states appear when the data service supplies the corresponding evidence.",
+      "downloadURL": "https://raw.githubusercontent.com/noahmumbert-hub/noahmumbert-hub-pivot-ios-build/a69e5b4a5b240cfc4f4f41075a1a0036351eb243/PIVOT-1.18.12-100.372.2.ipa",
+      "size": 8647001,
       "versions": [
+        {
+          "version": "1.18.12",
+          "buildVersion": "100.372.2",
+          "date": "2026-11-29T21:17:10Z",
+          "localizedDescription": "Ride information now shows the published day when a park gives a reopening date without a clock time. Reopen Radar can explain when a second live observation confirms a closure. Waits can also show when a scheduled refurbishment has ended and the ride is awaiting an operating update. These states appear when the data service supplies the corresponding evidence.",
+          "downloadURL": "https://raw.githubusercontent.com/noahmumbert-hub/noahmumbert-hub-pivot-ios-build/a69e5b4a5b240cfc4f4f41075a1a0036351eb243/PIVOT-1.18.12-100.372.2.ipa",
+          "size": 8647001,
+          "minOSVersion": "17.0"
+        },
         {
           "version": "1.18.11",
           "buildVersion": "100.370.1",
