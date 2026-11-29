@@ -686,6 +686,15 @@ extension ReopeningEstimate {
         return "Revision \(revision) issued \(ParkTimeFormatter.dateTime(issuedAt)). NOAA covering evidence rejected provisional park-weather classification, so a new operational estimate replaced it."
     }
 
+    var issuanceDescription: String {
+        let time = ParkTimeFormatter.dateTime(issuedAt)
+        guard revision > 0 else { return "Initial forecast issued \(time)." }
+        if revisionReason == "CLOSURE_CONFIRMED" {
+            return "Revision \(revision) issued \(time) after a second live observation confirmed the ride was still closed."
+        }
+        return "Revision \(revision) issued \(time)."
+    }
+
     var presentation: ForecastPresentation {
         presentation(timeZone: ParkTimeFormatter.selectedParkTimeZone)
     }
@@ -1241,6 +1250,9 @@ extension LiveRide {
         case .parkInactive:
             return "Park not active"
         case .stale:
+            if statusComparisonReason == "REFURBISHMENT_RETURN_UNCONFIRMED" {
+                return "Scheduled refurbishment period ended · awaiting an operating report"
+            }
             return statusAgreement == "CONFLICT"
                 ? "Status update pending · checking the newest source"
                 : "Source updated \(ParkTimeFormatter.age(lastUpdated))"

@@ -1865,18 +1865,30 @@ final class PIVOTTests: XCTestCase {
             rideId: 5994,
             rideName: "Jurassic Park River Adventure",
             startsAt: Self.isoDate("2026-01-05T05:00:00.000Z"),
-            expectedReopenAt: Self.isoDate("2026-11-20T05:00:00.000Z"),
+            expectedReopenAt: Self.isoDate("2026-12-17T05:00:00.000Z"),
             source: ScheduledClosureSource(
                 name: "Universal Orlando",
                 url: "https://www.universalorlando.com/web/en/us/things-to-do/rides-attractions/jurassic-park-river-adventure",
-                verifiedAt: Self.isoDate("2026-08-03T00:00:00.000Z")
+                verifiedAt: Self.isoDate("2026-11-29T16:29:00.000Z")
             ),
             reason: "REFURBISHMENT"
         )
         let ride = makeRide(status: .scheduled, scheduledReason: "REFURBISHMENT", scheduledClosure: closure)
 
         XCTAssertEqual(ride.statusDescription, "Universal Orlando lists refurbishment")
-        XCTAssertEqual(ride.scheduledClosure?.expectedReopenAt, Self.isoDate("2026-11-20T05:00:00.000Z"))
+        XCTAssertEqual(ride.scheduledClosure?.expectedReopenAt, Self.isoDate("2026-12-17T05:00:00.000Z"))
+        let pending = makeRide(id: 5994, status: .stale, statusComparisonReason: "REFURBISHMENT_RETURN_UNCONFIRMED")
+        XCTAssertEqual(pending.statusDescription, "Scheduled refurbishment period ended · awaiting an operating report")
+        XCTAssertNil(pending.estimate)
+    }
+
+    func testReopeningEvidenceExplainsTheSecondObservationAndPreservesRevisionNumbers() {
+        let initial = makeEstimate(phase: .upcoming)
+        let second = makeEstimate(phase: .upcoming, revision: 1, revisionReason: "CLOSURE_CONFIRMED")
+        let other = makeEstimate(phase: .upcoming, revision: 2, revisionReason: "FUTURE_REASON")
+        XCTAssertEqual(initial.issuanceDescription, "Initial forecast issued \(ParkTimeFormatter.dateTime(initial.issuedAt)).")
+        XCTAssertEqual(second.issuanceDescription, "Revision 1 issued \(ParkTimeFormatter.dateTime(second.issuedAt)) after a second live observation confirmed the ride was still closed.")
+        XCTAssertEqual(other.issuanceDescription, "Revision 2 issued \(ParkTimeFormatter.dateTime(other.issuedAt)).")
     }
 
     func testOpenToStaleToDownRetainsOpenAndEmitsEventualClosure() {
@@ -3518,6 +3530,7 @@ final class PIVOTTests: XCTestCase {
         minimumDownMinutes: Int? = nil,
         trend: [Int] = [30, 35, 40],
         statusAgreement: String? = nil,
+        statusComparisonReason: String? = nil,
         scheduledReason: String? = nil,
         scheduledClosure: ScheduledClosure? = nil,
         operatingWindow: AttractionOperatingWindow? = nil,
@@ -3563,7 +3576,7 @@ final class PIVOTTests: XCTestCase {
             scheduledClosure: scheduledClosure,
             statusAgreement: statusAgreement,
             statusProvenance: nil,
-            statusComparisonReason: nil,
+            statusComparisonReason: statusComparisonReason,
             scheduledReason: scheduledReason,
             operatingWindow: operatingWindow
         )

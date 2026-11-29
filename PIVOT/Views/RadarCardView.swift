@@ -169,7 +169,7 @@ struct RadarCardView: View {
                         } else if estimate.revisionReason == "CLEAR_INTERVAL_CONFIRMED" {
                             Text("Revision \(estimate.revision) issued \(ParkTimeFormatter.dateTime(estimate.issuedAt)) after complete NOAA frames verified 30 continuous lightning-clear minutes. Earlier forecasts remain retained for scoring.")
                         } else {
-                            Text("Initial forecast issued \(ParkTimeFormatter.dateTime(estimate.issuedAt)).")
+                            Text(estimate.issuanceDescription)
                         }
                         if estimate.lockedForOutage {
                             Text("This issued window is fixed. It does not slide with the clock; a later closed observation can create a separate conditional revision while the prior result remains pending.")
