@@ -254,6 +254,10 @@ struct RideListView: View {
                 .padding(.leading, 12)
                 .padding(.trailing, query.isEmpty ? 12 : 2)
                 .frame(minHeight: 46)
+                .background {
+                    Color.clear.contentShape(Rectangle()).onTapGesture { searchFocused = true }
+                        .accessibilityHidden(true)
+                }
                 .background(Color.pivotBackground, in: RoundedRectangle(cornerRadius: 13))
                 .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("ride-search-control")

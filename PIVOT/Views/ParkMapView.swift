@@ -519,6 +519,11 @@ private struct MapTopHeightKey: PreferenceKey {
     static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
 }
 
+private struct MapSheetHeaderHeightKey: PreferenceKey {
+    static var defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
+}
+
 struct ParkMapView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -546,6 +551,7 @@ struct ParkMapView: View {
     @State private var now = Date()
     @State private var bottomHeight: CGFloat = 60
     @State private var topHeight: CGFloat = 0
+    @State private var sheetHeaderHeight: CGFloat = 62
     @FocusState private var searchFocused: Bool
 
     private var parkData: ParkMapPark? { park.flatMap { catalog?.parks[String($0.id)] } }
@@ -601,7 +607,8 @@ struct ParkMapView: View {
                     }
                     .ignoresSafeArea(.container)
 #if DEBUG
-                    if ProcessInfo.processInfo.arguments.contains("--park-map-ui-test") || ProcessInfo.processInfo.arguments.contains("--apple-ui-test") {
+                    if !ProcessInfo.processInfo.arguments.contains("--dashboard-audit"),
+                       ProcessInfo.processInfo.arguments.contains("--park-map-ui-test") || ProcessInfo.processInfo.arguments.contains("--apple-ui-test") {
                         if ProcessInfo.processInfo.arguments.contains("--map-gesture-test"), let rect = session.gestureRect {
                             // XCTest's whole-window pinch begins over the floating controls.
                             // This transparent, noninteractive target only supplies an empty
@@ -653,7 +660,6 @@ struct ParkMapView: View {
                 }
                 .padding(.horizontal, 10)
                 .padding(.vertical, 8)
-                .dynamicTypeSize(...DynamicTypeSize.accessibility1)
                 .background(GeometryReader { proxy in
                     Color.clear.preference(key: MapTopHeightKey.self, value: proxy.size.height)
                 })
@@ -672,7 +678,7 @@ struct ParkMapView: View {
             }
             .overlay(alignment: .bottom) {
                 if park != nil, parkData != nil {
-                    mapSheet(height: geometry.size.height)
+                    mapSheet(height: geometry.size.height, bottomInset: geometry.safeAreaInsets.bottom)
                         .background(GeometryReader { proxy in
                             Color.clear.preference(key: MapBottomHeightKey.self, value: proxy.size.height)
                         })
@@ -684,6 +690,9 @@ struct ParkMapView: View {
                 // Only a settled surface reserves space. Never erase the last
                 // inset while the same session switches to the full-screen cover.
                 if height > 0 { bottomHeight = height }
+            }
+            .onPreferenceChange(MapSheetHeaderHeightKey.self) { height in
+                if height > 0 { sheetHeaderHeight = height }
             }
         }
         .background(Color.pivotBackground)
@@ -736,7 +745,13 @@ struct ParkMapView: View {
             }
             .padding(.leading, 12)
             .padding(.trailing, query.isEmpty ? 12 : 0)
+            .background {
+                Color.clear.contentShape(Rectangle()).onTapGesture { searchFocused = true }
+                    .accessibilityHidden(true)
+            }
             .pivotFloatingControl(in: RoundedRectangle(cornerRadius: 15, style: .continuous))
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("map-search-control")
             if isFullScreen || parkControls == nil {
                 fullScreenControl
             }
@@ -833,14 +848,16 @@ private extension ParkMapView {
         }
     }
 
-    func mapSheet(height: CGFloat) -> some View {
-        // Leave a strip of unobstructed native map for the zoom rail and Legal
-        // on the shortest device. Longer content scrolls within this one sheet.
-        let reservedMapHeight: CGFloat = page == .details ? 212 : 160
-        let available = max(60, height - topHeight - reservedMapHeight)
+    func mapSheet(height: CGFloat, bottomInset: CGFloat) -> some View {
+        // MapKit keeps its attribution clear of the tab bar. Allow for that
+        // clearance and the actual scaled header, then scroll only the body.
+        let clearance = max(page == .details ? 150 : 98, bottomInset + 62)
+        let available = max(60, height - topHeight - sheetHeaderHeight - clearance)
         let sheetShape = RoundedRectangle(cornerRadius: 21, style: .continuous)
         return VStack(spacing: 0) {
-            sheetHeader
+            sheetHeader.background(GeometryReader { proxy in
+                Color.clear.preference(key: MapSheetHeaderHeightKey.self, value: proxy.size.height)
+            })
             if page != .peek { Divider() }
             switch page {
             case .peek:
@@ -888,17 +905,19 @@ private extension ParkMapView {
             HStack(spacing: 4) {
                 switch page {
                 case .filters:
-                    sheetTitle("Place categories", page: .filters)
+                    sheetTitle("Place categories", compact: "Filters", page: .filters)
                     mapControl("Close filters", symbol: "xmark", id: "Cancel map categories") { show(.peek) }
                 case .places:
-                    sheetTitle(clusterPoints == nil ? "Park places" : "Places here", page: .places)
-                    Button { show(.peek) } label: {
-                        Text("Done").frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+                    sheetTitle(clusterPoints == nil ? "Park places" : "Places here", compact: "Places", page: .places)
+                    if typeSize.isAccessibilitySize {
+                        mapControl("Done", symbol: "xmark") { show(.peek) }
+                    } else {
+                        Button { show(.peek) } label: { Text("Done").pivotTouchTarget() }
+                            .padding(.trailing, 6)
                     }
-                    .padding(.trailing, 6)
                 case .details:
                     mapControl("Back to selected place", symbol: "chevron.left") { show(.selection) }
-                    sheetTitle("Ride information", page: .details)
+                    sheetTitle("Ride information", compact: "Ride", page: .details)
                     collapseControl
                 case .peek, .selection:
                     mapControl("Filter map places", symbol: category == nil
@@ -926,7 +945,6 @@ private extension ParkMapView {
         }
         .padding(.top, 7)
         .padding(.bottom, 4)
-        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         .contentShape(Rectangle())
         .simultaneousGesture(DragGesture(minimumDistance: 12).onEnded { drag in
             let delta = drag.translation
@@ -939,11 +957,16 @@ private extension ParkMapView {
         })
     }
 
-    func sheetTitle(_ title: String, page: SheetPage) -> some View {
-        Text(title).font(.headline).foregroundStyle(.primary)
+    func sheetTitle(_ title: String, compact: String, page: SheetPage) -> some View {
+        ViewThatFits(in: .horizontal) {
+            Text(title).fixedSize()
+            Text(compact).fixedSize(horizontal: false, vertical: true)
+        }
+            .font(.headline).foregroundStyle(.primary)
             .padding(.leading, 6)
             .frame(maxWidth: .infinity, alignment: .leading)
             .fixedSize(horizontal: false, vertical: true)
+            .accessibilityLabel(title)
             .accessibilityAddTraits(.isHeader)
             .accessibilityFocused($sheetFocus, equals: page)
     }

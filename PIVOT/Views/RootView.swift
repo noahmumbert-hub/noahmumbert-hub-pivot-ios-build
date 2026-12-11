@@ -14,6 +14,7 @@ struct RootView: View {
     @EnvironmentObject private var store: DashboardStore
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     @StateObject private var dayExperience = makeDayStore()
 
@@ -468,10 +469,18 @@ struct RootView: View {
                     .foregroundStyle(accent)
                     .frame(width: 28)
                     .accessibilityHidden(true)
-                Text(store.selectedPark?.name ?? "Choose your park")
-                    .font(.headline)
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.7)
+                let title = store.selectedPark?.name ?? "Choose your park"
+                Group {
+                    if typeSize >= .accessibility3 {
+                        ViewThatFits(in: .horizontal) {
+                            Text(title).fixedSize()
+                            Text("Park").fixedSize()
+                        }
+                    } else {
+                        Text(title).lineLimit(2).minimumScaleFactor(0.7)
+                    }
+                }
+                .font(.headline)
                 Image(systemName: "chevron.down")
                     .font(.caption.weight(.semibold))
                     .accessibilityHidden(true)
@@ -482,10 +491,6 @@ struct RootView: View {
             .contentShape(RoundedRectangle(cornerRadius: 14))
         }
         .buttonStyle(.plain)
-        // The embedded map must retain room for its search, zoom and Browse
-        // controls even at the largest accessibility text setting. The picker
-        // and accessibility label still expose the full park name.
-        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         .accessibilityLabel("Change park. Current park: \(store.selectedPark?.name ?? "none")")
     }
 
