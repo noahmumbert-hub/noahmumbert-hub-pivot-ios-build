@@ -362,6 +362,7 @@ case "${PIVOT_TEST_SCOPE:-all}" in
   plan-next-stop)
     test_options+=(
       -only-testing:PIVOTUITests/PIVOTUITests/testPlanClosureKeepSwapAndUndo
+      -only-testing:PIVOTUITests/PIVOTUITests/testPlanChoiceIsReachableWithLargeText
       -only-testing:PIVOTUITests/PIVOTUITests/testPlanWaitJumpPreservesPriorityAfterShow
       -only-testing:PIVOTUITests/PIVOTUITests/testPlanLongWalkProtectsShow
       -only-testing:PIVOTUITests/PIVOTUITests/testPlanWeakServiceKeepsSavedWait

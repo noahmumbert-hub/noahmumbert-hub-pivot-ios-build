@@ -4316,6 +4316,35 @@ extension PIVOTUITests {
         screenshot("Plan \(name)", app: app)
     }
 
+    func testPlanChoiceIsReachableWithLargeText() {
+        let app = planFixture("closure", extra: ["--ui-dark", "--ui-large-type"])
+        let keep = app.buttons["plan-keep"]
+        let swap = app.buttons["plan-swap"]
+        XCTAssertTrue(swap.waitForExistence(timeout: 5), app.debugDescription)
+        for id in ["plan-keep-cost", "plan-swap-cost"] {
+            let summary = app.descendants(matching: .any)[id].firstMatch
+            XCTAssertTrue(summary.exists)
+            XCTAssertTrue(summary.label.contains("min walk"))
+            XCTAssertGreaterThanOrEqual(summary.frame.minX, 0)
+            XCTAssertLessThanOrEqual(summary.frame.maxX, app.frame.maxX)
+        }
+        for control in [keep, swap] {
+            centerFullyVisible(control, in: app)
+            XCTAssertGreaterThanOrEqual(control.frame.height, 44)
+            XCTAssertTrue(control.isHittable)
+        }
+        XCTAssertFalse(keep.frame.intersects(swap.frame))
+        planCapture("large text actions", app)
+        swap.tap()
+        let undo = app.buttons["plan-undo"]
+        centerFullyVisible(undo, in: app)
+        XCTAssertTrue(undo.isHittable)
+        planCapture("large text undo", app)
+        undo.tap()
+        XCTAssertTrue(keep.waitForExistence(timeout: 5))
+        XCTAssertEqual(app.staticTexts["plan-ride-138"].label, "1. Space Mountain")
+    }
+
     func testPlanClosureKeepSwapAndUndo() {
         let app = planFixture("closure")
         let swap = app.buttons["plan-swap"]
@@ -4369,7 +4398,7 @@ extension PIVOTUITests {
         XCTAssertTrue(reason.waitForExistence(timeout: 5), app.debugDescription)
         XCTAssertEqual(app.staticTexts["plan-change"].label, "Wait up 30 min")
         XCTAssertTrue(reason.label.contains("Pirates of the Caribbean") && reason.label.contains("9 min walk")
-            && reason.label.contains("late for Castle show") && reason.label.contains("15 min arrival buffer"), reason.label)
+            && reason.label.contains("walk to Castle show") && reason.label.contains("min after its") && reason.label.contains("15 min arrival buffer"), reason.label)
         XCTAssertFalse(app.buttons["plan-swap"].exists)
         XCTAssertFalse(app.buttons["plan-undo"].exists)
         XCTAssertEqual(app.staticTexts["plan-ride-138"].label, "1. Space Mountain")

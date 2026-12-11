@@ -886,7 +886,7 @@ enum PlanTestScenario: String {
         var result = [
             ride(248, "Astro Orbiter", 5, 28.418493, -81.578989),
             ride(138, "Space Mountain", changed ? changedWait : initial, 28.418834, -81.578196),
-            self == .longWalk ? ride(137, "Pirates of the Caribbean", 5, 28.417970, -81.584225)
+            self == .longWalk ? ride(137, "Pirates of the Caribbean", 20, 28.417970, -81.584225)
                               : ride(143, "Tomorrowland Speedway", 5, 28.419368, -81.579302)
         ]
         if self == .closure || self == .weakService {

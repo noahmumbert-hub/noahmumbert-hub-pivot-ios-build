@@ -104,11 +104,15 @@ struct NativePlanChoice: Equatable {
     /// Ignore sub-minute clock movement, but never commit a different ride, wait,
     /// walk, order, or commitment than the guest just compared.
     func stillMatches(_ other: Self) -> Bool {
-        guard let swap, let next = other.swap, proposedRoute != nil, other.proposedRoute != nil else { return false }
+        guard let swap, let next = other.swap, let proposedRoute, let updated = other.proposedRoute,
+              abs(updated.generatedAt.timeIntervalSince(proposedRoute.generatedAt)) <= 60 else { return false }
         return keep.id == other.keep.id && keep.wait == other.keep.wait && keep.walkMinutes == other.keep.walkMinutes
             && swap.id == next.id && swap.wait == next.wait && swap.walkMinutes == next.walkMinutes
             && swap.transferMinutes == next.transferMinutes && fixed == other.fixed && departure == other.departure
-            && proposedRoute?.stops.map(\.id) == other.proposedRoute?.stops.map(\.id)
+            && proposedRoute.stops.map(\.id) == updated.stops.map(\.id)
+            && proposedRoute.stops.map(\.expectedWaitMinutes) == updated.stops.map(\.expectedWaitMinutes)
+            && proposedRoute.stops.map(\.walkMinutes) == updated.stops.map(\.walkMinutes)
+            && proposedRoute.commitments.map(\.commitment) == updated.commitments.map(\.commitment)
     }
 }
 
@@ -122,7 +126,7 @@ struct NativePlanReview {
     /// No invocation of the optimizer is allowed during a refresh or acceptance.
     static func evaluate(_ session: NativePlanSession, day: NativeDayState, feed: NativePlanFeed) -> Self {
         let route = session.route
-        guard feed.now < route.endAt else {
+        guard feed.now < (day.visitEnd ?? route.endAt) else {
             return Self(liveRoute: nil, issue: "Your visit has ended. Edit your departure to plan more rides.", choice: nil)
         }
         guard feed.isLive else {
@@ -130,7 +134,7 @@ struct NativePlanReview {
         }
         let planner = OrderedVisit(session: session, day: day, feed: feed)
         let disrupted = route.stops.first { stop in
-            guard day.progress[stop.id] == nil else { return false }
+            guard planner.remaining.contains(stop.id) else { return false }
             switch feed[stop.id] {
             case .closed: return true
             case let .posted(wait): return wait >= stop.expectedWaitMinutes + waitJumpMinutes
@@ -145,7 +149,7 @@ struct NativePlanReview {
         let fixed = planner.steps[index...].compactMap(\.commitment).first
         func result(_ proposal: Projection? = nil, reason: String? = nil) -> Self {
             let choice = NativePlanChoice(savedWait: disrupted.expectedWaitMinutes, keep: keepLeg,
-                fixed: fixed, departure: route.endAt, swap: proposal?.option,
+                fixed: fixed, departure: planner.endAt, swap: proposal?.option,
                 proposedRoute: proposal?.route, reason: reason)
             return Self(liveRoute: keep.route, issue: keep.issue, choice: choice)
         }
@@ -170,7 +174,7 @@ struct NativePlanReview {
             }
             guard alternative.route != nil else {
                 if rejection == nil, let issue = alternative.issue {
-                    rejection = "\(leg.name) has a \(wait) min wait and a \(leg.walkMinutes) min walk. \(issue)"
+                    rejection = "\(leg.name) has a \(wait) min posted wait and a \(leg.walkMinutes) min walk. \(issue)"
                 }
                 continue
             }
@@ -213,6 +217,8 @@ private struct Projection {
 /// slots. Nothing may move past lunch, a show or a return window to make it fit.
 private struct OrderedVisit {
     let saved: NativeDayRoute
+    let startAt: Date
+    let endAt: Date
     let feed: NativePlanFeed
     let rides: [Int: LiveRide]
     let remaining: Set<Int>
@@ -222,6 +228,8 @@ private struct OrderedVisit {
 
     init(session: NativePlanSession, day: NativeDayState, feed: NativePlanFeed) {
         saved = session.route
+        startAt = day.visitStart ?? session.route.startAt
+        endAt = day.visitEnd ?? session.route.endAt
         self.feed = feed
         rides = Dictionary(uniqueKeysWithValues: feed.rides.map { ($0.id, $0) })
         let requested = Set(day.mustDoIDs ?? [])
@@ -249,7 +257,7 @@ private struct OrderedVisit {
     }
 
     func project(_ sequence: [VisitStep], comparing target: Int?) -> Projection {
-        let start = max(feed.now, saved.startAt)
+        let start = max(feed.now, startAt)
         var cursor = start
         var location = origin.location
         var stops: [NativeDayRouteStop] = []
@@ -302,7 +310,7 @@ private struct OrderedVisit {
                 distance += walk.miles
                 location = ride.location
             case .fixed(let item):
-                guard item.startAt >= saved.startAt, item.endAt <= saved.endAt else {
+                guard item.startAt >= startAt, item.endAt <= endAt else {
                     return result("\(item.title) falls outside your visit window.")
                 }
                 guard item.startAt >= feed.now else {
@@ -312,9 +320,13 @@ private struct OrderedVisit {
                 let leaveBy = item.startAt.addingTimeInterval(-Double(walk.minutes + item.bufferMinutes) * 60)
                 let spare = recordMargin(until: leaveBy, walk: walk.minutes)
                 guard spare >= 0 else {
-                    let buffer = item.bufferMinutes == 0 ? "" : " including the \(item.bufferMinutes) min arrival buffer"
                     let time = ParkTimeFormatter.time(item.startAt, timeZone: feed.park.timeZone)
-                    return result("You’d be \(-spare) min late for \(item.title) at \(time)\(buffer) after the \(walk.minutes) min walk there.")
+                    let late = -spare - item.bufferMinutes
+                    if late > 0 {
+                        let buffer = item.bufferMinutes > 0 ? " That also loses the \(item.bufferMinutes) min arrival buffer." : ""
+                        return result("After the \(walk.minutes) min walk to \(item.title), you’d arrive \(late) min after its \(time) start.\(buffer)")
+                    }
+                    return result("The \(walk.minutes) min walk to \(item.title) leaves you \(-spare) min short of its \(item.bufferMinutes) min arrival buffer.")
                 }
                 fixed.append(NativeCommitmentStop(commitment: item, leaveBy: leaveBy,
                     transferMinutes: walk.minutes, transferDistanceMiles: walk.miles, warnings: []))
@@ -324,9 +336,9 @@ private struct OrderedVisit {
                 location = item.location
             }
         }
-        let spare = recordMargin(until: saved.endAt, walk: nil)
+        let spare = recordMargin(until: endAt, walk: nil)
         guard spare >= 0 else {
-            let time = ParkTimeFormatter.time(saved.endAt, timeZone: feed.park.timeZone)
+            let time = ParkTimeFormatter.time(endAt, timeZone: feed.park.timeZone)
             return result("You’d finish \(-spare) min after your \(time) departure.")
         }
         let scheduled = Set(stops.map(\.id))
@@ -337,11 +349,11 @@ private struct OrderedVisit {
         let other = remaining.subtracting(scheduled)
         let missing = other.filter { rides[$0] == nil }
         let unavailable = other.subtracting(missing).filter { feed[$0].minutes == nil }
-        let route = NativeDayRoute(generatedAt: feed.now, startAt: saved.startAt, endAt: saved.endAt,
+        let route = NativeDayRoute(generatedAt: feed.now, startAt: startAt, endAt: endAt,
             startLabel: origin.label, stops: stops, commitments: fixed,
             cutRideIDs: other.subtracting(unavailable).subtracting(missing).sorted(),
             unavailableRideIDs: unavailable.sorted(), missingRideIDs: missing.sorted(),
-            remainingRideCount: remaining.count, availableMinutes: Int(saved.endAt.timeIntervalSince(start) / 60),
+            remainingRideCount: remaining.count, availableMinutes: Int(endAt.timeIntervalSince(start) / 60),
             plannedMinutes: Int(ceil(cursor.timeIntervalSince(start) / 60)), walkMinutes: totalWalk, distanceMiles: distance)
         guard route.isValid else { return result("The remaining route cannot be verified.") }
         return result(nil, route: route)

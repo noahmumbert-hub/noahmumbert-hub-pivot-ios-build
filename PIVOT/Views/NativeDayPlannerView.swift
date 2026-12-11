@@ -11,6 +11,7 @@ struct NativeDayPlannerView: View {
     @State private var constraintText = ""
     @State private var constraintPreview: NativePlanConstraints?
     @State private var previewBase: NativeDayState?
+    @State private var previewedOrder: NativeDayRoute?
     @State private var constraintFeedback: String?
     @State private var showFavorites = false
     @State private var showCommitment = false
@@ -92,7 +93,7 @@ struct NativeDayPlannerView: View {
             constraintEditor(park: park, rides: feed.isLive ? feed.rides : current?.rides ?? [], day: day, window: window,
                              favorites: favorites, now: now, route: feed.isLive ? displayed : nil)
             if let displayed {
-                routeCard(displayed, park: park, day: day, feed: feed, timed: route != nil)
+                routeCard(displayed, park: park, day: day, feed: feed, favorites: favorites, timed: route != nil)
             } else {
                 Label(dashboard.isRefreshing ? "Checking current conditions…" : "Current route unavailable", systemImage: "wifi.exclamationmark")
                     .font(.headline)
@@ -120,9 +121,12 @@ struct NativeDayPlannerView: View {
                 offlineCard(park: park, snapshot: current, route: route, pack: pack, sourceIsLive: feed.isLive, now: now).padding(.top, 8)
             }
         }
+        .onChange(of: session) { _, _ in constraintPreview = nil }
+        .onChange(of: favorites) { _, _ in constraintPreview = nil }
         .onChange(of: draft, initial: true) { _, first in
             guard let first else { return }
-            perform { try experience.remember(first, day: day, favorites: favorites, park: park, now: now) }
+            do { try experience.remember(first, day: day, favorites: favorites, park: park, now: now) }
+            catch { message = error.localizedDescription }
         }
         .sheet(isPresented: $showFavorites) {
             NativeFavoriteSelectionView(park: park, savedRides: pack?.rides ?? [], experience: experience)
@@ -194,29 +198,35 @@ struct NativeDayPlannerView: View {
                     .textFieldStyle(.roundedBorder)
                     .accessibilityLabel("Day constraints")
                     .onChange(of: constraintText) { _, _ in constraintPreview = nil; constraintFeedback = nil }
-                Button("Preview changes") {
+                Button(constraintText.isEmpty ? "Preview updated order" : "Preview changes") {
                     do {
-                        let result = try NativePlanConstraints.parse(constraintText, day: day, rides: rides, park: park,
-                                                                    start: window.start, end: window.end, now: now)
-                        constraintPreview = result
+                        let request = constraintText.isEmpty
+                            ? NativePlanConstraints(day: day, reasons: ["Recalculate the remaining route with current waits."])
+                            : try NativePlanConstraints.parse(constraintText, day: day, rides: rides, park: park,
+                                                              start: window.start, end: window.end, now: now)
+                        let feed = currentFeed(park, at: Date())
+                        let draft = feed.build(favorites: favorites, day: request.day,
+                            start: request.day.visitStart ?? window.start, end: request.day.visitEnd ?? window.end)
+                        let review = draft.map {
+                            NativePlanReview.evaluate(NativePlanSession(favorites: favorites, route: $0),
+                                                      day: request.day, feed: feed)
+                        }
+                        previewedOrder = review?.liveRoute
+                        constraintFeedback = review?.issue
+                        constraintPreview = request
                         previewBase = day
-                        constraintFeedback = nil
                     } catch {
                         constraintPreview = nil
                         constraintFeedback = error.localizedDescription
                     }
-                }
+                }.disabled(constraintText.isEmpty && route == nil)
                 if let preview = constraintPreview, day == previewBase {
                     ForEach(Array(preview.reasons.enumerated()), id: \.offset) { entry in
                         Text(entry.element).font(.subheadline)
                     }
-                    if let route {
-                        let next = NativeDayPlanning.build(rides: rides, favoriteIDs: favorites, day: preview.day, park: park,
-                                                           startAt: preview.day.visitStart ?? window.start,
-                                                           endAt: preview.day.visitEnd ?? window.end, now: now)
-                        let previous = route.stops.map(\.rideID)
-                        let planned = next.stops.map(\.rideID)
-                        Text(previous == planned ? "Ride order stays the same." :
+                    if let next = previewedOrder, let route {
+                        let previous = route.stops.filter { day.progress[$0.id] == nil }.map(\.id)
+                        Text(previous == next.stops.map(\.id) ? "Ride order stays the same." :
                                 "Updated order: " + (next.stops.isEmpty ? "No rides fit." : next.stops.map(\.rideName).joined(separator: " → ")))
                             .font(.subheadline)
                         ForEach(next.cutRideIDs + next.unavailableRideIDs + next.missingRideIDs, id: \.self) { id in
@@ -224,19 +234,33 @@ struct NativeDayPlannerView: View {
                             Text(next.cutRideIDs.contains(id) ? "\(name) does not fit before a fixed stop or departure." :
                                     "\(name) has no eligible live wait for this route.").font(.caption)
                         }
-                    } else {
-                        Text("Route feasibility needs a fresh park update.").font(.caption)
-                    }
-                    Button("Apply to this visit") {
-                        do {
-                            let checked = try NativePlanConstraints.parse(constraintText, day: day, rides: rides, park: park,
-                                                                         start: window.start, end: window.end, now: now)
-                            guard checked.day == preview.day else {
-                                constraintPreview = nil; constraintFeedback = "Visit details changed. Preview again."; return
+                        Button("Apply to this visit") {
+                            perform {
+                                let feed = currentFeed(park, at: Date())
+                                guard experience.state(for: park, at: feed.now) == day,
+                                      experience.favorites(for: park) == favorites else {
+                                    throw NativeDayExperienceError.outdatedPlan
+                                }
+                                let plan = NativePlanSession(favorites: favorites, route: next)
+                                let current = NativePlanReview.evaluate(plan, day: preview.day, feed: feed)
+                                guard let checked = current.liveRoute, current.choice == nil else {
+                                    constraintPreview = nil
+                                    throw NativeDayExperienceError.outdatedPlan
+                                }
+                                try experience.applyConstraints(preview, park: park, now: feed.now, previewedRoute: checked)
+                                constraintText = ""; constraintPreview = nil; message = "Visit updated."
                             }
-                            try experience.applyConstraints(checked, park: park, now: now)
-                            constraintText = ""; constraintPreview = nil; message = "Visit updated."
-                        } catch { constraintPreview = nil; constraintFeedback = error.localizedDescription }
+                        }
+                    } else {
+                        if route == nil { Text("Route feasibility needs a fresh park update.").font(.caption) }
+                        if !constraintText.isEmpty {
+                            Button("Save constraints without reordering") {
+                                perform {
+                                    try experience.applyConstraints(preview, park: park, now: now)
+                                    constraintText = ""; constraintPreview = nil; message = "Visit updated."
+                                }
+                            }
+                        }
                     }
                 }
                 if let constraintFeedback { Text(constraintFeedback).font(.callout).accessibilityAddTraits(.updatesFrequently) }
@@ -263,11 +287,12 @@ struct NativeDayPlannerView: View {
             .sorted { $0.name < $1.name }
         let lands = Set(located.map(\.land)).sorted()
         let choices = Set(["entrance"] + located.map { "ride:\($0.id)" } + lands.map { "land:\($0)" })
-        return Picker("Start from", selection: Binding(get: { day.lastCompletedID.map { "ride:\($0)" } ?? day.start }, set: { value in
+        let selected = day.lastCompletedID.map { "ride:\($0)" } ?? day.start
+        return Picker("Start from", selection: Binding(get: { selected }, set: { value in
             perform { try experience.setStart(value, park: park, now: now) }
         })) {
             Text("Park entrance").tag("entrance")
-            if !choices.contains(day.start) { Text("Saved start unavailable · entrance fallback").tag(day.start) }
+            if !choices.contains(selected) { Text("Saved start unavailable · entrance fallback").tag(selected) }
             Section("Reviewed ride location") {
                 ForEach(located) { ride in Text(ride.name).tag("ride:\(ride.id)") }
             }
@@ -359,10 +384,11 @@ struct NativeDayPlannerView: View {
     }
 
     private func routeCard(_ route: NativeDayRoute, park: FloridaPark, day: NativeDayState,
-                           feed: NativePlanFeed, timed: Bool) -> some View {
+                           feed: NativePlanFeed, favorites: Set<Int>, timed: Bool) -> some View {
         let names = nameLookup(rides: feed.rides, saved: experience.pack(for: park)?.rides ?? [])
         let now = feed.now
-        let remaining = route.stops.filter { day.progress[$0.id] == nil }
+        let selected = favorites.union(day.mustDoIDs ?? [])
+        let remaining = route.stops.filter { selected.contains($0.id) && day.progress[$0.id] == nil }
         return VStack(alignment: .leading, spacing: 14) {
             Text("Remaining route").font(.title2.bold())
             if timed {
@@ -377,11 +403,12 @@ struct NativeDayPlannerView: View {
                 Text("Saved order · \(time(route.generatedAt, park)) · Timing unverified")
                     .font(.subheadline).foregroundStyle(.secondary)
             }
-            if now >= route.endAt { Text("Your visit window has ended. Edit it to plan more rides.").font(.callout).foregroundStyle(.orange) }
+            if now >= (day.visitEnd ?? route.endAt) { Text("Your visit window has ended. Edit it to plan more rides.").font(.callout).foregroundStyle(.orange) }
             else if route.remainingRideCount == 0 { Text("No remaining favorites. Add rides or undo a completed/skipped ride to plan again.").font(.callout) }
             if timed && !route.cutRideIDs.isEmpty {
                 Text("Off this route: \(route.cutRideIDs.map { names[$0] ?? "#\($0)" }.joined(separator: ", "))")
                     .font(.callout).foregroundStyle(.orange)
+                Text("Open Plan with constraints to preview a new order.").font(.footnote).foregroundStyle(.secondary)
             }
             if timed && !route.unavailableRideIDs.isEmpty {
                 Text("Currently unavailable or missing a posted wait: \(route.unavailableRideIDs.map { names[$0] ?? "#\($0)" }.joined(separator: ", "))")

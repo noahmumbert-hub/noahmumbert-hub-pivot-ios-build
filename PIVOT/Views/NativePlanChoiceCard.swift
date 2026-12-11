@@ -95,8 +95,7 @@ struct NativePlanChoiceCard: View {
                 Text("Saved wait \(choice.savedWait) min").font(.caption).foregroundStyle(.secondary)
             }
             if let margin = leg.margin {
-                let effect = margin < 0 ? "\(-margin) min late" : "\(margin) min to spare"
-                Text(onward + effect)
+                Text(onward + impact(margin))
                     .font(.footnote.weight(.medium)).foregroundStyle(margin < 0 ? Color.primary : accent)
             } else {
                 Text(leg.wait == .closed ? "Arrival depends on when the ride reopens." : "Arrival can’t be verified.")
@@ -105,6 +104,13 @@ struct NativePlanChoiceCard: View {
         }
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier(current ? "plan-keep-cost" : "plan-swap-cost")
+    }
+
+    private func impact(_ margin: Int) -> String {
+        guard margin < 0 else { return "\(margin) min to spare" }
+        let buffer = choice.fixed?.bufferMinutes ?? 0
+        if -margin <= buffer { return "\(-margin) min short of buffer" }
+        return "\(-margin - buffer) min late"
     }
 
     private func consequence(_ route: NativeDayRoute) -> String {

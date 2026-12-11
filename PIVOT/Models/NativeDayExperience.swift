@@ -492,8 +492,13 @@ final class NativeDayExperienceStore: ObservableObject {
 
     func plan(for park: FloridaPark, at now: Date) -> NativePlanSession? {
         let key = NativeDayPlanning.dayKey(park: park, at: now)
-        guard let plan = days[key]?.plan, plan.favorites == favorites(for: park) else { return nil }
-        return plan
+        guard let stored = days[key], let plan = stored.plan else { return nil }
+        let selected = favorites(for: park)
+        // A preference edit can remove a stop, but may not reorder the other rides.
+        // Newly selected favorites can join via an explicit preview or a swap.
+        if plan.favorites == selected { return plan }
+        guard !selected.union(stored.state.mustDoIDs ?? []).isDisjoint(with: plan.route.stops.map(\.id)) else { return nil }
+        return NativePlanSession(favorites: selected, route: plan.route)
     }
 
     /// Capture the first visible itinerary once. A refresh must never substitute
@@ -554,8 +559,11 @@ final class NativeDayExperienceStore: ObservableObject {
         try update(park, at: now) { $0.visitStart = start; $0.visitEnd = end }
     }
 
-    func applyConstraints(_ constraints: NativePlanConstraints, park: FloridaPark, now: Date) throws {
-        try update(park, at: now) { $0 = constraints.day }
+    func applyConstraints(_ constraints: NativePlanConstraints, park: FloridaPark, now: Date,
+                          previewedRoute: NativeDayRoute? = nil) throws {
+        // Only a visible, accepted preview authorizes replacing the whole order.
+        let edit = previewedRoute.map { PlanEdit.replace(NativePlanSession(favorites: favorites(for: park), route: $0)) }
+        try update(park, at: now, plan: edit ?? .amend) { $0 = constraints.day }
     }
 
     func clearRoutePreferences(park: FloridaPark, now: Date) throws {
@@ -624,9 +632,9 @@ final class NativeDayExperienceStore: ObservableObject {
     private var stateURL: URL { directory.appendingPathComponent("days-v1.json") }
     private func packURL(_ park: FloridaPark) -> URL { directory.appendingPathComponent("pack-v1-\(park.id).json") }
 
-    private enum PlanEdit { case rebuild, preserve, replace(NativePlanSession) }
+    private enum PlanEdit { case amend, preserve, replace(NativePlanSession) }
 
-    private func update(_ park: FloridaPark, at now: Date, plan: PlanEdit = .rebuild,
+    private func update(_ park: FloridaPark, at now: Date, plan: PlanEdit = .amend,
                         change: (inout NativeDayState) -> Void) throws {
         let key = NativeDayPlanning.dayKey(park: park, at: now)
         var next = state(for: park, at: now); change(&next)
@@ -634,7 +642,9 @@ final class NativeDayExperienceStore: ObservableObject {
         var updated = days
         let order: NativePlanSession?
         switch plan {
-        case .rebuild: order = nil
+        case .amend:
+            // A manual start, visit time or fixed-stop edit changes feasibility, not ride order.
+            order = self.plan(for: park, at: now).map { NativePlanSession(favorites: $0.favorites, route: $0.route) }
         case .preserve: order = days[key]?.plan
         case .replace(let session):
             guard session.isValid else { throw NativeDayExperienceError.outdatedPlan }
