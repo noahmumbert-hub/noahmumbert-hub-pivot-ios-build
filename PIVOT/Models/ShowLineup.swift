@@ -61,16 +61,21 @@ struct ShowLineup {
             let times = show.sortedShowtimes.filter { seen.insert($0.id).inserted }
             let status = show.status?.trimmingCharacters(in: .whitespacesAndNewlines).uppercased() ?? ""
             let cancelled = ["CANCELED", "CANCELLED"].contains(status)
-            let uncertain = ["UNKNOWN", "UNVERIFIED", "POSTPONED", "DELAYED", "SUSPENDED", "DOWN"].contains(status)
-            let verified = confirmed && !cancelled && !uncertain && show.sourceUpdatedAt <= now
+            // Providers can report a venue as CLOSED between confirmed starts.
+            // Unknown or disrupted statuses must not imply that a slot is definite.
+            let scheduled = ["", "OPEN", "OPERATING", "CLOSED", "SCHEDULED", "CONFIRMED", "ENABLED"].contains(status)
+            let verified = confirmed && scheduled && show.sourceUpdatedAt <= now
                 && times.allSatisfy(belongsToSchedule)
             let active = verified ? times.first { slot in
-                guard slot.isPerformance || slot.isOperatingWindow else { return false }
-                return slot.startTime <= now && (slot.endTime ?? slot.startTime) > now
+                guard (slot.isPerformance || slot.isOperatingWindow), slot.startTime <= now else { return false }
+                if let end = slot.publishedEnd { return end > now }
+                // An omitted end or an end equal to the start establishes a
+                // start minute only. Never reuse Plan's 30-minute allowance here.
+                return slot.isPerformance && calendar.isDate(slot.startTime, equalTo: now, toGranularity: .minute)
             } : nil
             let remaining = times.filter { $0.startTime > now }
             let earlier = times.filter { $0.startTime <= now && $0.id != active?.id }
-            let next = remaining.first(where: \.isPerformance) ?? remaining.first
+            let next = cancelled ? nil : (remaining.first(where: \.isPerformance) ?? remaining.first)
             let minutes: Int?
             if verified, let next, next.isPerformance {
                 minutes = Int(ceil(next.startTime.timeIntervalSince(now) / 60))
@@ -87,9 +92,13 @@ struct ShowLineup {
             if cancelled { label = "Cancelled" }
             else if times.isEmpty { label = ShowScheduleRowFormatter.presentation(for: show, referenceDate: now).statusLabel }
             else if !verified { label = "Time unverified" }
-            else if let active, let end = active.endTime {
-                let prefix = active.isOperatingWindow ? "Available until" : "In progress until"
-                label = "\(prefix) \(ParkTimeFormatter.time(end, timeZone: park.timeZone))"
+            else if let active {
+                if let end = active.publishedEnd {
+                    let prefix = active.isOperatingWindow ? "Available until" : "In progress until"
+                    label = "\(prefix) \(ParkTimeFormatter.time(end, timeZone: park.timeZone))"
+                } else {
+                    label = "Starting now"
+                }
             } else if let next, !next.isPerformance {
                 if next.isOperatingWindow || next.isAtCapacity {
                     label = ShowScheduleRowFormatter.pillLabel(for: next, timeZone: park.timeZone)
@@ -99,8 +108,8 @@ struct ShowLineup {
             return Listing(show: show, active: active, next: next, remaining: remaining, earlier: earlier,
                            period: period, countdownMinutes: minutes, verified: verified, status: label)
         }.sorted { lhs, rhs in
-            let left = lhs.active?.endTime ?? lhs.next?.startTime ?? .distantFuture
-            let right = rhs.active?.endTime ?? rhs.next?.startTime ?? .distantFuture
+            let left = lhs.active?.endTime ?? lhs.active?.startTime ?? lhs.next?.startTime ?? .distantFuture
+            let right = rhs.active?.endTime ?? rhs.active?.startTime ?? rhs.next?.startTime ?? .distantFuture
             if left != right { return left < right }
             let comparison = lhs.show.name.localizedStandardCompare(rhs.show.name)
             return comparison == .orderedSame ? lhs.id < rhs.id : comparison == .orderedAscending
@@ -138,6 +147,7 @@ extension LiveShowtime {
 
     var isOperatingWindow: Bool { normalizedType == "operating" }
     var isAtCapacity: Bool { normalizedType == "at capacity" }
+    var publishedEnd: Date? { endTime.flatMap { $0 > startTime ? $0 : nil } }
 
     var isPerformance: Bool {
         guard endTime.map({ $0 >= startTime }) ?? true else { return false }

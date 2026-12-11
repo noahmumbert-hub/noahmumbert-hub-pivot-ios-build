@@ -174,7 +174,7 @@ private struct ShowScheduleRow: View {
     }
 
     private var nextClock: String? {
-        guard let next = row.next, next.isPerformance, row.status != "Cancelled" else { return nil }
+        guard let next = row.next, next.isPerformance else { return nil }
         return ParkTimeFormatter.time(next.startTime, timeZone: timeZone)
     }
 
@@ -259,7 +259,7 @@ private struct ShowScheduleRow: View {
     private func performance(_ slot: LiveShowtime) -> some View {
         let saved = stops.contains { $0.id == row.show.commitmentID(for: slot) }
         let canAdd = row.canPlan(slot) && !saved
-        let assumedDuration = slot.endTime == nil || slot.endTime == slot.startTime
+        let assumedDuration = slot.publishedEnd == nil
         let clock = ShowScheduleRowFormatter.pillLabel(for: slot, timeZone: timeZone)
         let spokenClock = ShowScheduleRowFormatter.accessibilityLabel(for: slot, timeZone: timeZone)
         let action = saved ? "In Plan" : canAdd ? "Add to Plan" : ""

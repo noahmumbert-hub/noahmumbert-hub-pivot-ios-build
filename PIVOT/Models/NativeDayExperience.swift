@@ -527,7 +527,7 @@ final class NativeDayExperienceStore: ObservableObject {
     /// Shows UI integration: caller presents localized errors in its own sheet/banner.
     func addShow(_ show: LiveShow, showtime: LiveShowtime, park: FloridaPark, now: Date = Date()) throws {
         guard showtime.startTime.timeIntervalSince1970.isFinite, showtime.startTime > now else { throw NativeDayExperienceError.invalidCommitment }
-        let validEnd = showtime.endTime.flatMap { $0 > showtime.startTime ? $0 : nil }
+        let validEnd = showtime.publishedEnd
         let commitment = NativeDayCommitment(id: show.commitmentID(for: showtime),
                                             title: String(show.name.prefix(100)), kind: .show,
                                             startAt: showtime.startTime, endAt: validEnd ?? showtime.startTime.addingTimeInterval(30 * 60),

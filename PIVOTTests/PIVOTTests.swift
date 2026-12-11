@@ -2069,6 +2069,40 @@ final class PIVOTTests: XCTestCase {
         XCTAssertEqual(listings(after: 600).first { $0.id == "Now" }?.period, .now)
     }
 
+    func testShowLineupDoesNotInventARunningTimeWhenOnlyTheStartIsKnown() throws {
+        let park = FloridaPark.universalStudiosFlorida
+        let now = Self.isoDate("2026-08-03T15:00:00.000Z")
+        var snapshot = try makeShowSnapshot(shows: [], sourceWarning: nil)
+        let start = now.addingTimeInterval(60)
+        for end in [nil, Optional(start)] {
+            let slot = LiveShowtime(type: "Character Appearance", startTime: start, endTime: end)
+            let later = LiveShowtime(type: "Performance Time", startTime: start.addingTimeInterval(3600), endTime: nil)
+            snapshot.shows = [LiveShow(id: "entry", name: "Entry", status: "OPERATING",
+                showtimes: [slot, later], nextShowAt: start, nextShowEndAt: end,
+                nextShowType: slot.type, sourceUpdatedAt: now)]
+            func listing(_ seconds: TimeInterval) throws -> ShowLineup.Listing {
+                try XCTUnwrap(ShowLineup(snapshot: snapshot, park: park, refreshFailed: false,
+                                         at: start.addingTimeInterval(seconds)).listings.first)
+            }
+            XCTAssertNil(slot.publishedEnd)
+            XCTAssertEqual(try listing(-1).countdown, "in 1 min")
+            XCTAssertTrue(try listing(-1).canPlan(slot))
+            for second in [0.0, 59.0] {
+                let row = try listing(second)
+                XCTAssertEqual(row.period, .now)
+                XCTAssertEqual(row.status, "Starting now")
+                XCTAssertEqual(row.next?.id, later.id)
+                XCTAssertFalse(row.canPlan(slot))
+                XCTAssertTrue(row.canPlan(later))
+            }
+            let row = try listing(60)
+            XCTAssertEqual(row.period, .next)
+            XCTAssertNil(row.active)
+            XCTAssertEqual(row.earlier.map(\.id), [slot.id])
+            XCTAssertEqual(row.countdownMinutes, 59)
+        }
+    }
+
     func testShowLineupWithholdsCountdownAndPlanningForUnverifiedTimes() throws {
         let park = FloridaPark.universalStudiosFlorida
         let now = Self.isoDate("2026-08-03T15:00:00.000Z")
