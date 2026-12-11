@@ -730,9 +730,8 @@ struct ParkMapView: View {
             HStack(spacing: 6) {
                 Image(systemName: "magnifyingglass")
                     .font(.system(size: 17)).foregroundStyle(Color.pivotMuted).accessibilityHidden(true)
-                TextField("Search park places", text: $query,
-                          prompt: Text(typeSize.isAccessibilitySize ? "Search" : "Search park places")
-                            .foregroundColor(.pivotMuted))
+                TextField("Search park places", text: $query, prompt: Text("Search").foregroundColor(.primary))
+                    .font(.body)
                     .textInputAutocapitalization(.never).autocorrectionDisabled()
                     .focused($searchFocused).submitLabel(.search).onSubmit { searchFocused = false }
                     .frame(minHeight: 44)
@@ -997,13 +996,21 @@ private extension ParkMapView {
             HStack(spacing: 6) {
                 Image(systemName: retained == nil ? "list.bullet" : "mappin.circle")
                     .font(.system(size: 16, weight: .semibold))
-                ViewThatFits(in: .horizontal) {
-                    Text(retained?.name ?? browsing).fixedSize()
-                    Text(retained == nil ? result : "Selected place").fixedSize()
-                    Text(retained == nil ? "Browse" : "Selected").fixedSize()
+                if let retained {
+                    ViewThatFits(in: .horizontal) {
+                        Text(retained.name).fixedSize()
+                        Text("Selected place").fixedSize()
+                        Text("Selected").fixedSize(horizontal: false, vertical: true)
+                    }
+                } else {
+                    // Wrap the same localized count as text grows. The native
+                    // keyboard and the selection page need a shorter header.
+                    Text(typeSize.isAccessibilitySize && (searchFocused || page == .selection) ? "Browse" : browsing)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-                .font(.subheadline.weight(.semibold))
             }
+            .font(.subheadline.weight(.semibold))
+            .multilineTextAlignment(.center)
             .frame(maxWidth: .infinity, minHeight: 44)
             .contentShape(Rectangle())
         }

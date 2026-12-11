@@ -374,6 +374,8 @@ case "${PIVOT_TEST_SCOPE:-all}" in
       -only-testing:PIVOTUITests/PIVOTUITests/testNativeDarkAndLargeTextSurfacesRemainReachable
       -only-testing:PIVOTUITests/PIVOTUITests/testDashboardAccessibilityAudit
       -only-testing:PIVOTUITests/PIVOTUITests/testDashboardDarkAccessibilityAudit
+      -only-testing:PIVOTUITests/PIVOTUITests/testDashboardMapAccessibilityAudit
+      -only-testing:PIVOTUITests/PIVOTUITests/testDashboardDarkMapAccessibilityAudit
       -only-testing:PIVOTUITests/PIVOTUITests/testDashboardLargestMapTargetsAndFilters
       -only-testing:PIVOTUITests/PIVOTUITests/testDashboardAnnouncementAndShowPlanning
       -only-testing:PIVOTUITests/PIVOTUITests/testDashboardStaleShowRemainsReadableWithoutCountdown
