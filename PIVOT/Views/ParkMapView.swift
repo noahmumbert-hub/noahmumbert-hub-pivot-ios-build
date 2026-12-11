@@ -234,6 +234,10 @@ private struct NativeParkMapCanvas: UIViewRepresentable {
         container.expectedSize = viewportSize
         let map = container.map
         map.delegate = context.coordinator
+        // The canvas already measures the entire distance from each screen
+        // edge, including the safe area. Applying UIKit's automatic insets too
+        // pushes selected markers under Search on short screens.
+        map.insetsLayoutMarginsFromSafeArea = false
         map.accessibilityIdentifier = "Park map"
         map.isZoomEnabled = true
         map.isScrollEnabled = true
@@ -678,7 +682,7 @@ struct ParkMapView: View {
             }
             .overlay(alignment: .bottom) {
                 if park != nil, parkData != nil {
-                    mapSheet(height: geometry.size.height, bottomInset: geometry.safeAreaInsets.bottom)
+                    mapSheet(height: geometry.size.height)
                         .background(GeometryReader { proxy in
                             Color.clear.preference(key: MapBottomHeightKey.self, value: proxy.size.height)
                         })
@@ -848,10 +852,10 @@ private extension ParkMapView {
         }
     }
 
-    func mapSheet(height: CGFloat, bottomInset: CGFloat) -> some View {
-        // MapKit keeps its attribution clear of the tab bar. Allow for that
-        // clearance and the actual scaled header, then scroll only the body.
-        let clearance = max(page == .details ? 150 : 98, bottomInset + 62)
+    func mapSheet(height: CGFloat) -> some View {
+        // Keep enough map above a selection for the marker, which extends
+        // upward from its coordinate. On short screens the sheet body scrolls.
+        let clearance: CGFloat = page == .selection || page == .details ? 198 : 120
         let available = max(60, height - topHeight - sheetHeaderHeight - clearance)
         let sheetShape = RoundedRectangle(cornerRadius: 21, style: .continuous)
         return VStack(spacing: 0) {

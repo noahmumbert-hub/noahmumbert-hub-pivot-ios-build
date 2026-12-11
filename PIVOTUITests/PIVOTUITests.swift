@@ -3580,6 +3580,22 @@ final class PIVOTUITests: XCTestCase {
         screenshot("Unverified times have no countdown or plan action", app: app)
     }
 
+    private func checkSelectedMapPin(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        let pin = app.buttons["map-pin-e3549451-b284-453d-9c31-e3b1207abd79"]
+        let field = app.descendants(matching: .any)["map-search-control"].firstMatch
+        let sheet = app.descendants(matching: .any)["Map bottom sheet"].firstMatch
+        let legal = app.links["Legal"]
+        XCTAssertTrue(pin.waitForExistence(timeout: 5), file: file, line: line)
+        waitForSettledFrames([pin, field, sheet, legal])
+        print("DASHBOARD_MAP_PIN pin=\(pin.frame) search=\(field.frame) legal=\(legal.frame) sheet=\(sheet.frame)")
+        assertParkBannerTouchTarget(pin.frame)
+        XCTAssertTrue(pin.isHittable, file: file, line: line)
+        for item in [pin, legal] {
+            XCTAssertGreaterThanOrEqual(item.frame.minY, field.frame.maxY - 1, item.label, file: file, line: line)
+            XCTAssertLessThanOrEqual(item.frame.maxY, sheet.frame.minY + 1, item.label, file: file, line: line)
+        }
+    }
+
     func testDashboardLargestMapTargetsAndFilters() {
         executionTimeAllowance = 240
         let app = rootFixture(["--reference-ui-park=5", "--dashboard-review", "--ui-largest-type", "--ui-dark"],
@@ -3629,6 +3645,7 @@ final class PIVOTUITests: XCTestCase {
         XCTAssertTrue(browse.label.contains("open rides"), browse.label)
         selectRootMapRide("Guardians", app: app)
         checkMap()
+        checkSelectedMapPin(app)
         screenshot("Largest selected place name", app: app)
         let detail = app.buttons["Ride details"]
         XCTAssertTrue(detail.waitForExistence(timeout: 5))
@@ -3686,6 +3703,7 @@ final class PIVOTUITests: XCTestCase {
         XCTAssertEqual(wait.label, "45 min")
         XCTAssertTrue(pin.waitForExistence(timeout: 5))
         waitForSettledFrames([sheet, pin])
+        checkSelectedMapPin(app)
         let selected = camera(app)
         XCTAssertTrue(selected[2].isFinite)
         XCTAssertLessThanOrEqual(legal.frame.maxY, sheet.frame.minY)
@@ -3759,6 +3777,10 @@ final class PIVOTUITests: XCTestCase {
         capture("more", after: app.buttons["Change park. Current park: EPCOT"])
         app.tabBars.buttons["Map"].tap()
         waitForCamera(app) { $0[2] > 0 && $0[2] < 20_000 }
+        // The camera can be in position before the map tiles and their credits.
+        let legal = app.links["Legal"]
+        XCTAssertTrue(legal.waitForExistence(timeout: 10))
+        waitForSettledFrames([legal, app.buttons["Browse map places"]])
         capture("map", after: app.buttons["Browse map places"])
         app.buttons["Filter map places"].tap()
         capture("map-filters", after: app.buttons["Rides"].firstMatch)
@@ -3770,6 +3792,7 @@ final class PIVOTUITests: XCTestCase {
         let guardians = app.buttons["map-place-row-e3549451-b284-453d-9c31-e3b1207abd79"]
         XCTAssertTrue(guardians.waitForExistence(timeout: 5))
         guardians.tap()
+        checkSelectedMapPin(app)
         capture("map-selected", after: app.staticTexts["Selected ride wait"])
     }
 
