@@ -56,6 +56,17 @@ struct RideWaitPresentation: Equatable {
     let waitMinutes: Int?
     let isCurrent: Bool
 
+    // A missing or expired observation says nothing about whether a ride closed.
+    func rowStatus(for status: RideStatus, parkActive: Bool) -> String? {
+        guard waitMinutes == nil else { return nil }
+        guard isCurrent else { return "Data unavailable" }
+        if !parkActive { return "Closed" }
+        switch status {
+        case .down, .scheduled, .parkInactive: return "Closed"
+        case .open, .stale, .unknown: return "Data unavailable"
+        }
+    }
+
     static func resolve(rideID: Int, parkID: Int?, snapshot: LiveParkSnapshot?,
                         refreshFailed: Bool, at now: Date) -> Self {
         func unavailable() -> Self { Self(title: "Wait unavailable", waitMinutes: nil, isCurrent: false) }

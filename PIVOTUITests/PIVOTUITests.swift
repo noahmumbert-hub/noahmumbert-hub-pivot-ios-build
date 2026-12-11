@@ -399,7 +399,7 @@ final class PIVOTUITests: XCTestCase {
         XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Remy'")).firstMatch.exists)
         reveal(app.buttons["Clear ride search"], in: app)
         app.buttons["Clear ride search"].tap()
-        let filters = app.segmentedControls["ride-status-filter"]
+        let filters = app.descendants(matching: .any)["ride-status-filter"].firstMatch
         reveal(filters, in: app); filters.buttons["Down"].tap()
         let down = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Spaceship Earth'")).firstMatch
         reveal(down, in: app)
@@ -466,7 +466,7 @@ final class PIVOTUITests: XCTestCase {
         XCTAssertTrue(visible, "Search and its result must fit together. \(trace.joined(separator: "; "))", file: file, line: line)
         guard visible else { return }
         waitForSettledFrames([search, result], file: file, line: line)
-        for element in [search, app.buttons["ride-sort-menu"], app.segmentedControls["ride-status-filter"], result] {
+        for element in [search, app.buttons["ride-sort-menu"], app.descendants(matching: .any)["ride-status-filter"].firstMatch, result] {
             assertContained(element.frame, in: safeContentViewport(in: app),
                             "Search, sort, filters and the matching ride must be fully visible together", file: file, line: line)
         }
@@ -495,7 +495,7 @@ final class PIVOTUITests: XCTestCase {
         app.buttons["Name"].tap()
         XCTAssertTrue(app.buttons["ride-sort-menu"].label.contains("Name"))
         app.buttons["Clear ride search"].tap()
-        app.segmentedControls["ride-status-filter"].buttons["Down"].tap()
+        app.descendants(matching: .any)["ride-status-filter"].firstMatch.buttons["Down"].tap()
         search.tap(); search.typeText("Spaceship\n")
         assertWaitsControlsJoinedToResult(app, rideID: 159)
         let closed = app.buttons["ride-row-action-159"]
@@ -1854,7 +1854,7 @@ final class PIVOTUITests: XCTestCase {
         // Full-screen swipes can jump between either side of this compact
         // control on SE at accessibility size. Move it toward the actual
         // content center with short drags and tap the segment itself.
-        let down = app.segmentedControls["ride-status-filter"].buttons["Down"]
+        let down = app.descendants(matching: .any)["ride-status-filter"].firstMatch.buttons["Down"]
         var lastFrame = CGRect.zero
         for _ in 0..<16 {
             let window = app.frame

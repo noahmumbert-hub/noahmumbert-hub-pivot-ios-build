@@ -6,6 +6,25 @@ import UIKit
 @testable import PIVOT
 
 final class PIVOTTests: XCTestCase {
+    func testWaitRowsDistinguishARealClosureFromMissingData() {
+        func label(_ status: RideStatus, wait: Int? = nil, failed: Bool = false) -> String? {
+            let ride = makeRide(status: status, waitTime: wait)
+            let value = RideWaitPresentation.resolve(rideID: ride.id, parkID: 6,
+                snapshot: makeSnapshot(sourceOffset: 0, ride: ride), refreshFailed: failed, at: start)
+            return value.rowStatus(for: status, parkActive: true)
+        }
+        for status in [RideStatus.down, .scheduled, .parkInactive] {
+            XCTAssertEqual(label(status, wait: 45), "Closed")
+            XCTAssertEqual(label(status, wait: 45, failed: true), "Data unavailable")
+        }
+        for status in [RideStatus.open, .stale, .unknown("No status")] {
+            XCTAssertEqual(label(status), "Data unavailable")
+        }
+        XCTAssertEqual(label(.open, wait: -1), "Data unavailable")
+        XCTAssertNil(label(.open, wait: 0))
+        XCTAssertNil(label(.open, wait: 105))
+    }
+
     func testRideSearchWaitsFollowLatestSnapshotAndOperatingStates() {
         func present(_ ride: LiveRide) -> RideWaitPresentation {
             RideWaitPresentation.resolve(rideID: ride.id, parkID: 6,

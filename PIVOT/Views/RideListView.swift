@@ -97,7 +97,8 @@ struct RideListView: View {
                             .pivotCard()
                         } else {
                             ForEach(rides) { ride in
-                                RideRowView(ride: ride, timeZone: store.selectedPark?.timeZone ?? ParkTimeFormatter.selectedParkTimeZone) { selectedRide = ride }
+                                RideRowView(ride: ride, timeZone: store.selectedPark?.timeZone ?? ParkTimeFormatter.selectedParkTimeZone,
+                                    showReopening: effectiveFilter == .radar) { selectedRide = ride }
                                 if ride.id != rides.last?.id { Divider().padding(.leading, 16) }
                             }
                         }
@@ -120,8 +121,9 @@ struct RideListView: View {
             Section {
                 controls
                     .buttonStyle(.plain)
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 10)
+                    .padding(.horizontal, PivotLayout.gutter)
+                    .padding(.top, 12)
+                    .padding(.bottom, 6)
                     .accessibilityElement(children: .contain)
                     .accessibilityIdentifier("waits-controls-row")
                     .listRowInsets(EdgeInsets())
@@ -137,7 +139,8 @@ struct RideListView: View {
                     } description: { Text(emptyDetail) }
                 } else {
                     ForEach(rides) { ride in
-                        RideRowView(ride: ride, timeZone: store.selectedPark?.timeZone ?? ParkTimeFormatter.selectedParkTimeZone) { selectedRide = ride }
+                        RideRowView(ride: ride, timeZone: store.selectedPark?.timeZone ?? ParkTimeFormatter.selectedParkTimeZone,
+                                    showReopening: effectiveFilter == .radar) { selectedRide = ride }
                             .listRowInsets(EdgeInsets())
                             .listRowSeparatorTint(Color.pivotBorder)
                     }
@@ -165,29 +168,27 @@ struct RideListView: View {
                     Text("\(rides.count) rides").font(.caption).foregroundStyle(Color.pivotMuted)
                 }
             } else {
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack(alignment: .firstTextBaseline) {
-                        Text("Current rides").font(.title3.bold()).accessibilityAddTraits(.isHeader)
-                        Spacer(minLength: 8)
-                        ActiveScreenTimeline { date in
-                            let health = store.feedHealth(at: date)
-                            Label(health.badgeLabel, systemImage: "circle.fill")
-                                .font(.caption.weight(.medium))
-                                .foregroundStyle(health.isLive ? Color.pivotMint : Color.orange)
-                                .accessibilityElement(children: .ignore)
-                                .accessibilityLabel(health.badgeLabel)
-                                .accessibilityIdentifier("waits-feed-health")
+                ActiveScreenTimeline(every: 15) { date in
+                    let health = store.feedHealth(at: date)
+                    VStack(alignment: .leading, spacing: 3) {
+                        HStack(alignment: .firstTextBaseline, spacing: 8) {
+                            PivotSectionTitle("Current rides")
+                            Spacer(minLength: 0)
+                            HStack(spacing: 5) {
+                                PivotStatusDot(color: health.isLive ? .pivotMint : .secondary)
+                                Text(health.badgeLabel).font(.caption.weight(.medium))
+                            }
+                            .foregroundStyle(health.isLive ? Color.pivotMint : Color.pivotMuted)
+                            .accessibilityElement(children: .ignore)
+                            .accessibilityLabel(health.badgeLabel)
+                            .accessibilityIdentifier("waits-feed-health")
                         }
-                    }
-                    if dynamicTypeSize.isAccessibilitySize {
-                        // Choose one stable layout at accessibility sizes. Probing
-                        // competing multiline layouts can oscillate as a tab hides.
-                        VStack(alignment: .leading, spacing: 6) { rideCounts; freshness }
-                    } else {
-                        ViewThatFits(in: .horizontal) {
-                            HStack { rideCounts; Spacer(minLength: 8); freshness }
-                            VStack(alignment: .leading, spacing: 6) { rideCounts; freshness }
-                        }
+                        Text(health.isLive ? "Checked " + ParkTimeFormatter.age(store.snapshot?.fetchedAt, relativeTo: date) : health.status)
+                            .font(.caption2)
+                            .foregroundStyle(Color.pivotMuted)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityLabel(health.status)
+                            .accessibilityIdentifier("waits-feed-freshness")
                     }
                 }
             }
@@ -201,14 +202,16 @@ struct RideListView: View {
                     }
                     Spacer(minLength: 0)
                 }
-                .pivotCard(padding: 14)
+                .fixedSize(horizontal: false, vertical: true)
             }
 
             HStack(spacing: 8) {
                 HStack(spacing: 8) {
-                    Image(systemName: "magnifyingglass").foregroundStyle(Color.pivotMuted)
-                    TextField("Search rides or lands", text: $query)
+                    Image(systemName: "magnifyingglass").font(.system(size: 17)).foregroundStyle(Color.pivotMuted).accessibilityHidden(true)
+                    TextField(dynamicTypeSize.isAccessibilitySize ? "Search" : "Search rides or lands", text: $query)
                         .font(.body)
+                        .frame(minHeight: PivotLayout.target)
+                        .accessibilityLabel("Search rides or lands")
                         .accessibilityIdentifier("Ride search")
                         .focused($searchFocused)
                         .submitLabel(.search)
@@ -238,16 +241,16 @@ struct RideListView: View {
 #endif
                     if !query.isEmpty {
                         Button { query = "" } label: {
-                            Image(systemName: "xmark.circle.fill").foregroundStyle(Color.pivotMuted)
+                            Image(systemName: "xmark.circle.fill").font(.system(size: 18)).foregroundStyle(Color.pivotMuted)
+                                .frame(width: 44, height: 44).contentShape(Rectangle())
                         }
-                        .frame(minWidth: 32, minHeight: 44)
                         .accessibilityLabel("Clear ride search")
                     }
                 }
-                .padding(.horizontal, 13)
+                .padding(.leading, 12)
+                .padding(.trailing, query.isEmpty ? 12 : 2)
                 .frame(minHeight: 46)
-                .background(Color.pivotBackground.opacity(0.7), in: Capsule())
-                .overlay { Capsule().strokeBorder(Color.pivotBorder, lineWidth: 1).allowsHitTesting(false) }
+                .background(Color.pivotBackground, in: RoundedRectangle(cornerRadius: 13))
                 .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("ride-search-control")
 
@@ -257,10 +260,9 @@ struct RideListView: View {
                     }
                 } label: {
                     Image(systemName: "arrow.up.arrow.down")
-                        .font(.subheadline.weight(.semibold))
+                        .font(.system(size: 16, weight: .semibold))
                         .frame(width: 46, height: 46)
-                        .background(Color.pivotBackground.opacity(0.5), in: RoundedRectangle(cornerRadius: 14))
-                        .overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(Color.pivotBorder, lineWidth: 1).allowsHitTesting(false) }
+                        .background(Color.pivotBackground, in: RoundedRectangle(cornerRadius: 13))
                 }
                 .foregroundStyle(.primary)
                 .accessibilityLabel("Sort rides. Current sort: \(sort.rawValue)")
@@ -268,37 +270,44 @@ struct RideListView: View {
             }
 
             if !radarOnly {
-                Picker("Filter rides", selection: $filter) {
+                HStack(spacing: 4) {
                     ForEach(RideListFilter.allCases) { option in
-                        Text(option == .all ? "All rides" : option == .radar ? "Down" : "Open").tag(option)
+                        rideFilterButton(option)
                     }
-                }.pickerStyle(.segmented)
-                    .frame(minHeight: 36)
-                    .accessibilityIdentifier("ride-status-filter")
+                }
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier("ride-status-filter")
             }
         }
     }
 
     private var effectiveFilter: RideListFilter { radarOnly ? .radar : filter }
 
-    private var rideCounts: some View {
-        HStack(spacing: 14) {
-            Text("\(store.reviewedRides.filter { $0.status == .open }.count) open")
-            Text("\(store.reviewedRides.filter(\.isRadarDown).count) down")
+    private func rideFilterButton(_ option: RideListFilter) -> some View {
+        let title = option == .all ? "All" : option == .radar ? "Down" : "Open"
+        let count = switch option {
+        case .all: store.reviewedRides.count
+        case .open: store.reviewedRides.filter { $0.status == .open }.count
+        case .radar: store.reviewedRides.filter(\.isRadarDown).count
         }
-        .font(.caption)
-        .foregroundStyle(Color.pivotMuted)
-    }
-
-    private var freshness: some View {
-        ActiveScreenTimeline { date in
-            let health = store.feedHealth(at: date)
-            Text(health.status)
-                .font(.caption2)
-                .foregroundStyle(Color.pivotMuted)
-                .lineLimit(nil).fixedSize(horizontal: false, vertical: true)
-                .accessibilityIdentifier("waits-feed-freshness")
+        let selected = filter == option
+        return Button { filter = option } label: {
+            HStack(spacing: 5) {
+                Text(title).font(.subheadline.weight(selected ? .bold : .medium))
+                if !dynamicTypeSize.isAccessibilitySize {
+                    Text("\(count)").font(.caption.monospacedDigit())
+                }
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, minHeight: PivotLayout.target)
+            .foregroundStyle(selected ? accent : Color.pivotMuted)
+            .background(selected ? accent.opacity(0.12) : Color.clear, in: RoundedRectangle(cornerRadius: 12))
+            .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
+        .accessibilityLabel(title)
+        .accessibilityValue("\(count) \(count == 1 ? "ride" : "rides")")
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
     private var emptyTitle: String {
@@ -514,11 +523,13 @@ struct RideDetailScreenView: View {
 }
 
 private struct RideRowView: View {
-    @Environment(\.pivotAccent) private var accent
+    @ScaledMetric(relativeTo: .largeTitle) private var numeralSize: CGFloat = 40
+    @ScaledMetric(relativeTo: .footnote) private var statusWidth: CGFloat = 84
     @Environment(\.dynamicTypeSize) private var typeSize
     @EnvironmentObject private var store: DashboardStore
     let ride: LiveRide
     let timeZone: TimeZone
+    let showReopening: Bool
     let onSelect: () -> Void
 
     var body: some View {
@@ -526,46 +537,39 @@ private struct RideRowView: View {
             let current = RideWaitPresentation.resolve(rideID: ride.id, parkID: store.selectedPark?.id,
                 snapshot: store.snapshot, refreshFailed: store.errorMessage != nil, at: date)
             VStack(alignment: .leading, spacing: 0) {
-                Button {
-                    onSelect()
-                } label: {
+                Button(action: onSelect) {
                     Group {
                         if typeSize.isAccessibilitySize {
-                            VStack(alignment: .leading, spacing: 12) {
-                                rideDescription(current)
-                                HStack(spacing: 12) {
+                            VStack(alignment: .leading, spacing: 8) {
+                                HStack(spacing: PivotLayout.rowSpacing) {
                                     RideThumbnailView(ride: ride, parkID: store.selectedPark?.id)
-                                    waitDisplay(current)
                                     Spacer(minLength: 0)
-                                    disclosureArrow
+                                    waitDisplay(current)
                                 }
+                                rideDescription(current)
                             }
                         } else {
-                            HStack(alignment: .center, spacing: 10) {
+                            HStack(spacing: PivotLayout.rowSpacing) {
                                 RideThumbnailView(ride: ride, parkID: store.selectedPark?.id)
                                 rideDescription(current)
-                                waitDisplay(current)
-                                disclosureArrow
+                                waitDisplay(current).layoutPriority(1)
                             }
                         }
                     }
-                    .frame(minHeight: 48)
+                    .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
                     .fixedSize(horizontal: false, vertical: true)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .fixedSize(horizontal: false, vertical: true)
                 .accessibilityLabel(accessibilitySummary(current))
-                .accessibilityHint("Double tap to open the ride information screen")
+                .accessibilityHint("Opens ride information")
                 .accessibilityIdentifier("ride-row-action-\(ride.id)")
 
                 NativeWaitHistoryView(ride: ride, timeZone: timeZone)
-                    .padding(.horizontal, 10)
-                    .background(Color.pivotSurfaceRaised.opacity(0.42), in: RoundedRectangle(cornerRadius: 10))
-                    .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(Color.pivotBorder.opacity(0.6), lineWidth: 0.75).allowsHitTesting(false) }
-                    .padding(.top, 6)
 
-                if ride.status == .down {
+                // The Down filter and Radar retain the full guidance. In All,
+                // the same evidence is one tap away in the ride detail.
+                if showReopening && ride.status == .down {
                     let guidance = ReopeningGuidance.presentation(ride: ride, snapshot: store.snapshot,
                         feedHealth: store.feedHealth(at: date), at: date, timeZone: timeZone)
                     HStack(alignment: .top, spacing: 8) {
@@ -589,73 +593,51 @@ private struct RideRowView: View {
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    .padding(.top, 24)
-                    .overlay(alignment: .top) { Rectangle().fill(Color.pivotBorder).frame(height: 1).padding(.top, 12) }
+                    .padding(.bottom, 8)
                 }
 
             }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 10)
+            .padding(.horizontal, PivotLayout.gutter)
+            .padding(.top, 10)
+            .padding(.bottom, 2)
             .background(Color.pivotSurface)
         }
     }
 
     private func rideDescription(_ current: RideWaitPresentation) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 3) {
             Text(ride.name).font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
-                .fixedSize(horizontal: false, vertical: true)
             if !ride.land.isEmpty {
-                Label(ride.land, systemImage: "globe.americas.fill")
-                    .font(.caption).foregroundStyle(Color.pivotMuted)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            HStack(alignment: .firstTextBaseline, spacing: 7) {
-                PivotStatusDot(color: current.isCurrent ? statusColor : Color.pivotMuted)
-                Text(current.isCurrent ? subtitle : current.title).font(.caption).foregroundStyle(Color.pivotMuted)
+                Text(ride.land).font(.caption).foregroundStyle(Color.pivotMuted)
             }
             if current.isCurrent, let downtime = ride.downTimePresentation {
                 Text(downtime.text).font(.caption.weight(.medium)).foregroundStyle(.primary)
-                    .accessibilityLabel(downtime.accessibilityLabel)
             }
-        }.frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private var disclosureArrow: some View {
-        Image(systemName: "chevron.right").font(.caption.weight(.semibold))
-            .foregroundStyle(Color.pivotMuted).accessibilityHidden(true)
-    }
-
-    private var subtitle: String {
-        let state: String
-        switch ride.status {
-        case .open: state = ride.waitTime == nil ? "Open · wait not posted" : "Open"
-        case .down: state = ride.downStatusLabel
-        case .scheduled: state = ride.operatingWindow?.label ?? (ride.scheduledClosure == nil ? "Scheduled closed" : "Refurbishment")
-        case .stale: state = "Updating status"
-        case .parkInactive: state = "Park not active"
-        case .unknown: state = "Status unavailable"
         }
-        return state
+        .multilineTextAlignment(.leading)
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     @ViewBuilder
     private func waitDisplay(_ current: RideWaitPresentation) -> some View {
         if let wait = current.waitMinutes {
-            VStack(spacing: 0) {
-                Text("\(wait)").font(.system(.largeTitle, design: .rounded).weight(.bold)).monospacedDigit().tracking(-1.5)
-                Text("min").font(.caption)
+            VStack(alignment: .trailing, spacing: -2) {
+                Text(verbatim: String(wait))
+                    .font(.system(size: numeralSize, weight: .bold, design: .rounded))
+                    .monospacedDigit()
+                    .foregroundStyle(wait <= 20 ? Color.pivotMint : wait <= 50 ? Color.primary : PivotAccent.orange.color)
+                Text("min").font(.caption.weight(.medium)).foregroundStyle(Color.pivotMuted)
             }
-            .fixedSize(horizontal: false, vertical: true)
-            .foregroundStyle(wait <= 20 ? Color.pivotMint : wait <= 50 ? PivotAccent.orange.color : Color.pivotPink)
-            .frame(minWidth: 48)
+            .fixedSize(horizontal: true, vertical: true)
             .accessibilityHidden(true)
-        } else {
-            Text(!current.isCurrent ? "—" : current.title == "Park not active" ? "Closed" : ride.status == .down ? "Down" : ride.status == .scheduled ? "Closed" : "—")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(current.isCurrent ? statusColor : Color.pivotMuted)
-                .padding(.horizontal, 9)
-                .padding(.vertical, 6)
-                .background(statusColor.opacity(0.08), in: Capsule())
+        } else if let status = current.rowStatus(for: ride.status, parkActive: store.snapshot?.parkActive == true) {
+            Text(status)
+                .font(.footnote.weight(.semibold))
+                .multilineTextAlignment(.trailing)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: typeSize.isAccessibilitySize ? .infinity : statusWidth, alignment: .trailing)
+                .foregroundStyle(Color.pivotMuted)
                 .accessibilityHidden(true)
         }
     }
@@ -670,32 +652,16 @@ private struct RideRowView: View {
     }
 
     private func accessibilitySummary(_ current: RideWaitPresentation) -> String {
-        var parts = [ride.name, ride.land]
-        if current.isCurrent { parts.append(ride.statusDescription) }
-        if let wait = current.waitMinutes { parts.append("\(wait) minute wait") }
-        else { parts.append(current.title) }
+        var parts = [ride.name]
+        if let wait = current.waitMinutes {
+            parts.append("\(wait) minute wait")
+            if wait == 0 { parts.append("Walk-on") }
+        } else {
+            if !current.isCurrent { parts.append("Data unavailable") }
+            parts.append(current.title)
+        }
+        if !ride.land.isEmpty { parts.append(ride.land) }
         if current.isCurrent, let downtime = ride.downTimePresentation { parts.append(downtime.accessibilityLabel) }
         return parts.joined(separator: ". ")
-    }
-}
-
-extension View {
-    func parkDashboardHeaderRow() -> some View {
-        // Keep the existing top inset inside the cell so the grouped section's
-        // corner mask clears the refresh button, including its outer stroke.
-        self.padding(.top, 8)
-            .listRowInsets(EdgeInsets())
-            .listRowBackground(Color.clear)
-            .listRowSeparator(.hidden)
-    }
-
-    func parkDashboardListStyle() -> some View {
-        self
-            .listStyle(.insetGrouped)
-            .contentMargins(.horizontal, 14, for: .scrollContent)
-            .contentMargins(.top, 0, for: .scrollContent)
-            .listSectionSpacing(8)
-            .scrollContentBackground(.hidden)
-            .background(Color.pivotBackground)
     }
 }

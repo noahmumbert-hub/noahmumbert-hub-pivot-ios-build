@@ -42,8 +42,9 @@ struct NativeParkCrowdOverview: View {
                         subtitle: store.snapshot?.parkActive == false ? "Outside monitored operating hours · no live crowd rating" : "Not enough fresh reporting rides yet")
                     Button { browsing = true } label: {
                         Label("Compare parks & days", systemImage: "calendar").font(.subheadline.weight(.medium))
+                            .frame(minHeight: 44).contentShape(Rectangle())
                     }.accessibilityIdentifier("browse-park-crowds")
-                }.pivotCard(padding: 16)
+                }
             }
             .sheet(isPresented: $browsing) { NativeParkCrowdBrowser(initialPark: park).environmentObject(store) }
         }
@@ -139,7 +140,7 @@ struct NativePlanWaitForecasts: View {
                 }
                 Spacer(minLength: 0)
                 Image(systemName: "chevron.right").font(.caption).foregroundStyle(Color.pivotMuted)
-            }.frame(minHeight: 44).pivotCard(padding: 16)
+            }.frame(minHeight: 44).contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .disabled(rides.isEmpty)

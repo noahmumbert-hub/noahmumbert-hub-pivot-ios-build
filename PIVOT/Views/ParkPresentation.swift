@@ -238,9 +238,8 @@ struct RideThumbnailView: View {
                 }
             } else { placeholder }
         }
-        .frame(width: 64, height: 76)
-        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .overlay { RoundedRectangle(cornerRadius: 16).strokeBorder(Color.pivotBorder, lineWidth: 1) }
+        .frame(width: 46, height: 46)
+        .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
         .accessibilityHidden(true)
         .task(id: asset?.sha256) {
             if let asset { await downloads.request(asset) }
@@ -248,8 +247,8 @@ struct RideThumbnailView: View {
     }
     private var placeholder: some View {
         ZStack {
-            LinearGradient(colors: [Color.pivotSurfaceRaised, Color.pivotBlue.opacity(0.16)], startPoint: .topLeading, endPoint: .bottomTrailing)
-            Image(systemName: "ticket.fill").font(.title2).foregroundStyle(Color.pivotMuted)
+            Color.pivotSurfaceRaised
+            Image(systemName: "ticket.fill").font(.system(size: 18)).foregroundStyle(Color.pivotMuted)
         }
     }
 }

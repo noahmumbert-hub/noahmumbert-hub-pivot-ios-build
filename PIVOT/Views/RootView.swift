@@ -99,7 +99,7 @@ struct RootView: View {
                             Text("Wait times").font(.title2.bold())
                             Text("Choose your park to see current rides and waits.")
                                 .foregroundStyle(.secondary)
-                        }.padding(.horizontal, 14).padding(.top, 8)
+                        }.padding(.horizontal, PivotLayout.gutter).padding(.top, 8)
                     }.background(Color.pivotBackground)
                         .refreshable { await store.refreshNow() }
                 }
@@ -197,19 +197,17 @@ struct RootView: View {
 
     private var moreTab: some View {
         NavigationStack {
-            Form {
+            List {
+                Section { topChrome.parkDashboardHeaderRow() }
                 Section {
-                    VStack(alignment: .leading, spacing: 16) {
-                        topChrome
-                        Text("More").font(.largeTitle.bold())
-                    }.padding(.bottom, 16).listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
-                }
-                Section {
+                    PivotSectionTitle("More")
                     Button { showSettings = true } label: { Label("Settings", systemImage: "gearshape") }
                     Button { showParkPicker = true } label: { Label("Park & location", systemImage: "mappin.and.ellipse") }
                     Button { showAlertSettings = true } label: { Label("Ride alerts & Live Activity", systemImage: "bell") }
-                } header: { Text("PIVOT") } footer: { Text("Manage your park, alerts, and app.") }
-                Section("Park information") {
+                }
+                .listRowBackground(Color.pivotSurface)
+                Section {
+                    PivotSectionTitle("Park information")
                     NavigationLink {
                         ScrollView { parkHoursCard.padding(16) }
                             .navigationTitle("Park hours & early entry").navigationBarTitleDisplayMode(.inline)
@@ -219,20 +217,24 @@ struct RootView: View {
                         ScrollView { dataMethod.padding(16) }.navigationTitle("Data & methods").navigationBarTitleDisplayMode(.inline)
                     } label: { Label("Data & methods", systemImage: "info.circle") }
                 }
-                Section("Current source") {
-                    Text(store.feedHealth().status).foregroundStyle(.secondary)
+                .listRowBackground(Color.pivotSurface)
+                Section {
+                    PivotSectionTitle("Current source")
+                    ActiveScreenTimeline(every: 15) { date in
+                        Text(store.feedHealth(at: date).status).font(.subheadline).foregroundStyle(Color.pivotMuted)
+                    }
                     Button("Refresh ride data now") { Task { await store.refreshNow() } }
                         .disabled(store.selectedPark == nil || store.isRefreshing)
                 }
-                Section { attributionFooter }
+                .listRowBackground(Color.pivotSurface)
+                Section { attributionFooter }.listRowBackground(Color.clear)
             }
-            .scrollContentBackground(.hidden)
-            .background(Color.pivotBackground)
-            .contentMargins(.top, 8, for: .scrollContent)
+            .parkDashboardListStyle()
             .navigationTitle("More")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar(.hidden, for: .navigationBar)
         }
+        .environment(\.pivotScreenIsActive, selectedDockSection == .data)
     }
 
     private var closuresScreen: some View {
@@ -262,10 +264,11 @@ struct RootView: View {
     private func dashboardTab(_ section: DashboardSection) -> some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
-                    topChrome
-                    RetainedSnapshotNotice()
-                    Text("Your day").font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
+                VStack(alignment: .leading, spacing: PivotLayout.sectionSpacing) {
+                    VStack(spacing: 0) {
+                        topChrome
+                        RetainedSnapshotNotice(topSpacing: PivotLayout.sectionSpacing)
+                    }
                     if store.selectedPark?.id == 65, store.snapshot?.parkId == 65,
                        let event = store.snapshot?.halloweenHorrorNights {
                         horrorNightSection(event, showHouses: false)
@@ -279,7 +282,7 @@ struct RootView: View {
                         onChoosePark: { showParkPicker = true }
                     )
                     attributionFooter
-                }.padding(.horizontal, 14).padding(.top, 8).padding(.bottom, 18)
+                }.padding(.horizontal, PivotLayout.gutter).padding(.top, 8).padding(.bottom, 18)
             }
             .scrollDismissesKeyboard(.interactively)
             .refreshable { await store.refreshNow() }
