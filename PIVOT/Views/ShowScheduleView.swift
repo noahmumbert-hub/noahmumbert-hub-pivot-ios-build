@@ -179,14 +179,13 @@ private struct ShowScheduleRow: View {
     }
 
     private var nextClock: String? {
-        guard let next = row.next, next.isPerformance else { return nil }
-        return ParkTimeFormatter.time(next.startTime, timeZone: timeZone)
+        row.listedStart.map { ParkTimeFormatter.time($0, timeZone: timeZone) }
     }
 
     private var summary: String {
         var parts = [row.show.name]
         if let status = row.status { parts.append(status) }
-        if let nextClock { parts.append(row.verified ? "Next at \(nextClock)" : "Listed at \(nextClock)") }
+        if let nextClock { parts.append(row.countdownMinutes != nil ? "Next at \(nextClock)" : "Listed at \(nextClock)") }
         if let countdown = row.spokenCountdown { parts.append(countdown) }
         if row.remaining.count > 1 { parts.append("\(row.remaining.count) times remaining") }
         return parts.joined(separator: ". ")

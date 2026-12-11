@@ -22,6 +22,14 @@ struct ShowLineup {
 
         var id: String { show.id }
 
+        var listedStart: Date? {
+            guard let next else { return nil }
+            // Verified operating windows and capacity labels include their
+            // own clock. Keep unverified starts visible beside the warning.
+            if verified && (next.isOperatingWindow || next.isAtCapacity) { return nil }
+            return next.startTime
+        }
+
         var countdown: String? {
             guard let minutes = countdownMinutes else { return nil }
             if minutes < 60 { return "in \(minutes) min" }
@@ -67,14 +75,19 @@ struct ShowLineup {
         }
 
         listings = snapshot.showList.map { show in
-            var seen: Set<String> = []
-            let times = show.sortedShowtimes.filter { seen.insert($0.id).inserted }
+            var times = Self.performances(for: show)
+            // Some older snapshots only carry the next-time hint. It can be
+            // listed for this park day, but cannot verify a start on its own.
+            if times.isEmpty, let start = show.nextShowAt, start > now {
+                let hint = LiveShowtime(type: show.nextShowType, startTime: start, endTime: show.nextShowEndAt)
+                if belongsToSchedule(hint) { times = [hint] }
+            }
             let status = show.status?.trimmingCharacters(in: .whitespacesAndNewlines).uppercased() ?? ""
             let cancelled = ["CANCELED", "CANCELLED"].contains(status)
             // Providers can report a venue as CLOSED between confirmed starts.
             // Unknown or disrupted statuses must not imply that a slot is definite.
             let scheduled = ["", "OPEN", "OPERATING", "CLOSED", "SCHEDULED", "CONFIRMED", "ENABLED"].contains(status)
-            let verified = confirmed && scheduled && show.sourceUpdatedAt <= now
+            let verified = confirmed && scheduled && !show.showtimes.isEmpty && show.sourceUpdatedAt <= now
                 && times.allSatisfy(belongsToSchedule)
             let active = verified ? times.first { slot in
                 guard (slot.isPerformance || slot.isOperatingWindow), slot.startTime <= now else { return false }
@@ -124,6 +137,19 @@ struct ShowLineup {
             let comparison = lhs.show.name.localizedStandardCompare(rhs.show.name)
             return comparison == .orderedSame ? lhs.id < rhs.id : comparison == .orderedAscending
         }
+    }
+
+    // Plan identifies a performance by show and start. Conflicting provider
+    // entries for that start must never create two buttons or override a hold.
+    private static func performances(for show: LiveShow) -> [LiveShowtime] {
+        let groups = Dictionary(grouping: show.showtimes, by: \.startTime)
+        return groups.values.compactMap { slots -> LiveShowtime? in
+            guard let slot = slots.first else { return nil }
+            if let restricted = slots.first(where: { !$0.isPerformance }) { return restricted }
+            if slots.allSatisfy({ $0.publishedEnd == slot.publishedEnd }) { return slot }
+            // The start agrees, but there is no reliable end to count as active.
+            return LiveShowtime(type: slot.type, startTime: slot.startTime, endTime: nil)
+        }.sorted { $0.startTime < $1.startTime }
     }
 
     // A schedule can be fetched successfully even when the ride feed fails.

@@ -2150,7 +2150,47 @@ final class PIVOTTests: XCTestCase {
         snapshot.shows = [LiveShow(id: original.id, name: original.name, status: nil,
                                   showtimes: [], nextShowAt: original.nextShowAt,
                                   nextShowEndAt: nil, nextShowType: nil, sourceUpdatedAt: now)]
-        verifyHidden(try row())
+        let hint = try row()
+        verifyHidden(hint)
+        XCTAssertEqual(hint.status, "Time unverified")
+        XCTAssertEqual(hint.next?.startTime, try XCTUnwrap(original.nextShowAt))
+        XCTAssertEqual(hint.listedStart, original.nextShowAt)
+        XCTAssertFalse(hint.verified)
+        snapshot.shows = [LiveShow(id: original.id, name: original.name, status: nil,
+                                  showtimes: [], nextShowAt: now.addingTimeInterval(86_400),
+                                  nextShowEndAt: nil, nextShowType: nil, sourceUpdatedAt: now)]
+        XCTAssertNil(try row().next)
+    }
+
+    func testShowLineupResolvesConflictingStartsOnceAndRespectsCapacity() throws {
+        let park = FloridaPark.universalStudiosFlorida
+        let now = Self.isoDate("2026-08-03T15:00:00.000Z")
+        let start = now.addingTimeInterval(300)
+        let end = start.addingTimeInterval(1200)
+        let show = LiveShowtime(type: "Performance", startTime: start, endTime: end)
+        let other = LiveShowtime(type: "Showtime", startTime: start, endTime: end.addingTimeInterval(60))
+        let full = LiveShowtime(type: "At capacity", startTime: start, endTime: nil)
+        var snapshot = try makeShowSnapshot(shows: [], sourceWarning: nil)
+        func listing(_ times: [LiveShowtime], at date: Date) throws -> ShowLineup.Listing {
+            snapshot.shows = [LiveShow(id: "entry", name: "Entry", status: nil,
+                                       showtimes: times, nextShowAt: start, nextShowEndAt: end,
+                                       nextShowType: nil, sourceUpdatedAt: now)]
+            return try XCTUnwrap(ShowLineup(snapshot: snapshot, park: park, refreshFailed: false,
+                                            at: date).listings.first)
+        }
+        let row = try listing([show, other], at: now)
+        XCTAssertEqual(row.countdownMinutes, 5)
+        XCTAssertEqual(row.remaining.filter(row.canPlan).count, 1)
+        XCTAssertNil(row.next?.publishedEnd)
+        XCTAssertNil(try listing([show, other], at: start.addingTimeInterval(60)).active)
+        for times in [[full, show], [show, full]] {
+            let blocked = try listing(times, at: now)
+            XCTAssertEqual(blocked.remaining.count, 1)
+            XCTAssertNil(blocked.countdown)
+            XCTAssertNil(blocked.listedStart)
+            XCTAssertFalse(blocked.canPlan(show))
+            XCTAssertTrue(blocked.status?.contains("At capacity") == true)
+        }
     }
 
     func testShowSchedulePresentationDistinguishesUpcomingFinishedEmptyAndUnavailable() throws {

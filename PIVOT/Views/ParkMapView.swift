@@ -781,15 +781,19 @@ struct ParkMapView: View {
         .accessibilityLabel(title).accessibilityIdentifier(id ?? title).tint(accent)
     }
 
-    private func status(_ point: ParkMapPoint) -> String {
+    private var showListings: [ShowLineup.Listing] {
+        guard let snapshot, let park else { return [] }
+        return ShowLineup(snapshot: snapshot, park: park, refreshFailed: refreshFailed, at: now).listings
+    }
+
+    private func status(_ point: ParkMapPoint, shows: [ShowLineup.Listing]) -> String {
         if point.category == .restaurant { return "Dining location · hours unavailable" }
         if point.category == .show {
-            var calendar = Calendar(identifier: .gregorian)
-            calendar.timeZone = park?.timeZone ?? .current
-            if let current = freshSnapshot, !current.showScheduleIsStale,
-               let next = current.showList.first(where: { $0.id == point.id })?.nextShowAt,
-               next >= now, calendar.isDate(next, inSameDayAs: now) {
-                return "Next at \(ParkTimeFormatter.time(next, timeZone: park?.timeZone))"
+            if let listing = shows.first(where: { $0.id == point.id }), listing.verified {
+                if let start = listing.listedStart, listing.countdownMinutes != nil {
+                    return "Next at \(ParkTimeFormatter.time(start, timeZone: park?.timeZone))"
+                }
+                if let status = listing.status { return status }
             }
             return "Check Shows for today’s schedule"
         }
@@ -966,7 +970,7 @@ private extension ParkMapView {
                     .font(.system(size: 16, weight: .semibold))
                 ViewThatFits(in: .horizontal) {
                     Text(retained?.name ?? browsing).fixedSize()
-                    if retained == nil { Text(result).fixedSize() }
+                    Text(retained == nil ? result : "Selected place").fixedSize()
                     Text(retained == nil ? "Browse" : "Selected").fixedSize()
                 }
                 .font(.subheadline.weight(.semibold))
@@ -1073,7 +1077,8 @@ private extension ParkMapView {
                     Text(value.detail).font(.caption).foregroundStyle(Color.pivotMuted)
                 }
             } else {
-                Text(status(point)).font(.subheadline).foregroundStyle(Color.pivotMuted)
+                Text(status(point, shows: point.category == .show ? showListings : []))
+                    .font(.subheadline).foregroundStyle(Color.pivotMuted)
             }
             if onRefresh != nil { feedStatus }
         }
@@ -1090,9 +1095,11 @@ private extension ParkMapView {
     }
 
     var places: some View {
-        LazyVStack(alignment: .leading, spacing: 0) {
+        let shows = showListings
+        return LazyVStack(alignment: .leading, spacing: 0) {
             if onRefresh != nil { feedStatus.padding(.vertical, 6) }
             ForEach(clusterPoints ?? points) { point in
+                let detail = status(point, shows: shows)
                 Button {
                     selectedID = point.id
                     session.cameraWasUserAdjusted = true
@@ -1102,7 +1109,7 @@ private extension ParkMapView {
                     Label {
                         VStack(alignment: .leading, spacing: 4) {
                             Text(point.name).foregroundStyle(.primary)
-                            Text(status(point)).font(.caption).foregroundStyle(Color.pivotMuted)
+                            Text(detail).font(.caption).foregroundStyle(Color.pivotMuted)
                         }
                     } icon: { Image(systemName: point.category.symbol).foregroundStyle(point.category.color) }
                     .multilineTextAlignment(.leading)
@@ -1112,7 +1119,7 @@ private extension ParkMapView {
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("map-place-row-\(point.id)")
-                .accessibilityLabel("\(point.name). \(status(point))")
+                .accessibilityLabel("\(point.name). \(detail)")
                 Divider()
             }
             VStack(alignment: .leading, spacing: 8) {

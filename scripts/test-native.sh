@@ -160,6 +160,7 @@ case "${PIVOT_TEST_SCOPE:-all}" in
       -only-testing:PIVOTTests/PIVOTTests/testShowLineupFollowsActiveAndNextPerformancesAcrossBoundaries
       -only-testing:PIVOTTests/PIVOTTests/testShowLineupDoesNotInventARunningTimeWhenOnlyTheStartIsKnown
       -only-testing:PIVOTTests/PIVOTTests/testShowLineupWithholdsCountdownAndPlanningForUnverifiedTimes
+      -only-testing:PIVOTTests/PIVOTTests/testShowLineupResolvesConflictingStartsOnceAndRespectsCapacity
       -only-testing:PIVOTUITests/PIVOTUITests/testDashboardReviewLight
       -only-testing:PIVOTUITests/PIVOTUITests/testDashboardReviewDark
       -only-testing:PIVOTUITests/PIVOTUITests/testDashboardReviewLargeType
