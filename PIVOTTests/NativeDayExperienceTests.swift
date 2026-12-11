@@ -587,3 +587,208 @@ final class NativeDayExperienceTests: XCTestCase {
         )
     }
 }
+
+// MARK: - Live disruptions, consent and the saved itinerary
+
+extension NativeDayExperienceTests {
+    private func minutes(_ count: Int) -> Date { now.addingTimeInterval(Double(count) * 60) }
+
+    private func fixed(_ title: String, _ start: Int, _ end: Int, buffer: Int = 5,
+                       kind: NativeCommitmentKind = .show, place: AttractionLocation? = nil) -> NativeDayCommitment {
+        NativeDayCommitment(id: title, title: title, kind: kind, startAt: minutes(start), endAt: minutes(end),
+                            bufferMinutes: buffer, location: place)
+    }
+
+    private func feed(_ rides: [LiveRide], live: Bool = true, after: Int = 0) -> NativePlanFeed {
+        var current = snapshot()
+        current.rides = rides
+        return NativePlanFeed(park: park, snapshot: current, sourceIsLive: live, now: minutes(after))
+    }
+
+    private func order(_ rides: [LiveRide], _ day: NativeDayState, end: Int = 180,
+                       favorites: Set<Int>? = nil) throws -> NativePlanSession {
+        let ids = favorites ?? Set(rides.map(\.id))
+        let route = try XCTUnwrap(feed(rides).build(favorites: ids, day: day, start: now, end: minutes(end)))
+        return NativePlanSession(favorites: ids, route: route)
+    }
+
+    private func closed(_ ride: LiveRide) -> LiveRide {
+        var down = ride
+        down.status = .down
+        down.isOpen = false
+        down.waitTime = nil
+        return down
+    }
+
+    @MainActor
+    func testClosureNeedsConsentAndUndoRestoresExactOrderAfterRelaunchEvenOffline() throws {
+        try withStore { store, directory, defaults in
+            let a = ride(1, location: location)
+            let b = ride(2, location: location)
+            let c = ride(3, location: location)
+            let rides = [a, b, c, ride(4), ride(5)]
+            for id in [1, 2, 4, 5] { store.setFavorite(true, rideID: id, park: park) }
+            try store.setProgress(.done, rideID: 4, park: park, now: now)
+            try store.setProgress(.skip, rideID: 5, park: park, now: now)
+            try store.setStart("ride:1", park: park, now: now)
+            try store.setVisitWindow(start: now, end: minutes(240), park: park, now: now)
+            try store.addCommitment(fixed("Castle show", 70, 90), park: park, now: now)
+            try store.addCommitment(fixed("Lunch", 115, 145, kind: .lunch), park: park, now: now)
+            try store.addCommitment(fixed("Return", 185, 200, kind: .manualReturn), park: park, now: now)
+            let constraints = try NativePlanConstraints.parse("must do Ride 3, avoid backtracking",
+                day: store.state(for: park, at: now), rides: rides, park: park, start: now, end: minutes(240), now: now)
+            try store.applyConstraints(constraints, park: park, now: now)
+            let day = store.state(for: park, at: now)
+            let ids = store.favorites(for: park)
+            let original = try order(rides, day, end: 240, favorites: ids)
+            XCTAssertEqual(original.route.stops.map(\.id), [1, 2, 3])
+            try store.remember(original.route, day: day, favorites: ids, park: park, now: now)
+            var snap = snapshot()
+            snap.rides = rides
+            try store.savePack(snapshot: snap, park: park, route: original.route, sourceIsLive: true, now: now)
+            let update = feed([closed(a), b, c], after: 2)
+            let comparison = try XCTUnwrap(NativePlanReview.evaluate(original, day: day, feed: update).choice)
+            XCTAssertEqual(comparison.keep.wait, .closed)
+            XCTAssertNil(comparison.keep.margin, "An outage has no assumed end time")
+            XCTAssertEqual(comparison.keep.walkMinutes, 1)
+            XCTAssertEqual(comparison.savedWait, 5)
+            XCTAssertEqual(comparison.swap?.wait, .posted(5))
+            XCTAssertEqual(comparison.swap?.id, 2)
+            XCTAssertEqual(comparison.swap?.transferMinutes, 15)
+            XCTAssertEqual(comparison.swap?.margin, 20)
+            XCTAssertEqual(comparison.fixed?.title, "Castle show")
+            // Doing nothing, keeping and refreshing do not change a byte of the order.
+            try store.remember(try XCTUnwrap(comparison.proposedRoute), day: day, favorites: ids, park: park, now: minutes(2))
+            XCTAssertEqual(store.plan(for: park, at: now), original)
+            try store.accept(comparison, in: original, feed: update)
+            let accepted = try XCTUnwrap(store.plan(for: park, at: now))
+            XCTAssertEqual(accepted.route.stops.map(\.id), [2, 3])
+            XCTAssertEqual(accepted.route.unavailableRideIDs, [1])
+            XCTAssertEqual(accepted.route.commitments.map(\.commitment), day.commitments)
+            XCTAssertEqual(accepted.route.endAt, day.visitEnd)
+            XCTAssertEqual(store.state(for: park, at: now), day)
+            XCTAssertEqual(store.favorites(for: park), ids)
+            XCTAssertEqual(store.pack(for: park)?.route, original.route)
+            XCTAssertThrowsError(try store.accept(comparison, in: original, feed: update))
+            let restored = NativeDayExperienceStore(directory: directory, defaults: defaults)
+            XCTAssertEqual(restored.plan(for: park, at: now), accepted)
+            XCTAssertNil(restored.plan(for: .epcot, at: now))
+            XCTAssertNil(restored.plan(for: park, at: minutes(24 * 60)))
+            try restored.undoSwap(in: accepted, park: park, now: minutes(3))
+            XCTAssertEqual(restored.plan(for: park, at: now), original)
+            XCTAssertEqual(restored.state(for: park, at: now), day)
+            XCTAssertThrowsError(try restored.undoSwap(in: accepted, park: park, now: now))
+        }
+    }
+
+    func testLongWalkBackToShowRejectsFastWaitIncludingBuffer() throws {
+        let far = AttractionLocation(latitude: 28.430, longitude: -81.581)
+        let a = ride(1, wait: 5, location: location)
+        let b = ride(2, wait: 0, location: far)
+        let day = NativeDayState(start: "ride:1", commitments: [fixed("Matinee", 50, 70, buffer: 7, place: location)])
+        let plan = try order([a, b], day)
+        XCTAssertEqual(plan.route.stops.map(\.id), [1, 2])
+        XCTAssertGreaterThan(plan.route.stops[1].arriveAt, minutes(70))
+        let update = feed([ride(1, wait: 20, location: location), b])
+        let review = NativePlanReview.evaluate(plan, day: day, feed: update)
+        let choice = try XCTUnwrap(review.choice)
+        XCTAssertEqual(choice.keep.wait, .posted(20))
+        XCTAssertEqual(choice.keep.margin, 13)
+        XCTAssertEqual(choice.keep.transferMinutes, 1)
+        XCTAssertNil(choice.swap)
+        XCTAssertNil(choice.proposedRoute)
+        XCTAssertTrue(choice.reason?.contains("Matinee") == true)
+        XCTAssertTrue(choice.reason?.contains("27 min walk") == true)
+        XCTAssertTrue(choice.reason?.contains("7 min arrival buffer") == true)
+        XCTAssertEqual(review.liveRoute?.stops.map(\.id), [1, 2])
+    }
+
+    func testWaitRiseThresholdPreservesMustDoAndAllOtherSlots() throws {
+        let rides = [1, 2, 3].map { ride($0, location: location) }
+        let day = NativeDayState(start: "ride:1", mustDoIDs: [1, 3])
+        let plan = try order(rides, day)
+        var next = rides
+        next[0].waitTime = 19
+        let normal = NativePlanReview.evaluate(plan, day: day, feed: feed(next.reversed()))
+        XCTAssertNil(normal.choice)
+        XCTAssertEqual(normal.liveRoute?.stops.map(\.id), [1, 2, 3])
+        next[0].waitTime = 20
+        next[2].waitTime = 0
+        let change = try XCTUnwrap(NativePlanReview.evaluate(plan, day: day, feed: feed(next)).choice)
+        XCTAssertNil(change.fixed)
+        XCTAssertEqual(change.fixedName, "Departure")
+        XCTAssertEqual(change.proposedRoute?.stops.map(\.id), [3, 2, 1])
+        XCTAssertEqual(change.keep.margin, 128)
+        XCTAssertEqual(change.swap?.margin, 128)
+        next[0] = closed(rides[0])
+        let closedPriority = try XCTUnwrap(NativePlanReview.evaluate(plan, day: day, feed: feed(next)).choice)
+        XCTAssertNil(closedPriority.swap)
+        XCTAssertTrue(closedPriority.reason?.contains("must-do") == true)
+    }
+
+    func testWeakServiceExpiredSourceMissingWaitAndProvisionalReopenNeverRank() throws {
+        let a = ride(1, location: location)
+        let b = ride(2, location: location)
+        let day = NativeDayState(start: "ride:1")
+        let plan = try order([a, b], day)
+        for stale in [feed([closed(a), b], live: false), feed([closed(a), b], after: 15),
+                      NativePlanFeed(park: park, snapshot: snapshot(for: .epcot), sourceIsLive: true, now: now)] {
+            XCTAssertFalse(stale.isLive)
+            let review = NativePlanReview.evaluate(plan, day: day, feed: stale)
+            XCTAssertNil(review.choice)
+            XCTAssertNil(review.liveRoute)
+            XCTAssertTrue(review.issue?.contains("No fresh wait") == true)
+        }
+        var pending = b
+        pending.reopenPending = true
+        for rows in [[closed(a)], [closed(a), b, b], [closed(a), pending],
+                     [closed(a), ride(2, wait: nil)], [closed(a), ride(2, wait: 241)]] {
+            let choice = try XCTUnwrap(NativePlanReview.evaluate(plan, day: day, feed: feed(rows)).choice)
+            XCTAssertNil(choice.proposedRoute)
+            XCTAssertNil(choice.swap)
+            XCTAssertTrue(choice.reason?.contains("fresh posted wait") == true)
+        }
+        let noWait = NativePlanReview.evaluate(plan, day: day, feed: feed([ride(1, wait: nil), b]))
+        XCTAssertNil(noWait.choice)
+        XCTAssertNil(noWait.liveRoute)
+        XCTAssertTrue(noWait.issue?.contains("No fresh wait for Ride 1") == true)
+    }
+
+    @MainActor
+    func testTapRejectsChangedOfferExpiredClockNewProgressAndEditedDay() throws {
+        try withStore { store, _, _ in
+            for id in [1, 2] { store.setFavorite(true, rideID: id, park: park) }
+            let a = ride(1, location: location)
+            let b = ride(2, location: location)
+            let day = NativeDayState()
+            let original = try order([a, b], day)
+            try store.remember(original.route, day: day, favorites: [1, 2], park: park, now: now)
+            let update = feed([closed(a), b])
+            let choice = try XCTUnwrap(NativePlanReview.evaluate(original, day: day, feed: update).choice)
+            for changed in [feed([a, b]), feed([closed(a), ride(2, wait: 30, location: location)]),
+                            feed([closed(a), b], after: 16), feed([closed(a), b], live: false)] {
+                XCTAssertThrowsError(try store.accept(choice, in: original, feed: changed))
+                XCTAssertEqual(store.plan(for: park, at: now), original)
+            }
+            try store.setProgress(.done, rideID: 2, park: park, now: now)
+            XCTAssertThrowsError(try store.accept(choice, in: original, feed: update))
+            try store.addCommitment(fixed("New show", 10, 40), park: park, now: now)
+            XCTAssertThrowsError(try store.accept(choice, in: original, feed: update))
+            XCTAssertEqual(store.state(for: park, at: now).progress, [2: .done])
+        }
+    }
+
+    func testLaterDepartureStillBlocksAnOtherwiseValidSwapBeforeLunch() throws {
+        let a = ride(1, location: location)
+        let b = ride(2, location: location)
+        let day = NativeDayState(start: "ride:1", commitments: [fixed("Lunch", 30, 60, kind: .lunch, place: location)],
+                                 mustDoIDs: [1])
+        let plan = try order([a, b], day, end: 80)
+        XCTAssertEqual(plan.route.stops.map(\.id), [1, 2])
+        let change = try XCTUnwrap(NativePlanReview.evaluate(plan, day: day,
+            feed: feed([ride(1, wait: 25, location: location), b])).choice)
+        XCTAssertEqual(change.keep.margin, -10)
+        XCTAssertNil(change.proposedRoute)
+        XCTAssertTrue(change.reason?.contains("departure") == true)
+    }
+}

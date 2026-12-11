@@ -1106,17 +1106,19 @@ enum DayPlanner {
         return (route, removed)
     }
 
-    private static func walkingLeg(
+    static func walkingLeg(
         from: AttractionLocation?,
         to: AttractionLocation?,
-        sameLand: Bool
+        sameLand: Bool,
+        reservingTime: Bool = false
     ) -> (miles: Double, minutes: Int) {
         guard let from, let to else {
+            if reservingTime { return (0.75, 15) }
             return sameLand ? (0.08, 2) : (0.24, 7)
         }
         let miles = distanceMiles(from: from, to: to) * parkPathFactor
-        let minutes = max(1, min(24, Int(ceil(miles / walkingSpeedMPH * 60))))
-        return (miles, minutes)
+        let minutes = max(1, Int(ceil(miles / walkingSpeedMPH * 60)))
+        return (miles, reservingTime ? minutes : min(24, minutes))
     }
 
     private static func recentDemandMinutes(for ride: LiveRide) -> Int {
@@ -1128,7 +1130,7 @@ enum DayPlanner {
             : values[middle]
     }
 
-    private static func experienceMinutes(for name: String) -> Int {
+    static func experienceMinutes(for name: String) -> Int {
         let normalized = name.lowercased()
         if ["railroad", "railway", "train", "monorail", "ferry", "transport", "express"].contains(where: normalized.contains) {
             return 18

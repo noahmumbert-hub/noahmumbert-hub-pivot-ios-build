@@ -361,6 +361,10 @@ case "${PIVOT_TEST_SCOPE:-all}" in
     test_options+=(-only-testing:PIVOTUITests/PIVOTUITests/testNativeMapFillsWindowAndSupportsPinchPanZoomWithoutCameraReset) ;;
   plan-next-stop)
     test_options+=(
+      -only-testing:PIVOTUITests/PIVOTUITests/testPlanClosureKeepSwapAndUndo
+      -only-testing:PIVOTUITests/PIVOTUITests/testPlanWaitJumpPreservesPriorityAfterShow
+      -only-testing:PIVOTUITests/PIVOTUITests/testPlanLongWalkProtectsShow
+      -only-testing:PIVOTUITests/PIVOTUITests/testPlanWeakServiceKeepsSavedWait
       -only-testing:PIVOTTests
       -only-testing:PIVOTUITests/PIVOTUITests/testNativeSurfacesPreserveHoursShowsAlertsAndPlanProgress
       -only-testing:PIVOTUITests/PIVOTUITests/testPlanOwnsCrowdAndPredictedWaitControls

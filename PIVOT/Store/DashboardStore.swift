@@ -393,6 +393,9 @@ final class DashboardStore: ObservableObject {
             selectedPark = referenceID.flatMap(FloridaPark.init(rawValue:)) ?? .magicKingdom
             snapshot = referenceID == nil ? NativeParkMapUITestScreen.rootSnapshot(at: fixtureNow)
                 : ReferenceParkUITestFixture.snapshot(for: selectedPark!, at: fixtureNow)
+            if let scenario = PlanTestScenario.current {
+                snapshot = scenario.snapshot(at: fixtureNow, changed: false)
+            }
             if ProcessInfo.processInfo.arguments.contains("--ride-history-supported"), let selectedPark,
                let openingTime = snapshot?.parkHours?.regular?.openingTime {
                 waitLearning = ReferenceParkUITestFixture.learningHistory(park: selectedPark,
@@ -515,6 +518,15 @@ final class DashboardStore: ObservableObject {
 
     func refreshNow() async {
 #if DEBUG
+        if let scenario = PlanTestScenario.current {
+            if scenario == .weakService && errorMessage == nil {
+                errorMessage = "Connection lost"
+            } else {
+                snapshot = scenario.snapshot(at: Date(), changed: scenario != .weakService)
+                errorMessage = nil
+            }
+            return
+        }
         if ProcessInfo.processInfo.arguments.contains("--apple-ui-fixtures") { return }
 #endif
         guard let selectedPark else { return }
@@ -812,3 +824,75 @@ final class DashboardStore: ObservableObject {
         )
     }
 }
+
+#if DEBUG
+/// Closed-loop test inputs for the real Plan tab and manual park refresh.
+/// Each launch gets a separate park-day file and favorites suite.
+enum PlanTestScenario: String {
+    case closure, longWalk, weakService, waitJump
+
+    static var current: Self? {
+        let arguments = ProcessInfo.processInfo.arguments
+        guard arguments.contains("--apple-ui-fixtures"),
+              let argument = arguments.first(where: { $0.hasPrefix("--plan-scenario=") }) else { return nil }
+        return Self(rawValue: String(argument.dropFirst("--plan-scenario=".count)))
+    }
+
+    @MainActor
+    func makeStore(at now: Date = Date()) -> NativeDayExperienceStore {
+        let suite = "PIVOTPlanFixture.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(suite, isDirectory: true)
+        let store = NativeDayExperienceStore(directory: directory, defaults: defaults)
+        let park = FloridaPark.magicKingdom
+        let show = self == .longWalk ? 48 : self == .waitJump ? 56 : 70
+        let lunch = self == .waitJump ? 160 : 115
+        func time(_ minutes: Int) -> Date { now.addingTimeInterval(Double(minutes) * 60) }
+        for ride in rides(at: now, changed: false) { store.setFavorite(true, rideID: ride.id, park: park) }
+        let day = NativeDayState(progress: [248: .done], commitments: [
+            NativeDayCommitment(id: "castle", title: "Castle show", kind: .show, startAt: time(show),
+                                endAt: time(show + 20), bufferMinutes: 15, location: nil),
+            NativeDayCommitment(id: "lunch", title: "Lunch", kind: .lunch, startAt: time(lunch),
+                                endAt: time(lunch + 30), bufferMinutes: 0, location: nil)
+        ], visitStart: time(-45), visitEnd: time(240),
+           mustDoIDs: self == .closure || self == .weakService ? [140] : [138], lastCompletedID: 248)
+        try! store.applyConstraints(NativePlanConstraints(day: day, reasons: []), park: park, now: now)
+        return store
+    }
+
+    @MainActor
+    func snapshot(at now: Date, changed: Bool) -> LiveParkSnapshot {
+        var snapshot = NativeParkMapUITestScreen.rootSnapshot(at: now)
+        snapshot.rides = rides(at: now, changed: changed)
+        let waits = snapshot.rides.compactMap(\.waitTime)
+        snapshot.metrics = ParkMetrics(openCount: waits.count, downCount: snapshot.rides.count - waits.count,
+            scheduledCount: 0, averageWait: waits.reduce(0, +) / waits.count, reportingCount: snapshot.rides.count)
+        return snapshot
+    }
+
+    private func rides(at now: Date, changed: Bool) -> [LiveRide] {
+        func ride(_ id: Int, _ name: String, _ wait: Int?, _ lat: Double, _ lon: Double) -> LiveRide {
+            LiveRide(id: id, name: name, land: id == 137 ? "Adventureland" : id == 140 ? "Liberty Square" : "Tomorrowland",
+                status: wait == nil ? .down : .open, isOpen: wait != nil, waitTime: wait, lastUpdated: now,
+                downSince: wait == nil ? now : nil, elapsedDownMinutes: nil, minimumDownMinutes: nil,
+                estimate: nil, estimateReason: nil, delayType: nil, delayEvidence: nil, weatherExposure: "INDOOR",
+                radarEligible: true, radarCategory: "RIDE", reopenPending: false, trend: [],
+                location: AttractionLocation(latitude: lat, longitude: lon), themeParksWikiStatus: nil,
+                waitTimeSource: "THEMEPARKS_WIKI", scheduledClosure: nil, statusAgreement: nil, statusProvenance: nil,
+                statusComparisonReason: nil, scheduledReason: nil, operatingWindow: nil)
+        }
+        let initial = self == .longWalk ? 5 : 10
+        let changedWait: Int? = self == .closure ? nil : 35
+        var result = [
+            ride(248, "Astro Orbiter", 5, 28.418493, -81.578989),
+            ride(138, "Space Mountain", changed ? changedWait : initial, 28.418834, -81.578196),
+            self == .longWalk ? ride(137, "Pirates of the Caribbean", 5, 28.417970, -81.584225)
+                              : ride(143, "Tomorrowland Speedway", 5, 28.419368, -81.579302)
+        ]
+        if self == .closure || self == .weakService {
+            result.append(ride(140, "Haunted Mansion", 45, 28.4202, -81.58288))
+        }
+        return result
+    }
+}
+#endif

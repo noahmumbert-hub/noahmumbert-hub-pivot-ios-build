@@ -1,0 +1,130 @@
+import SwiftUI
+
+/// A comparison is only a proposal. Keeping the plan dismisses the comparison locally.
+struct NativePlanChoiceCard: View {
+    let choice: NativePlanChoice
+    let park: FloridaPark
+    let checkedAt: Date
+    let accept: () -> Void
+    @Environment(\.pivotAccent) private var accent
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @State private var kept = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            if kept {
+                Label("Plan kept", systemImage: "checkmark.circle").font(.headline)
+                    .accessibilityIdentifier("plan-kept")
+                Text("\(choice.keep.name) stays in its original spot.").font(.subheadline)
+                Button("Review change") { kept = false }
+                    .frame(minHeight: 44).accessibilityIdentifier("plan-review")
+            } else {
+                heading
+                fixedStop
+                Divider()
+                option(choice.keep, current: true)
+                if let swap = choice.swap, let route = choice.proposedRoute {
+                    Divider()
+                    option(swap, current: false)
+                    Text(consequence(route))
+                        .font(.footnote).foregroundStyle(.secondary)
+                        .accessibilityIdentifier("plan-swap-effect")
+                } else if let reason = choice.reason {
+                    VStack(alignment: .leading, spacing: 5) {
+                        Label("No swap fits", systemImage: "exclamationmark.triangle")
+                            .font(.subheadline.bold())
+                        Text(reason).font(.footnote)
+                            .accessibilityIdentifier("plan-no-swap")
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(12)
+                    .background(.orange.opacity(0.10), in: RoundedRectangle(cornerRadius: 14))
+                }
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 10) { actions }.fixedSize(horizontal: true, vertical: false)
+                    VStack(spacing: 8) { actions }
+                }
+                .frame(maxWidth: .infinity)
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .tint(accent)
+        .pivotCard()
+        .onChange(of: choice.keep.wait) { _, _ in kept = false }
+    }
+
+    private var heading: some View {
+        let title = choice.keep.wait.minutes.map { "Wait up \($0 - choice.savedWait) min" } ?? "Ride closed"
+        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 5))
+                                                 : AnyLayout(HStackLayout(spacing: 8))
+        return layout {
+            Text(title).font(.title3.bold())
+                .accessibilityAddTraits(.isHeader).accessibilityIdentifier("plan-change")
+            if !typeSize.isAccessibilitySize { Spacer(minLength: 0) }
+            Label("Live · \(time(checkedAt))", systemImage: "waveform.path.ecg")
+                .font(.caption.bold()).foregroundStyle(accent)
+        }
+    }
+
+    private var fixedStop: some View {
+        let buffer = choice.fixed?.bufferMinutes ?? 0
+        return Label {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("\(choice.fixedName) · \(time(choice.deadline))").font(.subheadline.weight(.semibold))
+                if buffer > 0 {
+                    Text("Includes arriving \(buffer) min early").font(.caption).foregroundStyle(.secondary)
+                }
+            }
+        } icon: {
+            Image(systemName: choice.fixed == nil ? "flag.checkered" : "calendar")
+                .foregroundStyle(.secondary)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("plan-fixed")
+    }
+
+    private func option(_ leg: NativePlanOption, current: Bool) -> some View {
+        let posted = leg.wait.minutes.map { "\($0) min posted wait" } ?? "Closed"
+        let onward = leg.transferMinutes.map { "\($0) min walk to \(choice.fixedName) · " } ?? ""
+        return VStack(alignment: .leading, spacing: 4) {
+            Label(leg.name, systemImage: current ? "location.circle" : "arrow.triangle.swap")
+                .font(.headline).foregroundStyle(current ? Color.primary : accent)
+            Text("\(posted) · \(leg.walkMinutes) min walk").font(.subheadline)
+            if current {
+                Text("Saved wait \(choice.savedWait) min").font(.caption).foregroundStyle(.secondary)
+            }
+            if let margin = leg.margin {
+                let effect = margin < 0 ? "\(-margin) min late" : "\(margin) min to spare"
+                Text(onward + effect)
+                    .font(.footnote.weight(.medium)).foregroundStyle(margin < 0 ? Color.primary : accent)
+            } else {
+                Text(leg.wait == .closed ? "Arrival depends on when the ride reopens." : "Arrival can’t be verified.")
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier(current ? "plan-keep-cost" : "plan-swap-cost")
+    }
+
+    private func consequence(_ route: NativeDayRoute) -> String {
+        if let index = route.stops.firstIndex(where: { $0.id == choice.keep.id }) {
+            return "\(choice.keep.name) moves to ride \(index + 1). Other stops stay in order."
+        }
+        return "\(choice.keep.name) stays in Favorites, off the route. Your fixed stops stay put."
+    }
+
+    @ViewBuilder private var actions: some View {
+        Button("Keep my plan") { kept = true }
+            .buttonStyle(.bordered).controlSize(.large)
+            .accessibilityIdentifier("plan-keep")
+        if choice.proposedRoute != nil {
+            Button("Swap next stop", action: accept)
+                .buttonStyle(.borderedProminent).controlSize(.large)
+                .accessibilityHint("Changes the ride order. Undo will be available.")
+                .accessibilityIdentifier("plan-swap")
+        }
+    }
+
+    private func time(_ date: Date) -> String { ParkTimeFormatter.time(date, timeZone: park.timeZone) }
+}
