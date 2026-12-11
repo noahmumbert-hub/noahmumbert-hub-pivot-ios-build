@@ -30,6 +30,16 @@ struct ShowLineup {
             return rest == 0 ? "in \(hours) hr" : "in \(hours) hr \(rest) min"
         }
 
+        var spokenCountdown: String? {
+            guard let minutes = countdownMinutes else { return nil }
+            let hours = minutes / 60
+            let rest = minutes % 60
+            var parts: [String] = []
+            if hours > 0 { parts.append("\(hours) \(hours == 1 ? "hour" : "hours")") }
+            if rest > 0 { parts.append("\(rest) \(rest == 1 ? "minute" : "minutes")") }
+            return "In " + parts.joined(separator: " and ")
+        }
+
         func canPlan(_ slot: LiveShowtime) -> Bool {
             verified && slot.isPerformance && remaining.contains { $0.id == slot.id }
         }

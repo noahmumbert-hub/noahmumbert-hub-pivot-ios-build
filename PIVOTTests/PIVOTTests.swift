@@ -2058,6 +2058,9 @@ final class PIVOTTests: XCTestCase {
         XCTAssertEqual(rows.filter { $0.period == .next }.map(\.id), ["First", "Second", "Next"])
         XCTAssertEqual(rows.filter { $0.period == .next }.compactMap(\.countdownMinutes), [1, 2, 60])
         XCTAssertEqual(rows.first { $0.period == .later }?.countdown, "in 1 hr 1 min")
+        XCTAssertEqual(rows.first { $0.period == .later }?.spokenCountdown, "In 1 hour and 1 minute")
+        XCTAssertEqual(rows.first { $0.id == "Next" }?.spokenCountdown, "In 1 hour")
+        XCTAssertEqual(rows.first { $0.id == "First" }?.spokenCountdown, "In 1 minute")
         XCTAssertEqual(rows.first { $0.id == "Ended" }?.status, "Finished for today")
         XCTAssertNil(rows.first { $0.id == "Untimed" }?.countdown)
         let started = try XCTUnwrap(listings(after: 52).first { $0.id == "First" })
@@ -2116,6 +2119,7 @@ final class PIVOTTests: XCTestCase {
         func verifyHidden(_ row: ShowLineup.Listing, file: StaticString = #filePath, line: UInt = #line) {
             XCTAssertNil(row.period, file: file, line: line)
             XCTAssertNil(row.countdown, file: file, line: line)
+            XCTAssertNil(row.spokenCountdown, file: file, line: line)
             XCTAssertFalse(row.remaining.contains(where: row.canPlan), file: file, line: line)
         }
         XCTAssertEqual(try row().countdownMinutes, 15)

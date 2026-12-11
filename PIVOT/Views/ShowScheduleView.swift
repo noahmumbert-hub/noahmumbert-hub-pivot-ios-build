@@ -1,3 +1,4 @@
+import Accessibility
 import SwiftUI
 
 struct ShowScheduleView<Header: View>: View {
@@ -186,7 +187,7 @@ private struct ShowScheduleRow: View {
         var parts = [row.show.name]
         if let status = row.status { parts.append(status) }
         if let nextClock { parts.append(row.verified ? "Next at \(nextClock)" : "Listed at \(nextClock)") }
-        if let minutes = row.countdownMinutes { parts.append("In \(minutes) \(minutes == 1 ? "minute" : "minutes")") }
+        if let countdown = row.spokenCountdown { parts.append(countdown) }
         if row.remaining.count > 1 { parts.append("\(row.remaining.count) times remaining") }
         return parts.joined(separator: ". ")
     }
@@ -228,7 +229,8 @@ private struct ShowScheduleRow: View {
             .accessibilityIdentifier("show-disclosure-\(row.id)")
             .accessibilityLabel(summary)
             .accessibilityValue(expanded ? "Expanded" : "Collapsed")
-            .accessibilityHint(expanded ? "Hides performance times" : "Shows performance times and planning options")
+            .accessibilityHint(expanded ? "Hides schedule details" :
+                row.remaining.contains(where: row.canPlan) ? "Shows times and planning options" : "Shows schedule details")
 
             if expanded {
                 expandedTimes.padding(.bottom, 10)
