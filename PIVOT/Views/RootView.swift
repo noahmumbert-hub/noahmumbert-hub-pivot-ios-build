@@ -138,6 +138,13 @@ struct RootView: View {
         }
     }
 
+    private func scheduleTime(_ date: Date) -> Date {
+#if DEBUG
+        if let reviewTime = ReferenceParkUITestFixture.reviewTime { return reviewTime }
+#endif
+        return date
+    }
+
     private var showsTab: some View {
         NavigationStack {
             List {
@@ -151,7 +158,7 @@ struct RootView: View {
                     Section {
                         if let shows = store.snapshot?.showList, !shows.isEmpty {
                             ForEach(shows) { show in
-                                showScheduleRow(show, referenceDate: Date(), compact: true)
+                                showScheduleRow(show, referenceDate: scheduleTime(Date()), compact: true)
                                     .listRowInsets(EdgeInsets())
                             }
                         } else {

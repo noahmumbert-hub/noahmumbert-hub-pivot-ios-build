@@ -142,6 +142,9 @@ case "${PIVOT_TEST_SCOPE:-all}" in
     ) ;;
   layout-review)
     test_options+=(
+      -only-testing:PIVOTUITests/PIVOTUITests/testDashboardReviewLight
+      -only-testing:PIVOTUITests/PIVOTUITests/testDashboardReviewDark
+      -only-testing:PIVOTUITests/PIVOTUITests/testDashboardReviewLargeType
       -only-testing:PIVOTUITests/PIVOTUITests/testShowsExpandedPerformanceFitsAtLargestTextSize
       -only-testing:PIVOTUITests/PIVOTUITests/testNativeSurfacesPreserveHoursShowsAlertsAndPlanProgress
       -only-testing:PIVOTUITests/PIVOTUITests/testNativeMapFillsWindowAndSupportsPinchPanZoomWithoutCameraReset

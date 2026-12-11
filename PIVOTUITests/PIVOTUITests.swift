@@ -3350,6 +3350,58 @@ final class PIVOTUITests: XCTestCase {
         add(attachment)
     }
 
+    // Use real tabs, released EPCOT photo fallbacks and a fixed park-local
+    // performance schedule. These same journeys run on both sides of a UI change.
+    func testDashboardReviewLight() { captureDashboard("light", arguments: []) }
+    func testDashboardReviewDark() { captureDashboard("dark", arguments: ["--ui-dark"]) }
+    func testDashboardReviewLargeType() { captureDashboard("large", arguments: ["--ui-large-type"]) }
+
+    private func captureDashboard(_ mode: String, arguments: [String]) {
+        executionTimeAllowance = 240
+        let app = rootFixture(["--reference-ui-park=5", "--dashboard-review"] + arguments, artworkMode: "offline")
+        func capture(_ screen: String, after element: XCUIElement) {
+            XCTAssertTrue(element.waitForExistence(timeout: 8), screen)
+            waitForSettledFrames([element])
+            screenshot("Dashboard-\(mode)-\(screen)", app: app)
+        }
+        capture("waits", after: app.buttons["Change park. Current park: EPCOT"])
+        let second = app.buttons["ride-row-action-10916"]
+        centerFullyVisible(second, in: app)
+        capture("wait-rows", after: second)
+        if mode != "large" {
+            let closed = app.buttons["ride-row-action-159"]
+            centerFullyVisible(closed, in: app)
+            capture("wait-status", after: closed)
+        }
+        app.tabBars.buttons["Shows"].tap()
+        capture("shows", after: app.buttons["Change park. Current park: EPCOT"])
+        let show = app.buttons["show-disclosure-mariachi"]
+        centerFullyVisible(show, in: app)
+        capture("show-rows", after: show)
+        show.tap()
+        let time = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'showtime-mariachi-' AND enabled == 1")).firstMatch
+        centerFullyVisible(time, in: app)
+        capture("show-times", after: time)
+        app.tabBars.buttons["Plan"].tap()
+        capture("plan", after: app.buttons["Change park. Current park: EPCOT"])
+        app.tabBars.buttons["More"].tap()
+        capture("more", after: app.buttons["Change park. Current park: EPCOT"])
+        app.tabBars.buttons["Map"].tap()
+        waitForCamera(app) { $0[2] > 0 && $0[2] < 20_000 }
+        capture("map", after: app.buttons["Browse map places"])
+        app.buttons["Filter map places"].tap()
+        capture("map-filters", after: app.buttons["Rides"].firstMatch)
+        app.buttons["Cancel map categories"].tap()
+        let search = app.textFields["Search park places"]
+        search.tap()
+        search.typeText("Guardians\n")
+        app.buttons["Browse map places"].tap()
+        let guardians = app.buttons["map-place-row-e3549451-b284-453d-9c31-e3b1207abd79"]
+        XCTAssertTrue(guardians.waitForExistence(timeout: 5))
+        guardians.tap()
+        capture("map-selected", after: app.staticTexts["Selected ride wait"])
+    }
+
     func testHHNFavoritesCompletionUndoAndRelaunch() {
         let app = hhnApp()
         XCTAssertEqual(app.descendants(matching: .any)["hhn-feed-status"].label, "Live house updates")
