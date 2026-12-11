@@ -3353,11 +3353,23 @@ final class PIVOTUITests: XCTestCase {
 
     @MainActor
     func testDashboardAccessibilityAudit() throws {
+        try auditDashboard(dark: false)
+    }
+
+    @MainActor
+    func testDashboardDarkAccessibilityAudit() throws {
+        try auditDashboard(dark: true)
+    }
+
+    @MainActor
+    private func auditDashboard(dark: Bool) throws {
         executionTimeAllowance = 240
         // Record every issue in the same run so an early finding on Waits
         // does not prevent the system from checking the other screens.
         continueAfterFailure = true
-        let app = rootFixture(["--reference-ui-park=5", "--dashboard-review"], artworkMode: "offline")
+        let app = rootFixture(["--reference-ui-park=5", "--dashboard-review"] + (dark ? ["--ui-dark"] : []),
+                              artworkMode: "offline")
+        print("DASHBOARD_AUDIT_MODE \(dark ? "dark" : "light")")
         func audit(_ screen: String) throws {
             print("DASHBOARD_AUDIT_START \(screen)")
             try app.performAccessibilityAudit(for: [.textClipped, .sufficientElementDescription, .hitRegion,
@@ -3441,9 +3453,13 @@ final class PIVOTUITests: XCTestCase {
         guard let choice = choices.first else { return }
         centerFullyVisible(choice, in: app)
         assertContained(choice.frame, in: viewport, "Complete add action")
+        let identifier = choice.identifier
         choice.tap()
-        let saved = NSPredicate { _, _ in !choice.isEnabled && choice.label.contains("In Plan") }
-        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: saved, object: nil)], timeout: 5), .completed)
+        let saved = app.descendants(matching: .any).matching(
+            NSPredicate(format: "identifier == %@ AND label CONTAINS 'In Plan'", identifier)).firstMatch
+        XCTAssertTrue(saved.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons[identifier].exists)
+        XCTAssertEqual(times.count, 2)
         screenshot("Show in Plan without duplicate action", app: app)
         app.tabBars.buttons["Plan"].tap()
         let fixed = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Fixed stops'")).firstMatch
@@ -3470,14 +3486,79 @@ final class PIVOTUITests: XCTestCase {
         XCTAssertFalse(show.label.contains("Next at"))
         XCTAssertFalse(app.staticTexts["show-period-Next"].exists)
         show.tap()
-        let times = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'showtime-mariachi-'"))
+        let predicate = NSPredicate(format: "identifier BEGINSWITH 'showtime-mariachi-'")
+        let times = app.descendants(matching: .any).matching(predicate)
         XCTAssertTrue(times.firstMatch.waitForExistence(timeout: 5))
         XCTAssertEqual(times.count, 3)
+        XCTAssertEqual(app.buttons.matching(predicate).count, 0)
         for item in times.allElementsBoundByIndex {
-            XCTAssertFalse(item.isEnabled)
+            XCTAssertTrue(item.label.contains("Time unverified"), item.label)
             XCTAssertFalse(item.label.contains("Add to Plan"))
+            XCTAssertFalse(item.label.contains("minutes"))
         }
         screenshot("Unverified times have no countdown or plan action", app: app)
+    }
+
+    func testDashboardLargestMapTargetsAndFilters() {
+        executionTimeAllowance = 240
+        let app = rootFixture(["--reference-ui-park=5", "--dashboard-review", "--ui-largest-type", "--ui-dark"],
+                              artworkMode: "offline")
+        app.tabBars.buttons["Map"].tap()
+        let search = app.textFields["Search park places"]
+        let sheet = app.descendants(matching: .any)["Map bottom sheet"].firstMatch
+        let legal = app.links["Legal"]
+        XCTAssertTrue(sheet.waitForExistence(timeout: 8))
+        XCTAssertTrue(legal.waitForExistence(timeout: 5))
+        func checkMap() {
+            waitForSettledFrames([sheet, search, legal])
+            XCTAssertGreaterThanOrEqual(legal.frame.minY, search.frame.maxY)
+            XCTAssertLessThanOrEqual(legal.frame.maxY, sheet.frame.minY)
+            XCTAssertTrue(legal.isHittable)
+            for action in [search, app.buttons["Zoom in"], app.buttons["Zoom out"], app.buttons["Show whole park"]] {
+                assertParkBannerTouchTarget(action.frame)
+                XCTAssertTrue(action.isHittable, action.label)
+                XCTAssertFalse(action.frame.intersects(sheet.frame), action.label)
+                XCTAssertFalse(action.frame.intersects(legal.frame), action.label)
+            }
+        }
+        checkMap()
+        app.buttons["Filter map places"].tap()
+        let close = app.buttons["Cancel map categories"]
+        XCTAssertTrue(close.waitForExistence(timeout: 5))
+        checkMap()
+        screenshot("Largest map categories", app: app)
+        for name in ["All places", "Rides", "Food", "Shows"] {
+            let filter = sheet.buttons[name]
+            assertParkBannerTouchTarget(filter.frame)
+            XCTAssertEqual(filter.isSelected, name == "All places")
+        }
+        let open = sheet.switches["Open rides only"].firstMatch
+        XCTAssertTrue(open.waitForExistence(timeout: 5))
+        if !sheet.frame.contains(open.frame) { sheet.swipeUp() }
+        waitForSettledFrames([sheet, open])
+        assertContained(open.frame, in: sheet.frame, "Open-only control stays inside the sheet")
+        assertParkBannerTouchTarget(open.frame)
+        open.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+        XCTAssertEqual(open.value as? String, "1")
+        XCTAssertTrue(sheet.buttons["Rides"].isSelected)
+        close.tap()
+        let browse = app.buttons["Browse map places"]
+        XCTAssertTrue(browse.waitForExistence(timeout: 5))
+        XCTAssertTrue(browse.label.contains("open rides"), browse.label)
+        selectRootMapRide("Guardians", app: app)
+        checkMap()
+        screenshot("Largest selected place name", app: app)
+        let detail = app.buttons["Ride details"]
+        XCTAssertTrue(detail.waitForExistence(timeout: 5))
+        if !sheet.frame.contains(detail.frame) { sheet.swipeUp() }
+        waitForSettledFrames([sheet, detail])
+        assertContained(detail.frame, in: sheet.frame, "The ride detail action stays in the sheet")
+        assertParkBannerTouchTarget(detail.frame)
+        XCTAssertTrue(detail.isHittable)
+        screenshot("Largest map ride action", app: app)
+        app.buttons["Collapse map sheet"].tap()
+        XCTAssertTrue(browse.label.contains("Guardians"), browse.label)
+        checkMap()
     }
 
     func testDashboardSheetPreservesSelectionZoomAndAttribution() {

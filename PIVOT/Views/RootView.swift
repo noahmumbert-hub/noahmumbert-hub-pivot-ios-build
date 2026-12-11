@@ -15,7 +15,19 @@ struct RootView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    @StateObject private var dayExperience = NativeDayExperienceStore()
+    @StateObject private var dayExperience = makeDayStore()
+
+    private static func makeDayStore() -> NativeDayExperienceStore {
+#if DEBUG
+        // One review journey can save a performance. Keep the next launch
+        // independent, even if the previous test stopped before removing it.
+        if ProcessInfo.processInfo.arguments.contains("--dashboard-review") {
+            let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+            return NativeDayExperienceStore(directory: directory)
+        }
+#endif
+        return NativeDayExperienceStore()
+    }
 
     @State private var showParkPicker = false
     @State private var showAlertSettings = false
@@ -50,6 +62,18 @@ struct RootView: View {
         }
         .tint(accent)
         .pivotFixedNativeTabBar()
+        .overlay(alignment: .top) {
+            // A hidden navigation bar lets scrolled text pass behind the
+            // clock. Protect that strip without moving the header or the map.
+            if selectedDockSection != .map {
+                GeometryReader { geometry in
+                    let inset = geometry.safeAreaInsets.top
+                    Color.pivotBackground.frame(height: inset).offset(y: -inset)
+                }
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+            }
+        }
         .sensoryFeedback(.selection, trigger: selectedDockSection)
         .sheet(isPresented: $showSettings) { PivotSettingsView() }
         .sheet(isPresented: $showParkPicker) {
@@ -855,19 +879,17 @@ struct RootView: View {
 
     private func toastView(_ message: String) -> some View {
         HStack(spacing: 10) {
-            Image(systemName: "bell.badge.fill")
+            Image(systemName: "info.circle.fill")
                 .foregroundStyle(Color.pivotMint)
+                .accessibilityHidden(true)
             Text(message)
                 .font(.subheadline.weight(.semibold))
+                .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
         }
         .padding(14)
-        .background(.ultraThinMaterial)
-        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .stroke(Color.pivotBorder, lineWidth: 1)
-        }
+        .pivotFloatingControl(in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .allowsHitTesting(false)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isStaticText)
     }

@@ -992,12 +992,15 @@ private extension ParkMapView {
             categoryRow(nil)
             ForEach(ParkMapCategory.allCases) { categoryRow($0) }
             Divider()
-            Toggle("Open rides only", isOn: Binding(get: { openOnly }, set: { enabled in
+            Toggle(isOn: Binding(get: { openOnly }, set: { enabled in
                 openOnly = enabled
                 if enabled { category = .ride }
                 clearExcludedSelection()
-            }))
-            .frame(minHeight: 44)
+            })) {
+                Text("Open rides only").fixedSize(horizontal: false, vertical: true)
+                    .frame(minHeight: PivotLayout.target)
+            }
+            .contentShape(Rectangle())
             .accessibilityHint("Limits results to rides with a current open status")
         }
         .padding(.horizontal, PivotLayout.gutter).padding(.vertical, 6)

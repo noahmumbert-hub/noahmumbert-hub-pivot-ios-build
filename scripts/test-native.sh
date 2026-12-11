@@ -358,6 +358,8 @@ case "${PIVOT_TEST_SCOPE:-all}" in
     test_options+=(
       -only-testing:PIVOTUITests/PIVOTUITests/testNativeDarkAndLargeTextSurfacesRemainReachable
       -only-testing:PIVOTUITests/PIVOTUITests/testDashboardAccessibilityAudit
+      -only-testing:PIVOTUITests/PIVOTUITests/testDashboardDarkAccessibilityAudit
+      -only-testing:PIVOTUITests/PIVOTUITests/testDashboardLargestMapTargetsAndFilters
       -only-testing:PIVOTUITests/PIVOTUITests/testDashboardAnnouncementAndShowPlanning
       -only-testing:PIVOTUITests/PIVOTUITests/testDashboardStaleShowRemainsReadableWithoutCountdown
       -only-testing:PIVOTUITests/PIVOTUITests/testDashboardSheetPreservesSelectionZoomAndAttribution

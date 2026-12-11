@@ -262,6 +262,7 @@ private struct ShowScheduleRow: View {
         .fixedSize(horizontal: false, vertical: true)
     }
 
+    @ViewBuilder
     private func performance(_ slot: LiveShowtime) -> some View {
         let saved = stops.contains { $0.id == row.show.commitmentID(for: slot) }
         let canAdd = row.canPlan(slot) && !saved
@@ -269,29 +270,38 @@ private struct ShowScheduleRow: View {
         let clock = ShowScheduleRowFormatter.pillLabel(for: slot, timeZone: timeZone)
         let spokenClock = ShowScheduleRowFormatter.accessibilityLabel(for: slot, timeZone: timeZone)
         let action = saved ? "In Plan" : canAdd ? "Add to Plan" : ""
-        return Button { add(slot) } label: {
-            layout {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(clock).font(.subheadline.weight(.semibold).monospacedDigit())
-                    if canAdd && assumedDuration {
-                        Text("Reserves 30 min").font(.caption).foregroundStyle(Color.pivotMuted)
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                if !action.isEmpty {
-                    Label(action, systemImage: saved ? "checkmark" : "plus.circle")
-                        .font(.subheadline.weight(.semibold)).foregroundStyle(accent)
+        let identifier = "showtime-\(row.id)-\(slot.id)"
+        let title = [action, row.show.name, spokenClock].filter { !$0.isEmpty }.joined(separator: ". ")
+        let content = layout {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(clock).font(.subheadline.weight(.semibold).monospacedDigit())
+                if canAdd && assumedDuration {
+                    Text("Reserves 30 min").font(.caption).foregroundStyle(Color.pivotMuted)
                 }
             }
-            .multilineTextAlignment(.leading)
-            .frame(maxWidth: .infinity, minHeight: PivotLayout.target, alignment: .leading)
-            .fixedSize(horizontal: false, vertical: true)
-            .contentShape(Rectangle())
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if !action.isEmpty {
+                Label(action, systemImage: saved ? "checkmark" : "plus.circle")
+                    .font(.subheadline.weight(.semibold)).foregroundStyle(accent)
+            }
         }
-        .buttonStyle(.plain)
-        .disabled(!canAdd)
-        .accessibilityIdentifier("showtime-\(row.id)-\(slot.id)")
-        .accessibilityLabel([action, row.show.name, spokenClock].filter { !$0.isEmpty }.joined(separator: ". "))
-        .accessibilityHint(canAdd && assumedDuration ? "Reserves 30 minutes because the end time is not posted" : "")
+        .multilineTextAlignment(.leading)
+        .frame(maxWidth: .infinity, minHeight: PivotLayout.target, alignment: .leading)
+        .fixedSize(horizontal: false, vertical: true)
+
+        if canAdd {
+            Button { add(slot) } label: { content.contentShape(Rectangle()) }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier(identifier)
+                .accessibilityLabel(title)
+                .accessibilityHint(assumedDuration ? "Reserves 30 minutes because the end time is not posted" : "")
+        } else {
+            // Keep the time readable without offering VoiceOver an unavailable action.
+            content
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isStaticText)
+                .accessibilityIdentifier(identifier)
+                .accessibilityLabel(row.verified ? title : "\(title). \(row.status ?? "Time unverified")")
+        }
     }
 }
