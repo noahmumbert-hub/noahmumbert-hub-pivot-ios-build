@@ -3719,6 +3719,17 @@ final class PIVOTUITests: XCTestCase {
     private func captureDashboard(_ mode: String, arguments: [String]) {
         executionTimeAllowance = 240
         let app = rootFixture(["--reference-ui-park=5", "--dashboard-review"] + arguments, artworkMode: "offline")
+        // The unit-test host can leave a system location prompt over the
+        // first fixture. XCTest normally dismisses it on the first gesture,
+        // which is too late for the opening screenshot.
+        let alerts = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts
+        let location = alerts.matching(NSPredicate(format: "label CONTAINS[c] 'PIVOT' AND label CONTAINS[c] 'location'")).firstMatch
+        if location.waitForExistence(timeout: 2) {
+            location.buttons.matching(NSPredicate(format: "label == %@ OR label == %@", "Don’t Allow", "Don't Allow")).firstMatch.tap()
+            let dismissed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: location)
+            XCTAssertEqual(XCTWaiter.wait(for: [dismissed], timeout: 5), .completed)
+        }
+        XCTAssertFalse(alerts.firstMatch.exists, "A system dialog would obscure the dashboard comparison")
         func capture(_ screen: String, after element: XCUIElement) {
             XCTAssertTrue(element.waitForExistence(timeout: 8), screen)
             waitForSettledFrames([element])

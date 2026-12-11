@@ -10,7 +10,7 @@ on:
         options: [all, full-diagnostic, archive-diagnostic, artwork-downloads, ride-search-timing, ride-search-control, map-recovery, release-recovery, map-search, history-details, chart-recovery, artwork-delivery, artwork-credits, park-banner, refresh-visual, layout-review, ios17-check, map-attribution, wait-history, lowest-waits, reopening, reopening-accessibility, reference-ui, native-design, large-text, map-gestures, map-gesture-diagnostic, map-tab-diagnostic, plan-forecast-diagnostic, map-refresh, park-picker]
         required: true
       simulator:
-        description: iPhone used for diagnostic scopes; ignored for archive diagnostic
+        description: Diagnostic iPhone (ios17-check always uses iPhone SE, archive diagnostic ignores this)
         type: choice
         default: iPhone 16 Pro Max
         options: ['iPhone SE (3rd generation)', 'iPhone 16 Pro', 'iPhone 16 Pro Max', 'iPhone 17 Pro']
@@ -179,7 +179,7 @@ jobs:
     timeout-minutes: ${{ inputs.scope == 'full-diagnostic' && 150 || 45 }}
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
-      PIVOT_SIMULATOR_NAME: ${{ inputs.simulator || 'iPhone 16 Pro Max' }}
+      PIVOT_SIMULATOR_NAME: ${{ inputs.scope == 'ios17-check' && 'iPhone SE (3rd generation)' || inputs.simulator || 'iPhone 16 Pro Max' }}
       PIVOT_TEST_SCOPE: ${{ inputs.scope == 'full-diagnostic' && 'all' || inputs.scope || 'native-design' }}
     steps:
       - name: Check out candidate source
@@ -216,7 +216,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: PIVOT-diagnostics-${{ inputs.simulator || 'iPhone 16 Pro Max' }}-${{ inputs.scope || 'native-design' }}-${{ github.run_number }}-${{ github.run_attempt }}
+          name: PIVOT-diagnostics-${{ env.PIVOT_SIMULATOR_NAME }}-${{ inputs.scope || 'native-design' }}-${{ github.run_number }}-${{ github.run_attempt }}
           path: |
             build/native-tests.log
             build/map-startup-diagnostics/*.png
@@ -235,7 +235,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: PIVOT-diagnostics-xcresult-${{ inputs.simulator || 'iPhone 16 Pro Max' }}-${{ github.run_number }}-${{ github.run_attempt }}
+          name: PIVOT-diagnostics-xcresult-${{ env.PIVOT_SIMULATOR_NAME }}-${{ github.run_number }}-${{ github.run_attempt }}
           path: build/native-tests.xcresult
           if-no-files-found: ignore
           retention-days: 7

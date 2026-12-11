@@ -18,9 +18,20 @@ Use the simulator-only diagnostic scopes in `scripts/test-native.sh`. For each p
 | `refresh-visual` | Pixel checks of the refresh rim and arrow against Plan, idle and animating, at standard and largest text |
 | `large-text` | Accessibility audit, announcement labels, target sizes, planning, stale schedules and sheet gestures |
 | `map-gestures` | Search, filters, pinch, pan, zoom, clusters, full screen, selection and the native Legal link |
+| `ios17-check` | Match the dashboard captures, planning, stale schedules and map sheet on iPhone SE (3rd generation) running iOS 17.5 |
+
+On a Mac with Xcode and the matching simulator runtime, run a focused pass from the project root.
+
+```sh
+PIVOT_SIMULATOR_NAME='iPhone SE (3rd generation)' PIVOT_TEST_SCOPE=layout-review bash scripts/test-native.sh
+```
+
+Use a clean build directory for each pass. The `ios17-check` workflow selects the SE and downloads iOS 17.5 if needed. The local script requires it already installed. It fails explicitly if that runtime is missing.
 
 The capture tests use an offline EPCOT fixture with a 1 PM park-local entertainment schedule. Ride freshness is relative to launch. The tests keep original screenshots as XCTest attachments named `Dashboard-<appearance>-<screen>`. Compare the same name on the same device. Timestamps, live map tiles and the scroll offset needed to reveal a row can differ.
 
 ## VoiceOver walkthrough
 
-XCTest can inspect accessibility labels, values, traits and frames. For a spoken pass on a device, enable VoiceOver, visit Waits and confirm the ride name, wait and land form one action with history as a separate control. In Shows, navigate by headings, expand a performance, add it and confirm the saved state in Plan. On Map, open filters, select a ride, collapse and reopen the selection, then follow the Apple attribution link.
+The `large-text` checks inspect accessibility labels, traits, frames, hit regions and supported text sizes in both appearances. Review the `DASHBOARD_REVIEW` lines alongside the matching Accessibility screenshots. These include the system Legal link and cluster numerals drawn by MapKit, any contrast regions reported without an element, and measurements where the native estimate differs from rendered pixels.
+
+For a spoken pass on a device, enable VoiceOver, visit Waits and confirm the ride name, wait and land form one action with history as a separate control. In Shows, navigate by headings, expand a performance, add it and confirm the saved state in Plan. On Map, open filters, select a ride, collapse and reopen the selection, then follow the Apple attribution link.
