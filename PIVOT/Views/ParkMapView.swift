@@ -587,11 +587,14 @@ struct ParkMapView: View {
             ZStack {
                 if let park, parkData != nil {
                     GeometryReader { canvas in
+                        // The native canvas extends under the tab bar but stops at
+                        // the keyboard. Reserve only the space it actually covers.
+                        let coveredBottom = max(0, canvas.size.height - geometry.size.height - geometry.safeAreaInsets.top)
                         NativeParkMapCanvas(points: points, allPoints: allPoints, park: park, selectedID: $selectedID,
                             session: session, command: command,
                             refitForFirstFullScreen: isFullScreen && !session.cameraWasUserAdjusted,
                             margins: UIEdgeInsets(top: geometry.safeAreaInsets.top + max(topHeight, 64), left: 12,
-                                                  bottom: geometry.safeAreaInsets.bottom + bottomHeight + 32, right: 12),
+                                                  bottom: coveredBottom + bottomHeight + 32, right: 12),
                             viewportSize: canvas.size,
                             accent: accent,
                             onCluster: { clusterPoints = $0; show(.places) })
@@ -827,7 +830,8 @@ private extension ParkMapView {
     func mapSheet(height: CGFloat) -> some View {
         // Leave a strip of unobstructed native map for the zoom rail and Legal
         // on the shortest device. Longer content scrolls within this one sheet.
-        let available = max(60, height - topHeight - 160)
+        let reservedMapHeight: CGFloat = page == .details ? 212 : 160
+        let available = max(60, height - topHeight - reservedMapHeight)
         let sheetShape = RoundedRectangle(cornerRadius: 21, style: .continuous)
         return VStack(spacing: 0) {
             sheetHeader
@@ -945,8 +949,14 @@ private extension ParkMapView {
 
     var browseControl: some View {
         let count = points.count
-        let browsing = "Browse \(count) \(count == 1 ? "place" : "places")"
-        let retained = page == .peek ? selected : nil
+        let result: String = switch category {
+        case .ride: "\(count) \(openOnly ? "open " : "")\(count == 1 ? "ride" : "rides")"
+        case .restaurant: "\(count) dining \(count == 1 ? "location" : "locations")"
+        case .show: "\(count) \(count == 1 ? "show" : "shows")"
+        case nil: "\(count) \(count == 1 ? "place" : "places")"
+        }
+        let browsing = "Browse \(result)"
+        let retained = page == .peek && !searchFocused ? selected : nil
         return Button {
             if retained != nil { show(.selection) }
             else { clusterPoints = nil; show(.places) }
@@ -956,6 +966,7 @@ private extension ParkMapView {
                     .font(.system(size: 16, weight: .semibold))
                 ViewThatFits(in: .horizontal) {
                     Text(retained?.name ?? browsing).fixedSize()
+                    if retained == nil { Text(result).fixedSize() }
                     Text(retained == nil ? "Browse" : "Selected").fixedSize()
                 }
                 .font(.subheadline.weight(.semibold))
@@ -1055,7 +1066,9 @@ private extension ParkMapView {
                         }
                     }
                 }
-                Text(value.detail).font(.caption).foregroundStyle(Color.pivotMuted)
+                if value.waitMinutes == nil || onRefresh == nil {
+                    Text(value.detail).font(.caption).foregroundStyle(Color.pivotMuted)
+                }
             } else {
                 Text(status(point)).font(.subheadline).foregroundStyle(Color.pivotMuted)
             }

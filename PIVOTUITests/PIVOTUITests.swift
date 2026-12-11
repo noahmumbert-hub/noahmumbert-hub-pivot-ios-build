@@ -27,7 +27,9 @@ final class PIVOTUITests: XCTestCase {
         filter.tap()
         let heading = app.staticTexts["Place categories"]
         XCTAssertTrue(heading.waitForExistence(timeout: 5))
-        waitForSettledFrames([heading])
+        let choice = app.buttons[category].firstMatch
+        XCTAssertTrue(choice.waitForExistence(timeout: 3))
+        waitForSettledFrames([heading, choice])
         let sheets = app.descendants(matching: .any).matching(identifier: "Map bottom sheet")
         XCTAssertEqual(sheets.count, 1)
         let panel = sheets.firstMatch.frame
@@ -35,9 +37,6 @@ final class PIVOTUITests: XCTestCase {
         XCTAssertTrue(app.frame.contains(panel))
         XCTAssertGreaterThan(panel.minY, app.textFields["Search park places"].frame.maxY)
         XCTAssertLessThanOrEqual(app.links["Legal"].frame.maxY, panel.minY)
-        let choice = app.buttons[category].firstMatch
-        XCTAssertTrue(choice.waitForExistence(timeout: 3))
-        waitForSettledFrames([choice])
         // The row already exists and has a settled frame. A predicate waiter
         // delays its first evaluation, and a second `exists` AX round trip can
         // consume the remaining deadline before a true hittability read returns.
@@ -4329,6 +4328,11 @@ final class PIVOTUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Browse map places"].exists)
         focusMapSearch(app)
         screenshot("Map search keyboard after category selection", app: app)
+        let legal = app.links["Legal"]
+        XCTAssertTrue(legal.waitForExistence(timeout: 5))
+        waitForSettledFrames([search, legal])
+        XCTAssertGreaterThanOrEqual(legal.frame.minY, search.frame.maxY, "Keyboard must not push Legal under search")
+        XCTAssertLessThanOrEqual(legal.frame.maxY, app.buttons["Browse map places"].frame.minY)
         search.typeText("zz-no-such-place")
         XCTAssertEqual(search.value as? String, "zz-no-such-place")
         XCTAssertTrue(app.staticTexts["No matching places."].waitForExistence(timeout: 3))
@@ -4368,6 +4372,10 @@ final class PIVOTUITests: XCTestCase {
     }
 
     func testMapCategoryChangesAndInterruptedSearchRemainUsable() {
+        // A cold simulator spent 67 seconds launching before the first tab tap.
+        // Keep all per-interaction deadlines while allowing the existing suite
+        // maximum for three selections, cancellation, Home and keyboard return.
+        executionTimeAllowance = 240
         let app = artworkFixtureApp()
         app.launchArguments = ["-pivot.selectedPark", "6"]
         app.launch()

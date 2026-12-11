@@ -407,56 +407,65 @@ struct RideDetailContent: View {
         return acceptedIllustration
     }
 
+    @ViewBuilder
+    private func ridePhoto(width: CGFloat) -> some View {
+        if let acceptedIllustration, illustration == nil {
+            RideArtworkDownloadStatus(artwork: acceptedIllustration)
+        }
+        if let illustration {
+            VStack(alignment: .leading, spacing: 8) {
+                RideIllustrationImage(artwork: illustration, detail: true, contentMode: .fit)
+                    .frame(width: min(352, width), height: min(440, width * 1.25))
+                    .clipped().clipShape(RoundedRectangle(cornerRadius: 20))
+                    .frame(maxWidth: .infinity)
+                    .accessibilityIdentifier("ride-illustration-\(illustration.id)")
+                RideIllustrationCredit(artwork: illustration)
+            }
+        } else if let photo = artwork?.photo ?? ride.details?.photo {
+            VStack(alignment: .leading, spacing: 8) {
+                Group {
+                    if let artwork {
+                        Image(artwork.assetName).resizable().scaledToFill()
+                            .frame(width: width, height: min(280, width * 0.75)).clipped()
+                            .accessibilityLabel(photo.alt)
+                    } else {
+                        AsyncImage(url: photo.url) { phase in
+                            if let image = phase.image {
+                                image.resizable().scaledToFill()
+                                    .frame(width: width, height: min(280, width * 0.75)).clipped()
+                                    .accessibilityLabel(photo.alt)
+                            } else if phase.error != nil {
+                                Text("The ride photo couldn’t load.").foregroundStyle(Color.pivotMuted).frame(maxWidth: .infinity, minHeight: 100)
+                            } else {
+                                ProgressView().frame(maxWidth: .infinity, minHeight: 280)
+                            }
+                        }
+                    }
+                }
+                .clipShape(RoundedRectangle(cornerRadius: 20))
+                VStack(alignment: .leading, spacing: 6) {
+                    Link(destination: photo.sourceURL) { Text("Photo: \(photo.credit)").pivotTouchTarget() }
+                    Link(destination: photo.licenseURL) { Text(photo.license).pivotTouchTarget() }
+                }
+                .font(.caption).foregroundStyle(Color.pivotMuted)
+                .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
     var body: some View {
         GeometryReader { geometry in
+            let inset: CGFloat = mapPoint == nil ? 20 : PivotLayout.gutter
+            let width = max(0, geometry.size.width - 2 * inset)
             ScrollView {
-                VStack(alignment: .leading, spacing: 24) {
+                VStack(alignment: .leading, spacing: mapPoint == nil ? 24 : 12) {
                     RetainedSnapshotNotice()
-                    if let acceptedIllustration, illustration == nil {
-                        RideArtworkDownloadStatus(artwork: acceptedIllustration)
-                    }
-                    if let illustration {
-                        VStack(alignment: .leading, spacing: 8) {
-                            RideIllustrationImage(artwork: illustration, detail: true, contentMode: .fit)
-                                .frame(width: min(352, max(0, geometry.size.width - 40)), height: min(440, max(0, geometry.size.width - 40) * 1.25))
-                                .clipped().clipShape(RoundedRectangle(cornerRadius: 20))
-                                .frame(maxWidth: .infinity)
-                                .accessibilityIdentifier("ride-illustration-\(illustration.id)")
-                            RideIllustrationCredit(artwork: illustration)
-                        }
-                    } else if let photo = artwork?.photo ?? ride.details?.photo {
-                        VStack(alignment: .leading, spacing: 8) {
-                            Group {
-                                if let artwork {
-                                    Image(artwork.assetName).resizable().scaledToFill()
-                                        .frame(width: max(0, geometry.size.width - 40), height: min(280, max(0, geometry.size.width - 40) * 0.75)).clipped()
-                                        .accessibilityLabel(photo.alt)
-                                } else {
-                                    AsyncImage(url: photo.url) { phase in
-                                        if let image = phase.image {
-                                            image.resizable().scaledToFill()
-                                                .frame(width: max(0, geometry.size.width - 40), height: min(280, max(0, geometry.size.width - 40) * 0.75)).clipped()
-                                                .accessibilityLabel(photo.alt)
-                                        } else if phase.error != nil {
-                                            Text("The ride photo couldn’t load.").foregroundStyle(Color.pivotMuted).frame(maxWidth: .infinity, minHeight: 100)
-                                        } else {
-                                            ProgressView().frame(maxWidth: .infinity, minHeight: 280)
-                                        }
-                                    }
-                                }
-                            }
-                            .clipShape(RoundedRectangle(cornerRadius: 20))
-                            VStack(alignment: .leading, spacing: 6) {
-                                Link(destination: photo.sourceURL) { Text("Photo: \(photo.credit)").pivotTouchTarget() }
-                                Link(destination: photo.licenseURL) { Text(photo.license).pivotTouchTarget() }
-                            }
-                            .font(.caption).foregroundStyle(Color.pivotMuted)
-                            .fixedSize(horizontal: false, vertical: true)
-                        }
-                    }
+                    if mapPoint == nil { ridePhoto(width: width) }
                     VStack(alignment: .leading, spacing: 10) {
-                        Text(store.selectedPark?.name ?? "Ride information").font(.subheadline).foregroundStyle(Color.pivotMuted)
-                        Text(ride.name).font(.largeTitle.weight(.bold)).foregroundStyle(.primary)
+                        if mapPoint == nil {
+                            Text(store.selectedPark?.name ?? "Ride information").font(.subheadline).foregroundStyle(Color.pivotMuted)
+                        }
+                        Text(ride.name).font(mapPoint == nil ? .largeTitle.bold() : .title2.bold()).foregroundStyle(.primary)
                             .fixedSize(horizontal: false, vertical: true)
                         if !ride.land.isEmpty { Text(ride.land).font(.subheadline).foregroundStyle(Color.pivotMuted) }
                     }
@@ -523,11 +532,13 @@ struct RideDetailContent: View {
                         .font(.subheadline).foregroundStyle(.primary)
                         .frame(maxWidth: .infinity, alignment: .leading).pivotCard()
                     }
+                    // In the shorter map sheet, show the status before the full photo.
+                    if mapPoint != nil { ridePhoto(width: width) }
                     NativeWaitHistoryView(ride: ride, timeZone: timeZone, initiallyExpanded: true).pivotCard()
                     if let details = ride.details { RideInformationView(details: details).pivotCard() }
                 }
-                .frame(width: max(0, geometry.size.width - 40), alignment: .leading)
-                .padding(20)
+                .frame(width: width, alignment: .leading)
+                .padding(inset)
             }
             .accessibilityIdentifier("ride-information-content")
         }
