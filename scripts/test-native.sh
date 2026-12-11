@@ -142,6 +142,9 @@ case "${PIVOT_TEST_SCOPE:-all}" in
     ) ;;
   layout-review)
     test_options+=(
+      -only-testing:PIVOTTests/PIVOTTests/testWaitRowsDistinguishARealClosureFromMissingData
+      -only-testing:PIVOTTests/PIVOTTests/testShowLineupFollowsActiveAndNextPerformancesAcrossBoundaries
+      -only-testing:PIVOTTests/PIVOTTests/testShowLineupWithholdsCountdownAndPlanningForUnverifiedTimes
       -only-testing:PIVOTUITests/PIVOTUITests/testDashboardReviewLight
       -only-testing:PIVOTUITests/PIVOTUITests/testDashboardReviewDark
       -only-testing:PIVOTUITests/PIVOTUITests/testDashboardReviewLargeType

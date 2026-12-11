@@ -2027,6 +2027,94 @@ final class PIVOTTests: XCTestCase {
         XCTAssertEqual(bourne.dailyScheduleText.filter { $0 == "·" }.count, 2)
     }
 
+    func testShowLineupFollowsActiveAndNextPerformancesAcrossBoundaries() throws {
+        let now = Self.isoDate("2026-08-03T15:00:00.000Z")
+        func show(_ id: String, _ starts: [Int]) -> LiveShow {
+            let slots = starts.map { offset -> LiveShowtime in
+                let start = now.addingTimeInterval(TimeInterval(offset))
+                return LiveShowtime(type: "Performance Time", startTime: start,
+                                    endTime: start.addingTimeInterval(300))
+            }
+            return LiveShow(id: id, name: id, status: nil, showtimes: slots,
+                nextShowAt: slots.last?.startTime, nextShowEndAt: nil, nextShowType: nil, sourceUpdatedAt: now)
+        }
+        let park = FloridaPark.universalStudiosFlorida
+        var snapshot = try makeShowSnapshot(shows: [], sourceWarning: nil)
+        snapshot.shows = [
+            show("Later", [3601]), show("Next", [3600]), show("Now", [600, -60, -900, 600]),
+            show("Second", [61]), show("First", [52]), show("Untimed", []), show("Ended", [-300])
+        ]
+        func listings(after seconds: TimeInterval) -> [ShowLineup.Listing] {
+            ShowLineup(snapshot: snapshot, park: park, refreshFailed: false, at: now.addingTimeInterval(seconds)).listings
+        }
+        let rows = listings(after: 0)
+        let active = try XCTUnwrap(rows.first { $0.period == .now })
+        XCTAssertEqual(active.id, "Now")
+        XCTAssertEqual(active.countdown, "in 10 min")
+        XCTAssertEqual(active.earlier.count, 1)
+        XCTAssertEqual(active.remaining.count, 1, "Duplicate slots must not create duplicate actions")
+        XCTAssertTrue(active.canPlan(try XCTUnwrap(active.next)))
+        XCTAssertFalse(active.canPlan(try XCTUnwrap(active.active)))
+        XCTAssertEqual(rows.filter { $0.period == .next }.map(\.id), ["First", "Second", "Next"])
+        XCTAssertEqual(rows.filter { $0.period == .next }.compactMap(\.countdownMinutes), [1, 2, 60])
+        XCTAssertEqual(rows.first { $0.period == .later }?.countdown, "in 1 hr 1 min")
+        XCTAssertEqual(rows.first { $0.id == "Ended" }?.status, "Finished for today")
+        XCTAssertNil(rows.first { $0.id == "Untimed" }?.countdown)
+        let started = try XCTUnwrap(listings(after: 52).first { $0.id == "First" })
+        XCTAssertEqual(started.period, .now)
+        XCTAssertNil(started.countdown)
+        XCTAssertTrue(started.remaining.isEmpty)
+        XCTAssertEqual(listings(after: 240).first { $0.id == "Now" }?.period, .next)
+        XCTAssertEqual(listings(after: 240).first { $0.id == "Now" }?.countdownMinutes, 6)
+        XCTAssertEqual(listings(after: 600).first { $0.id == "Now" }?.period, .now)
+    }
+
+    func testShowLineupWithholdsCountdownAndPlanningForUnverifiedTimes() throws {
+        let park = FloridaPark.universalStudiosFlorida
+        let now = Self.isoDate("2026-08-03T15:00:00.000Z")
+        var snapshot = try makeShowSnapshot(shows: [Self.bourneShowJSON], sourceWarning: nil)
+        let source = try XCTUnwrap(snapshot.showsSource)
+        let original = try XCTUnwrap(snapshot.showList.first)
+        func row(failed: Bool = false, age: TimeInterval = 0) throws -> ShowLineup.Listing {
+            try XCTUnwrap(ShowLineup(snapshot: snapshot, park: park, refreshFailed: failed,
+                                     at: now.addingTimeInterval(age)).listings.first)
+        }
+        func verifyHidden(_ row: ShowLineup.Listing, file: StaticString = #filePath, line: UInt = #line) {
+            XCTAssertNil(row.period, file: file, line: line)
+            XCTAssertNil(row.countdown, file: file, line: line)
+            XCTAssertFalse(row.remaining.contains(where: row.canPlan), file: file, line: line)
+        }
+        XCTAssertEqual(try row().countdownMinutes, 15)
+        XCTAssertEqual(try row(age: 899).countdownMinutes, 1)
+        verifyHidden(try row(failed: true))
+        verifyHidden(try row(age: 900))
+        verifyHidden(try row(age: -1))
+        XCTAssertTrue(ShowLineup(snapshot: snapshot, park: .epcot, refreshFailed: false, at: now).listings.isEmpty)
+        for invalid in ["missing", "stale", "warning", "wrong day", "future"] {
+            snapshot.showsSource = ShowScheduleSource(name: source.name, label: source.label, url: source.url,
+                fetchedAt: invalid == "missing" ? nil : source.fetchedAt,
+                sourceUpdatedAt: invalid == "future" ? now.addingTimeInterval(600) : source.sourceUpdatedAt,
+                scheduleDate: invalid == "wrong day" ? "2026-08-02" : source.scheduleDate,
+                stale: invalid == "stale", warning: invalid == "warning" ? "Refresh failed" : nil, updateCadenceMinutes: 5)
+            verifyHidden(try row())
+        }
+        snapshot.showsSource = source
+        for kind in ["At capacity", "Operating", "Unverified", "Cancelled", "Unknown"] {
+            let time = LiveShowtime(type: kind, startTime: now.addingTimeInterval(120), endTime: now.addingTimeInterval(900))
+            snapshot.shows = [LiveShow(id: original.id, name: original.name, status: nil, showtimes: [time],
+                                       nextShowAt: time.startTime, nextShowEndAt: nil, nextShowType: kind, sourceUpdatedAt: now)]
+            verifyHidden(try row())
+        }
+        snapshot.shows = [LiveShow(id: original.id, name: original.name, status: "CANCELLED",
+                                  showtimes: original.showtimes, nextShowAt: original.nextShowAt,
+                                  nextShowEndAt: nil, nextShowType: nil, sourceUpdatedAt: now)]
+        verifyHidden(try row())
+        snapshot.shows = [LiveShow(id: original.id, name: original.name, status: nil,
+                                  showtimes: [], nextShowAt: original.nextShowAt,
+                                  nextShowEndAt: nil, nextShowType: nil, sourceUpdatedAt: now)]
+        verifyHidden(try row())
+    }
+
     func testShowSchedulePresentationDistinguishesUpcomingFinishedEmptyAndUnavailable() throws {
         let bourneSnapshot = try makeShowSnapshot(
             shows: [Self.bourneShowJSON],

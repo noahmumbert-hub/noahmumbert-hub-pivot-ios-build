@@ -406,25 +406,23 @@ enum ShowScheduleRowFormatter {
         return ShowScheduleRowPresentation(statusLabel: statusLabel, countLabel: countLabel)
     }
 
-    static func pillLabel(for showtime: LiveShowtime) -> String {
-        let start = ParkTimeFormatter.time(showtime.startTime)
-        let normalizedType = showtime.type?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        if normalizedType == "operating", let endTime = showtime.endTime, endTime > showtime.startTime {
-            return "Available \(start)–\(ParkTimeFormatter.time(endTime))"
+    static func pillLabel(for showtime: LiveShowtime, timeZone: TimeZone? = nil) -> String {
+        let start = ParkTimeFormatter.time(showtime.startTime, timeZone: timeZone)
+        if showtime.isOperatingWindow, let endTime = showtime.endTime, endTime > showtime.startTime {
+            return "Available \(start)–\(ParkTimeFormatter.time(endTime, timeZone: timeZone))"
         }
-        if normalizedType == "at capacity" {
+        if showtime.isAtCapacity {
             return "\(start) · At capacity"
         }
         return start
     }
 
-    static func accessibilityLabel(for showtime: LiveShowtime) -> String {
-        let start = ParkTimeFormatter.time(showtime.startTime)
-        let normalizedType = showtime.type?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        if normalizedType == "operating", let endTime = showtime.endTime, endTime > showtime.startTime {
-            return "Available from \(start) to \(ParkTimeFormatter.time(endTime))"
+    static func accessibilityLabel(for showtime: LiveShowtime, timeZone: TimeZone? = nil) -> String {
+        let start = ParkTimeFormatter.time(showtime.startTime, timeZone: timeZone)
+        if showtime.isOperatingWindow, let endTime = showtime.endTime, endTime > showtime.startTime {
+            return "Available from \(start) to \(ParkTimeFormatter.time(endTime, timeZone: timeZone))"
         }
-        if normalizedType == "at capacity" {
+        if showtime.isAtCapacity {
             return "\(start), at capacity"
         }
         return start

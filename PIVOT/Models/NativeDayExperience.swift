@@ -355,6 +355,12 @@ struct NativeOfflineDayPack: Codable, Sendable {
     }
 }
 
+extension LiveShow {
+    func commitmentID(for slot: LiveShowtime) -> String {
+        "show:\(id):\(Int(slot.startTime.timeIntervalSince1970))"
+    }
+}
+
 enum NativeDayExperienceError: LocalizedError {
     case invalidCommitment, overlap(String), tooManyCommitments, invalidWindow, unavailableSource
     case corruptFile, tooLarge, quota, storageUnavailable
@@ -522,7 +528,7 @@ final class NativeDayExperienceStore: ObservableObject {
     func addShow(_ show: LiveShow, showtime: LiveShowtime, park: FloridaPark, now: Date = Date()) throws {
         guard showtime.startTime.timeIntervalSince1970.isFinite, showtime.startTime > now else { throw NativeDayExperienceError.invalidCommitment }
         let validEnd = showtime.endTime.flatMap { $0 > showtime.startTime ? $0 : nil }
-        let commitment = NativeDayCommitment(id: "show:\(show.id):\(Int(showtime.startTime.timeIntervalSince1970))",
+        let commitment = NativeDayCommitment(id: show.commitmentID(for: showtime),
                                             title: String(show.name.prefix(100)), kind: .show,
                                             startAt: showtime.startTime, endAt: validEnd ?? showtime.startTime.addingTimeInterval(30 * 60),
                                             bufferMinutes: 15, location: nil,
