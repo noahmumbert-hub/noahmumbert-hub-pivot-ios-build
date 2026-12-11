@@ -626,7 +626,7 @@ private struct RideRowView: View {
             if !ride.land.isEmpty {
                 Text(ride.land).font(.caption).foregroundStyle(Color.pivotMuted)
             }
-            if current.isCurrent, let downtime = ride.downTimePresentation {
+            if showReopening, current.isCurrent, let downtime = ride.downTimePresentation {
                 Text(downtime.text).font(.caption.weight(.medium)).foregroundStyle(.primary)
             }
         }
@@ -677,7 +677,9 @@ private struct RideRowView: View {
             parts.append(current.title)
         }
         if !ride.land.isEmpty { parts.append(ride.land) }
-        if current.isCurrent, let downtime = ride.downTimePresentation { parts.append(downtime.accessibilityLabel) }
+        if showReopening, current.isCurrent, let downtime = ride.downTimePresentation {
+            parts.append(downtime.accessibilityLabel)
+        }
         return parts.joined(separator: ". ")
     }
 }
