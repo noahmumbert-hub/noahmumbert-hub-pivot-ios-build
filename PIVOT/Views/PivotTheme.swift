@@ -119,7 +119,8 @@ extension Color {
     static let pivotSurface = pivotAdaptive(dark: 0x121820, light: 0xFFFFFF)
     static let pivotSurfaceRaised = pivotAdaptive(dark: 0x212936, light: 0xE8EDF5)
     static let pivotBorder = Color.primary.opacity(0.12)
-    static let pivotMuted = Color.secondary
+    // Secondary text stays legible on the solid surface, raised fields and page.
+    static let pivotMuted = pivotAdaptive(dark: 0xABB8C8, light: 0x586574)
     static let pivotPurple = PivotAccent.mint.color
     static let pivotPink = Color.red
     static let pivotBlue = Color.blue
@@ -178,6 +179,12 @@ private struct PivotFloatingControl<Shape: InsettableShape>: ViewModifier {
 extension View {
     func pivotCard(padding: CGFloat = 16) -> some View { modifier(PivotCardModifier(padding: padding)) }
 
+    /// Apply inside a button or link so the entire reserved area receives taps.
+    func pivotTouchTarget() -> some View {
+        frame(minWidth: PivotLayout.target, minHeight: PivotLayout.target)
+            .contentShape(Rectangle())
+    }
+
     func pivotFloatingControl(in shape: some InsettableShape) -> some View {
         modifier(PivotFloatingControl(shape: shape))
     }
@@ -197,6 +204,19 @@ extension View {
             .listSectionSpacing(PivotLayout.sectionSpacing)
             .scrollContentBackground(.hidden)
             .background(Color.pivotBackground)
+    }
+}
+
+struct PivotTextButtonStyle: ButtonStyle {
+    @Environment(\.pivotAccent) private var accent
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .foregroundStyle(configuration.role == .destructive ? Color.red : accent)
+            .fixedSize(horizontal: false, vertical: true)
+            .pivotTouchTarget()
+            .opacity(isEnabled ? (configuration.isPressed ? 0.6 : 1) : 0.5)
     }
 }
 

@@ -2,6 +2,7 @@ import SwiftUI
 
 struct ShowScheduleView<Header: View>: View {
     @EnvironmentObject private var store: DashboardStore
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.pivotScreenIsActive) private var isActive
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -79,11 +80,14 @@ struct ShowScheduleView<Header: View>: View {
             let rows = lineup.listings.filter { $0.period == period }
             if !rows.isEmpty {
                 Section {
-                    HStack(alignment: .firstTextBaseline) {
+                    let heading = typeSize.isAccessibilitySize
+                        ? AnyLayout(VStackLayout(alignment: .leading, spacing: 3))
+                        : AnyLayout(HStackLayout(alignment: .firstTextBaseline))
+                    heading {
                         PivotSectionTitle(LocalizedStringKey(period.rawValue))
                             .accessibilityIdentifier("show-period-\(period.rawValue)")
                         if period == .next {
-                            Spacer(minLength: 4)
+                            if !typeSize.isAccessibilitySize { Spacer(minLength: 4) }
                             Text("Within an hour").font(.caption).foregroundStyle(Color.pivotMuted)
                         }
                     }

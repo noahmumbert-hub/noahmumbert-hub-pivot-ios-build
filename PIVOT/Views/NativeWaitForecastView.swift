@@ -251,8 +251,7 @@ struct NativeRideLowWaitSummary: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     Button("See hourly estimates") { showForecast = true }
-                        .font(.caption).frame(minHeight: 44)
-                        .buttonStyle(.plain).foregroundStyle(.tint)
+                        .font(.caption).buttonStyle(PivotTextButtonStyle())
                         .accessibilityIdentifier("ride-history-hourly-estimates")
                 } else {
                     Text("Prediction unavailable · choose a park").font(.caption)

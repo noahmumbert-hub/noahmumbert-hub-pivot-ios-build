@@ -1101,8 +1101,9 @@ private extension ParkMapView {
             }
             VStack(alignment: .leading, spacing: 8) {
                 Text("Map coverage & sources").font(.headline).accessibilityAddTraits(.isHeader)
-                Link("Locations by ThemeParks.wiki", destination: URL(string: "https://www.themeparks.wiki/")!)
-                    .frame(minHeight: 44)
+                Link(destination: URL(string: "https://www.themeparks.wiki/")!) {
+                    Text("Locations by ThemeParks.wiki").pivotTouchTarget()
+                }
                 Text("Catalog checked \(String(catalog?.generatedAt.prefix(10) ?? "Unknown")). \(parkData?.missing.count ?? 0) places omitted because coordinates are unavailable or outside the park area.")
                 Text("Provider listings may be incomplete, seasonal, or closed. A pin does not confirm operation. Restaurant hours and menus are unavailable. Check Shows for today’s performances. Follow posted paths. This map is for orientation.")
             }

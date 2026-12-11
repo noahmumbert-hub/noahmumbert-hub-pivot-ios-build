@@ -171,9 +171,12 @@ struct RideListView: View {
                 ActiveScreenTimeline(every: 15) { date in
                     let health = store.feedHealth(at: date)
                     VStack(alignment: .leading, spacing: 3) {
-                        HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        let heading = dynamicTypeSize.isAccessibilitySize
+                            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+                            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 8))
+                        heading {
                             PivotSectionTitle("Current rides")
-                            Spacer(minLength: 0)
+                            if !dynamicTypeSize.isAccessibilitySize { Spacer(minLength: 0) }
                             HStack(spacing: 5) {
                                 PivotStatusDot(color: health.isLive ? .pivotMint : .secondary)
                                 Text(health.badgeLabel).font(.caption.weight(.medium))
@@ -270,7 +273,8 @@ struct RideListView: View {
             }
 
             if !radarOnly {
-                HStack(spacing: 4) {
+                let choices = stackFilters ? AnyLayout(VStackLayout(spacing: 4)) : AnyLayout(HStackLayout(spacing: 4))
+                choices {
                     ForEach(RideListFilter.allCases) { option in
                         rideFilterButton(option)
                     }
@@ -282,6 +286,7 @@ struct RideListView: View {
     }
 
     private var effectiveFilter: RideListFilter { radarOnly ? .radar : filter }
+    private var stackFilters: Bool { dynamicTypeSize >= .accessibility3 }
 
     private func rideFilterButton(_ option: RideListFilter) -> some View {
         let title = option == .all ? "All" : option == .radar ? "Down" : "Open"
@@ -294,7 +299,7 @@ struct RideListView: View {
         return Button { filter = option } label: {
             HStack(spacing: 5) {
                 Text(title).font(.subheadline.weight(selected ? .bold : .medium))
-                if !dynamicTypeSize.isAccessibilitySize {
+                if stackFilters || !dynamicTypeSize.isAccessibilitySize {
                     Text("\(count)").font(.caption.monospacedDigit())
                 }
             }
@@ -357,6 +362,7 @@ private struct RideInformationView: View {
                 Link(destination: source.url) {
                     Label(source.label, systemImage: "arrow.up.right").foregroundStyle(.primary)
                         .fixedSize(horizontal: false, vertical: true)
+                        .pivotTouchTarget()
                 }
                 .padding(.vertical, 4)
             }
@@ -441,8 +447,8 @@ struct RideDetailContent: View {
                             }
                             .clipShape(RoundedRectangle(cornerRadius: 20))
                             VStack(alignment: .leading, spacing: 6) {
-                                Link("Photo: \(photo.credit)", destination: photo.sourceURL)
-                                Link(photo.license, destination: photo.licenseURL)
+                                Link(destination: photo.sourceURL) { Text("Photo: \(photo.credit)").pivotTouchTarget() }
+                                Link(destination: photo.licenseURL) { Text(photo.license).pivotTouchTarget() }
                             }
                             .font(.caption).foregroundStyle(Color.pivotMuted)
                             .fixedSize(horizontal: false, vertical: true)
