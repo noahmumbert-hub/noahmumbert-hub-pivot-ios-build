@@ -7,7 +7,7 @@ on:
         description: Full regression, single-device diagnostic, focused UI, or Release archive diagnostic
         type: choice
         default: all
-        options: [all, full-diagnostic, archive-diagnostic, artwork-downloads, ride-search-timing, ride-search-control, map-recovery, release-recovery, map-search, history-details, chart-recovery, artwork-delivery, artwork-credits, park-banner, refresh-visual, layout-review, map-attribution, wait-history, lowest-waits, reopening, reopening-accessibility, reference-ui, native-design, large-text, map-gestures, map-gesture-diagnostic, map-tab-diagnostic, plan-forecast-diagnostic, map-refresh, park-picker]
+        options: [all, full-diagnostic, archive-diagnostic, artwork-downloads, ride-search-timing, ride-search-control, map-recovery, release-recovery, map-search, history-details, chart-recovery, artwork-delivery, artwork-credits, park-banner, refresh-visual, layout-review, ios17-check, map-attribution, wait-history, lowest-waits, reopening, reopening-accessibility, reference-ui, native-design, large-text, map-gestures, map-gesture-diagnostic, map-tab-diagnostic, plan-forecast-diagnostic, map-refresh, park-picker]
         required: true
       simulator:
         description: iPhone used for diagnostic scopes; ignored for archive diagnostic
@@ -193,6 +193,14 @@ jobs:
       - name: Mark single-device diagnostic
         if: inputs.scope == 'full-diagnostic'
         run: echo 'Single-device diagnostic only; full three-device regression and Release archive still required.' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Prepare iOS 17.5 on the diagnostic Mac
+        if: inputs.scope == 'ios17-check'
+        run: |
+          if ! xcrun simctl list runtimes available | grep -q 'iOS 17.5 '; then
+            xcodebuild -downloadPlatform iOS -buildVersion 17.5
+          fi
+          xcrun simctl list runtimes available
 
       - name: Run selected native tests
         id: native_tests

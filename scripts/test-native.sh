@@ -20,6 +20,11 @@ requested = os.environ.get('PIVOT_SIMULATOR_NAME', '').strip()
 available_runtimes = sorted(
     (r for r in runtimes if r.get('isAvailable') and '.iOS-' in r['identifier']),
     key=lambda r: tuple(int(part) for part in r['version'].split('.')), reverse=True)
+if os.environ.get('PIVOT_TEST_SCOPE') == 'ios17-check':
+    # This check must never silently switch to a newer OS.
+    available_runtimes = [r for r in available_runtimes if r['version'] == '17.5']
+    if not available_runtimes:
+        raise SystemExit('The compatibility check requires the iOS 17.5 simulator runtime')
 selected = None
 for runtime in available_runtimes:
     for device in devices.get(runtime['identifier'], []):
@@ -139,6 +144,15 @@ case "${PIVOT_TEST_SCOPE:-all}" in
     test_options+=(
       -only-testing:PIVOTUITests/PIVOTUITests/testRefreshButtonRetainsPlanRimAndGlyphAcrossTabs
       -only-testing:PIVOTUITests/PIVOTUITests/testRefreshButtonRetainsPlanRimAndGlyphAtLargestText
+    ) ;;
+  ios17-check)
+    test_options+=(
+      -only-testing:PIVOTUITests/PIVOTUITests/testDashboardReviewLight
+      -only-testing:PIVOTUITests/PIVOTUITests/testDashboardReviewDark
+      -only-testing:PIVOTUITests/PIVOTUITests/testDashboardReviewLargeType
+      -only-testing:PIVOTUITests/PIVOTUITests/testDashboardAnnouncementAndShowPlanning
+      -only-testing:PIVOTUITests/PIVOTUITests/testDashboardStaleShowRemainsReadableWithoutCountdown
+      -only-testing:PIVOTUITests/PIVOTUITests/testDashboardSheetPreservesSelectionZoomAndAttribution
     ) ;;
   layout-review)
     test_options+=(
