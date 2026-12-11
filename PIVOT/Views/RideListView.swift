@@ -179,12 +179,11 @@ struct RideListView: View {
                             if !dynamicTypeSize.isAccessibilitySize { Spacer(minLength: 0) }
                             HStack(spacing: 5) {
                                 PivotStatusDot(color: health.isLive ? .pivotMint : .secondary)
-                                Text(health.badgeLabel).font(.caption.weight(.medium))
+                                Text(health.badgeLabel)
+                                    .font(.caption.weight(.medium))
+                                    .accessibilityIdentifier("waits-feed-health")
                             }
                             .foregroundStyle(health.isLive ? Color.pivotMint : Color.pivotMuted)
-                            .accessibilityElement(children: .ignore)
-                            .accessibilityLabel(health.badgeLabel)
-                            .accessibilityIdentifier("waits-feed-health")
                         }
                         Text(health.isLive ? "Checked " + ParkTimeFormatter.age(store.snapshot?.fetchedAt, relativeTo: date) : health.status)
                             .font(.caption2)

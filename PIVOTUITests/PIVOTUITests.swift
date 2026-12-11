@@ -3354,6 +3354,9 @@ final class PIVOTUITests: XCTestCase {
     @MainActor
     func testDashboardAccessibilityAudit() throws {
         executionTimeAllowance = 240
+        // Record every issue in the same run so an early finding on Waits
+        // does not prevent the system from checking the other screens.
+        continueAfterFailure = true
         let app = rootFixture(["--reference-ui-park=5", "--dashboard-review"], artworkMode: "offline")
         func audit(_ screen: String) throws {
             print("DASHBOARD_AUDIT_START \(screen)")
@@ -3365,6 +3368,7 @@ final class PIVOTUITests: XCTestCase {
             print("DASHBOARD_AUDIT_END \(screen)")
         }
         centerFullyVisible(app.buttons["ride-row-action-10916"], in: app)
+        XCTAssertEqual(app.staticTexts["waits-feed-health"].label, "Live")
         try audit("Waits")
         app.tabBars.buttons["Shows"].tap()
         let show = app.buttons["show-disclosure-mariachi"]
