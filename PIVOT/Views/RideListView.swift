@@ -370,6 +370,22 @@ private struct RideInformationView: View {
 
 struct RideDetailScreenView: View {
     @Environment(\.dismiss) private var dismiss
+    let initialRide: LiveRide
+    let timeZone: TimeZone
+
+    var body: some View {
+        NavigationStack {
+            RideDetailContent(initialRide: initialRide, timeZone: timeZone)
+                .navigationTitle("Ride information")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() }.foregroundStyle(.primary) } }
+        }
+        .modifier(PivotUITestTypeSize(probeIdentifier: "Ride information body size"))
+    }
+}
+
+/// The Waits sheet and the map's detail page share live status, history and credits.
+struct RideDetailContent: View {
     @EnvironmentObject private var store: DashboardStore
     @ObservedObject private var downloads = RideArtworkDownloads.shared
     let initialRide: LiveRide
@@ -386,8 +402,7 @@ struct RideDetailScreenView: View {
     }
 
     var body: some View {
-        NavigationStack {
-            GeometryReader { geometry in
+        GeometryReader { geometry in
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
                     RetainedSnapshotNotice()
@@ -509,13 +524,8 @@ struct RideDetailScreenView: View {
                 .padding(20)
             }
             .accessibilityIdentifier("ride-information-content")
-            }
-            .background(Color.pivotBackground)
-            .navigationTitle("Ride information")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() }.foregroundStyle(.primary) } }
         }
-        .modifier(PivotUITestTypeSize(probeIdentifier: "Ride information body size"))
+        .background(Color.pivotBackground)
         .task(id: downloadAsset?.sha256) {
             if let downloadAsset { await downloads.request(downloadAsset) }
         }

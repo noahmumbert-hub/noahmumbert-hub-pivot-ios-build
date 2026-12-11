@@ -520,6 +520,9 @@ private struct MapTopHeightKey: PreferenceKey {
 }
 
 struct ParkMapView: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @AccessibilityFocusState(for: .voiceOver) private var sheetFocus: SheetPage?
     @Environment(\.pivotAccent) private var accent
     let park: FloridaPark?
     let snapshot: LiveParkSnapshot?
@@ -538,9 +541,7 @@ struct ParkMapView: View {
     @StateObject private var session = ParkMapSession()
     @State private var command = ParkMapCameraCommand(action: .fit)
     @State private var clusterPoints: [ParkMapPoint]?
-    @State private var showPlaces = false
-    @State private var showCategories = false
-    @State private var selectedRide: LiveRide?
+    @State private var page: SheetPage = .peek
     @State private var isFullScreen = false
     @State private var now = Date()
     @State private var bottomHeight: CGFloat = 60
@@ -566,14 +567,13 @@ struct ParkMapView: View {
                 && (!openOnly || rides.contains { $0.id == point.rideId && $0.status == .open })
         }
     }
-    private var selected: ParkMapPoint? { points.first { $0.id == selectedID } }
+    private var selected: ParkMapPoint? { allPoints.first { $0.id == selectedID } }
 
     var body: some View {
         ZStack {
             if isFullScreen { Color.clear } else { mapScreen }
         }
         .task(id: park?.id) { loadCatalog() }
-        .onChange(of: category) { _, _ in openOnly = false; selectedID = nil }
         .fullScreenCover(isPresented: $isFullScreen) {
 #if DEBUG
             mapScreen.modifier(PivotUITestTypeSize(probeIdentifier: "Map body size"))
@@ -591,14 +591,10 @@ struct ParkMapView: View {
                             session: session, command: command,
                             refitForFirstFullScreen: isFullScreen && !session.cameraWasUserAdjusted,
                             margins: UIEdgeInsets(top: geometry.safeAreaInsets.top + max(topHeight, 64), left: 12,
-                                                  // The selected card has a190pt content limit plus its44pt Browse row.
-                                                  // Reserve that complete resting height immediately, before preferences update.
-                                                  // Keep the native Legal text clear even when Browse
-                                                  // wraps to two accessibility-size lines on compact phones.
-                                                  bottom: geometry.safeAreaInsets.bottom + max(bottomHeight, selected == nil ? 60 : 250) + 32, right: 12),
+                                                  bottom: geometry.safeAreaInsets.bottom + bottomHeight + 32, right: 12),
                             viewportSize: canvas.size,
                             accent: accent,
-                            onCluster: { clusterPoints = $0; showPlaces = true })
+                            onCluster: { clusterPoints = $0; show(.places) })
                     }
                     .ignoresSafeArea(.container)
 #if DEBUG
@@ -643,7 +639,13 @@ struct ParkMapView: View {
             .frame(width: geometry.size.width, height: geometry.size.height)
             .overlay(alignment: .top) {
                 VStack(spacing: 6) {
-                    if !isFullScreen, let parkControls { parkControls }
+                    if !isFullScreen, let parkControls {
+                        HStack(spacing: 8) {
+                            parkControls
+                            Spacer(minLength: 0)
+                            if park != nil, parkData != nil { fullScreenControl }
+                        }
+                    }
                     if park != nil, parkData != nil { mapToolbar }
                 }
                 .padding(.horizontal, 10)
@@ -656,40 +658,28 @@ struct ParkMapView: View {
             .onPreferenceChange(MapTopHeightKey.self) { height in
                 if height > 0 { topHeight = height }
             }
-            .overlay(alignment: .trailing) {
-                if park != nil, parkData != nil {
-                    VStack(spacing: 0) {
-                        mapControl("Zoom in", symbol: "plus") {
-                            session.cameraWasUserAdjusted = true
-                            command = command.zoomed(by: -1)
-                        }
-                        Divider().frame(width: 32)
-                        mapControl("Zoom out", symbol: "minus") {
-                            session.cameraWasUserAdjusted = true
-                            command = command.zoomed(by: 1)
-                        }
-                        Divider().frame(width: 32)
-                        mapControl("Show whole park", symbol: "location") {
-                            session.cameraWasUserAdjusted = true
-                            command = .init(action: .fit)
-                        }
-                    }
-                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
-                    .padding(.trailing, 10)
-                    .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+            .overlay(alignment: .topTrailing) {
+                if park != nil, parkData != nil, !searchFocused {
+                    let available = geometry.size.height - topHeight - bottomHeight - 32
+                    let horizontal = available < 156
+                    zoomControls(horizontal: horizontal)
+                        .padding(.trailing, 10)
+                        .padding(.top, topHeight + max(0, (available - (horizontal ? 44 : 134)) / 2))
                 }
             }
             .overlay(alignment: .bottom) {
                 if park != nil, parkData != nil {
-                    bottomPanel
-                        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
-                        .background(GeometryReader { proxy in Color.clear.preference(key: MapBottomHeightKey.self, value: proxy.size.height) })
-                        .padding(.horizontal, 10).padding(.bottom, 8)
+                    mapSheet(height: geometry.size.height)
+                        .background(GeometryReader { proxy in
+                            Color.clear.preference(key: MapBottomHeightKey.self, value: proxy.size.height)
+                        })
+                        .padding(.horizontal, 10)
+                        .padding(.bottom, 8)
                 }
             }
             .onPreferenceChange(MapBottomHeightKey.self) { height in
-                // Removing the embedded tree during fullscreen presentation emits
-                // the preference default; it must not erase the visible panel's inset.
+                // Only a settled surface reserves space. Never erase the last
+                // inset while the same session switches to the full-screen cover.
                 if height > 0 { bottomHeight = height }
             }
         }
@@ -697,139 +687,102 @@ struct ParkMapView: View {
         .task {
             while !Task.isCancelled {
                 now = Date()
-                do { try await Task.sleep(nanoseconds: 15_000_000_000) } catch { break }
+                do { try await Task.sleep(for: .seconds(15)) } catch { break }
             }
         }
-        .onChange(of: selectedID) { _, _ in searchFocused = false }
-        .sheet(isPresented: $showPlaces) { placesSheet }
-        .sheet(isPresented: $showCategories) { categorySheet }
-        .sheet(item: $selectedRide) { ride in
-            RideDetailScreenView(initialRide: ride, timeZone: park?.timeZone ?? .current,
-                                 mapPoint: allPoints.first { $0.rideId == ride.id })
+        .onChange(of: searchFocused) { _, focused in
+            if focused { show(.peek) }
+        }
+        .onChange(of: query) { _, _ in
+            clusterPoints = nil
+            clearExcludedSelection()
+        }
+        .onChange(of: selectedID) { _, id in
+            if id != nil {
+                show(.selection)
+            } else if page == .selection || page == .details {
+                show(.peek)
+            }
+        }
+        .onChange(of: page) { _, next in
+            sheetFocus = next
         }
     }
+
     private var mapToolbar: some View {
-        HStack(spacing: 4) {
-            Image(systemName: "magnifyingglass").foregroundStyle(.secondary).padding(.leading, 12)
-            TextField("Search park places", text: $query)
-                .textInputAutocapitalization(.never).autocorrectionDisabled()
-                .focused($searchFocused).submitLabel(.search).onSubmit { searchFocused = false }
-                .accessibilityIdentifier("Search park places")
-            if !query.isEmpty {
-                Button { query = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary) }
-                    .frame(width: 36, height: 44).accessibilityLabel("Clear place search")
-            }
-            Button {
-                searchFocused = false
-                showCategories = true
-            } label: { Image(systemName: "line.3.horizontal.decrease").frame(width: 44, height: 44) }
-                .accessibilityLabel("Filter map places").accessibilityIdentifier("Filter map places")
-                .accessibilityValue(category?.title ?? "All places")
-            Button {
-                searchFocused = false
-                isFullScreen.toggle()
-            } label: {
-                Image(systemName: isFullScreen ? "xmark" : "arrow.up.left.and.arrow.down.right")
-                    .frame(width: 44, height: 44)
-            }
-            .accessibilityLabel(isFullScreen ? "Close full screen map" : "Full screen map")
-            .accessibilityIdentifier(isFullScreen ? "Close full screen map" : "Full screen map")
-        }
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
-        .tint(accent)
-    }
-    private var categorySheet: some View {
-        NavigationStack {
-            List {
-                Section("Categories") {
-                    categoryRow(nil)
-                    ForEach(ParkMapCategory.allCases) { categoryRow($0) }
-                }
-                if category == .ride {
-                    Section {
-                        Toggle("Open rides only", isOn: $openOnly)
+        HStack(spacing: 8) {
+            HStack(spacing: 6) {
+                Image(systemName: "magnifyingglass")
+                    .font(.system(size: 17)).foregroundStyle(Color.pivotMuted).accessibilityHidden(true)
+                TextField(typeSize.isAccessibilitySize ? "Search" : "Search park places", text: $query)
+                    .textInputAutocapitalization(.never).autocorrectionDisabled()
+                    .focused($searchFocused).submitLabel(.search).onSubmit { searchFocused = false }
+                    .frame(minHeight: 44)
+                    .accessibilityLabel("Search park places")
+                    .accessibilityIdentifier("Search park places")
+                if !query.isEmpty {
+                    Button { query = "" } label: {
+                        Image(systemName: "xmark.circle.fill").font(.system(size: 18))
+                            .foregroundStyle(Color.pivotMuted)
+                            .frame(width: 44, height: 44).contentShape(Rectangle())
                     }
+                    .accessibilityLabel("Clear place search")
                 }
             }
-            .navigationTitle("Place categories")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { showCategories = false }
-                        .accessibilityIdentifier("Cancel map categories")
-                }
+            .padding(.leading, 12)
+            .padding(.trailing, query.isEmpty ? 12 : 0)
+            .pivotFloatingControl(in: RoundedRectangle(cornerRadius: 15, style: .continuous))
+            if isFullScreen || parkControls == nil {
+                fullScreenControl
             }
         }
         .tint(accent)
-        .presentationDetents([.medium, .large])
     }
 
-    private func categoryRow(_ value: ParkMapCategory?) -> some View {
-        let title = value?.title ?? "All places"
-        let selected = category == value
-        return Button {
-            category = value
-            showCategories = false
-        } label: {
-            HStack {
-                Text(title)
-                Spacer()
-                if selected { Image(systemName: "checkmark").foregroundStyle(accent) }
-            }
-            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-            .contentShape(Rectangle())
+    private var fullScreenControl: some View {
+        mapControl(isFullScreen ? "Close full screen map" : "Full screen map",
+                   symbol: isFullScreen ? "xmark" : "arrow.up.left.and.arrow.down.right") {
+            searchFocused = false
+            isFullScreen.toggle()
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel(title)
-        .accessibilityValue(selected ? "Selected" : "")
-        .accessibilityAddTraits(selected ? .isSelected : [])
+        .pivotFloatingControl(in: Circle())
     }
 
-    private func mapControl(_ title: String, symbol: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) { Image(systemName: symbol).font(.body.weight(.medium)).frame(width: 44, height: 44) }
-            .accessibilityLabel(title).accessibilityIdentifier(title).tint(accent)
-    }
-    private var bottomPanel: some View {
-        VStack(spacing: 0) {
-            if let onRefresh {
-                HStack(spacing: 8) {
-                    Text(DashboardFeedHealth.presentation(parkSelected: park != nil, snapshot: snapshot,
-                        isLoading: isRefreshing, refreshFailed: refreshFailed, at: now).status)
-                        .font(.caption).foregroundStyle(.secondary)
-                        .accessibilityIdentifier("Map feed status")
-                    Spacer(minLength: 0)
-                    Button { Task { await onRefresh() } } label: {
-                        if isRefreshing { ProgressView().frame(width: 44, height: 44) }
-                        else { Image(systemName: "arrow.clockwise").frame(width: 44, height: 44) }
-                    }
-                    .accessibilityLabel("Refresh map waits").accessibilityIdentifier("Refresh map waits")
-                    .disabled(park == nil || isRefreshing)
-                }.padding(.leading, 14).padding(.trailing, 4)
-                Divider()
+    private func zoomControls(horizontal: Bool) -> some View {
+        let layout = horizontal ? AnyLayout(HStackLayout(spacing: 0)) : AnyLayout(VStackLayout(spacing: 0))
+        return layout {
+            mapControl("Zoom in", symbol: "plus") {
+                session.cameraWasUserAdjusted = true
+                command = command.zoomed(by: -1)
             }
-            if let point = selected {
-                ScrollView { selectedPlace(point) }.frame(maxHeight: 190).fixedSize(horizontal: false, vertical: true)
-                Divider()
-            } else if points.isEmpty {
-                Text(query.isEmpty ? "No locations match these filters." : "No matching places.")
-                    .font(.callout).foregroundStyle(.secondary).padding(12)
+            if horizontal { Divider().frame(height: 26) } else { Divider().frame(width: 26) }
+            mapControl("Zoom out", symbol: "minus") {
+                session.cameraWasUserAdjusted = true
+                command = command.zoomed(by: 1)
             }
-            Button { searchFocused = false; clusterPoints = nil; showPlaces = true } label: {
-                HStack {
-                    Image(systemName: "list.bullet")
-                    Text("Browse \(points.count) \(points.count == 1 ? "place" : "places")")
-                    Spacer()
-                    Text(category?.title ?? "All").font(.caption).foregroundStyle(.secondary)
-                    Image(systemName: "chevron.up").font(.caption)
-                }.frame(minHeight: 44).padding(.horizontal, 14)
-            }.accessibilityIdentifier("Browse map places")
+            if horizontal { Divider().frame(height: 26) } else { Divider().frame(width: 26) }
+            mapControl("Show whole park", symbol: "location") {
+                session.cameraWasUserAdjusted = true
+                command = .init(action: .fit)
+            }
+            .accessibilityHint("Centers the map on the selected park")
         }
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 18)).tint(accent)
+        .pivotFloatingControl(in: RoundedRectangle(cornerRadius: 15, style: .continuous))
     }
+
+    private func mapControl(_ title: String, symbol: String, id: String? = nil, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol).font(.system(size: 17, weight: .semibold))
+                .frame(width: 44, height: 44).contentShape(Rectangle())
+        }
+        .accessibilityLabel(title).accessibilityIdentifier(id ?? title).tint(accent)
+    }
+
     private func status(_ point: ParkMapPoint) -> String {
         if point.category == .restaurant { return "Dining location · hours unavailable" }
         if point.category == .show {
-            var calendar = Calendar(identifier: .gregorian); calendar.timeZone = park?.timeZone ?? .current
+            var calendar = Calendar(identifier: .gregorian)
+            calendar.timeZone = park?.timeZone ?? .current
             if let current = freshSnapshot, !current.showScheduleIsStale,
                let next = current.showList.first(where: { $0.id == point.id })?.nextShowAt,
                next >= now, calendar.isDate(next, inSameDayAs: now) {
@@ -840,61 +793,323 @@ struct ParkMapView: View {
         let value = ridePresentation(point)
         return "\(value.title) · \(value.detail)"
     }
+
     private func ridePresentation(_ point: ParkMapPoint) -> ParkMapRidePresentation {
         ParkMapRidePresentation.resolve(point: point, parkID: park?.id, snapshot: snapshot,
                                         refreshFailed: refreshFailed, at: now)
     }
-    private func selectedPlace(_ point: ParkMapPoint) -> some View {
-        HStack(alignment: .top, spacing: 10) {
-            VStack(alignment: .leading, spacing: 5) {
-                Text(point.name).font(.headline).accessibilityIdentifier("Selected place name")
-                if point.category == .ride {
-                    let value = ridePresentation(point)
-                    Text(value.waitMinutes == nil ? "Ride status" : "Current wait").font(.caption).foregroundStyle(.secondary)
-                    Text(value.title).font(.title2.weight(.semibold)).monospacedDigit().accessibilityIdentifier("Selected ride wait")
-                    Text(value.detail).font(.caption).foregroundStyle(.secondary)
-                } else { Text(status(point)).font(.subheadline).foregroundStyle(.secondary) }
-                if let ride = rides.first(where: { $0.id == point.rideId }) {
-                    Button("Ride details") { selectedRide = ride }.font(.subheadline).frame(minHeight: 44)
-                }
-            }.frame(maxWidth: .infinity, alignment: .leading)
-            Button { selectedID = nil } label: { Image(systemName: "xmark.circle.fill").font(.title3).foregroundStyle(.secondary).frame(width: 44, height: 44) }
-                .accessibilityLabel("Close place details")
-        }.padding(14)
-    }
-    private var placesSheet: some View {
-        NavigationStack {
-            List {
-                Section("\((clusterPoints ?? points).count) places shown") {
-                    ForEach(clusterPoints ?? points) { point in
-                        Button {
-                            selectedID = point.id
-                            session.cameraWasUserAdjusted = true
-                            command = .init(action: .focus(point.coordinate))
-                            showPlaces = false
-                        } label: {
-                            Label {
-                                VStack(alignment: .leading, spacing: 4) {
-                                    Text(point.name).foregroundStyle(.primary)
-                                    Text(status(point)).font(.caption).foregroundStyle(.secondary)
-                                }
-                            } icon: { Image(systemName: point.category.symbol).foregroundStyle(point.category.color) }
-                        }.accessibilityIdentifier("map-place-row-\(point.id)")
-                    }
-                }
-                Section("Map coverage & sources") {
-                    Link("Locations by ThemeParks.wiki", destination: URL(string: "https://www.themeparks.wiki/")!)
-                    Text("Catalog checked \(String(catalog?.generatedAt.prefix(10) ?? "Unknown")). \(parkData?.missing.count ?? 0) places omitted because coordinates are unavailable or outside the park area.")
-                    Text("Provider listings may be incomplete, seasonal, or closed. A pin does not confirm operation. Restaurant hours and menus are unavailable. Check Shows for today’s performances. Follow posted paths; this map is for orientation.")
-                }.font(.caption).foregroundStyle(.secondary)
-            }
-            .navigationTitle(park?.name ?? "Park places").navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { showPlaces = false } } }
-        }
-    }
+
     private func loadCatalog() {
         do { catalog = try catalogOverride ?? ParkMapCatalog.load(); loadFailed = false }
         catch { loadFailed = true }
+    }
+}
+
+// A single in-tab sheet keeps the tab bar, map gestures and MapKit Legal link
+// reachable. The header owns the drag gesture, never the map or an inner scroll view.
+private extension ParkMapView {
+    enum SheetPage: Hashable { case peek, filters, places, selection, details }
+
+    func show(_ destination: SheetPage) {
+        if destination != .peek { searchFocused = false }
+        if destination != .places { clusterPoints = nil }
+        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {
+            page = destination
+        }
+    }
+
+    func clearExcludedSelection() {
+        if let selectedID, !points.contains(where: { $0.id == selectedID }) {
+            self.selectedID = nil
+        }
+    }
+
+    func mapSheet(height: CGFloat) -> some View {
+        // Leave a strip of unobstructed native map for the zoom rail and Legal
+        // on the shortest device. Longer content scrolls within this one sheet.
+        let available = max(60, height - topHeight - 160)
+        let sheetShape = RoundedRectangle(cornerRadius: 21, style: .continuous)
+        return VStack(spacing: 0) {
+            sheetHeader
+            if page != .peek { Divider() }
+            switch page {
+            case .peek:
+                if points.isEmpty {
+                    Text(query.isEmpty ? "No locations match these filters." : "No matching places.")
+                        .font(.callout).foregroundStyle(Color.pivotMuted)
+                        .padding(.horizontal, 12).padding(.bottom, 12)
+                }
+            case .filters:
+                ScrollView { filters }
+                    .frame(maxHeight: available)
+                    .fixedSize(horizontal: false, vertical: true)
+            case .places:
+                ScrollView { places }
+                    .frame(height: min(available, height * 0.56))
+            case .selection:
+                if let selected {
+                    ScrollView { selectedPlace(selected) }
+                        .frame(maxHeight: min(available, typeSize.isAccessibilitySize ? 320 : 210))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            case .details:
+                if let point = selected, let ride = snapshot?.rides.first(where: { $0.id == point.rideId }) {
+                    RideDetailContent(initialRide: ride, timeZone: park?.timeZone ?? .current, mapPoint: point)
+                        .frame(height: available)
+                } else {
+                    Text("Ride information unavailable").padding()
+                }
+            }
+        }
+        .tint(accent)
+        .frame(maxWidth: .infinity)
+        .background(page == .peek ? Color.clear : Color.pivotSurface, in: sheetShape)
+        .clipShape(sheetShape)
+        .pivotFloatingControl(in: sheetShape)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("Map bottom sheet")
+        .accessibilityAction(.escape) { show(.peek) }
+    }
+
+    var sheetHeader: some View {
+        VStack(spacing: 2) {
+            Capsule().fill(Color.secondary.opacity(0.45)).frame(width: 36, height: 5)
+                .accessibilityHidden(true)
+            HStack(spacing: 4) {
+                switch page {
+                case .filters:
+                    sheetTitle("Place categories", page: .filters)
+                    mapControl("Close filters", symbol: "xmark", id: "Cancel map categories") { show(.peek) }
+                case .places:
+                    sheetTitle(clusterPoints == nil ? "Park places" : "Places here", page: .places)
+                    Button { show(.peek) } label: {
+                        Text("Done").frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+                    }
+                    .padding(.trailing, 6)
+                case .details:
+                    mapControl("Back to selected place", symbol: "chevron.left") { show(.selection) }
+                    sheetTitle("Ride information", page: .details)
+                    collapseControl
+                case .peek, .selection:
+                    mapControl("Filter map places", symbol: category == nil
+                               ? "line.3.horizontal.decrease" : "line.3.horizontal.decrease.circle.fill") {
+                        show(.filters)
+                    }
+                    .accessibilityValue(openOnly ? "Open rides only" : category?.title ?? "All places")
+                    browseControl
+                    if let onRefresh {
+                        Button { Task { await onRefresh() } } label: {
+                            Group {
+                                if isRefreshing { ProgressView() }
+                                else { Image(systemName: "arrow.clockwise").font(.system(size: 17, weight: .medium)) }
+                            }
+                            .frame(width: 44, height: 44).contentShape(Rectangle())
+                        }
+                        .accessibilityLabel("Refresh map waits").accessibilityIdentifier("Refresh map waits")
+                        .disabled(isRefreshing)
+                    }
+                    if page == .selection { collapseControl }
+                }
+            }
+            .frame(minHeight: 44)
+            .padding(.horizontal, 8)
+        }
+        .padding(.top, 7)
+        .padding(.bottom, 4)
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+        .contentShape(Rectangle())
+        .simultaneousGesture(DragGesture(minimumDistance: 12).onEnded { drag in
+            let delta = drag.translation
+            guard abs(delta.height) > abs(delta.width) else { return }
+            if delta.height > 22 { show(.peek) }
+            else if delta.height < -22 {
+                if page == .peek { show(selected == nil ? .places : .selection) }
+                else if page == .selection, selected?.rideId != nil, selectedRide != nil { show(.details) }
+            }
+        })
+    }
+
+    func sheetTitle(_ title: String, page: SheetPage) -> some View {
+        Text(title).font(.headline).foregroundStyle(.primary)
+            .padding(.leading, 6)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityAddTraits(.isHeader)
+            .accessibilityFocused($sheetFocus, equals: page)
+    }
+
+    var collapseControl: some View {
+        mapControl("Collapse map sheet", symbol: "chevron.down") { show(.peek) }
+            .accessibilityHint("Keeps this place selected")
+    }
+
+    var browseControl: some View {
+        let count = points.count
+        let browsing = "Browse \(count) \(count == 1 ? "place" : "places")"
+        let retained = page == .peek ? selected : nil
+        return Button {
+            if retained != nil { show(.selection) }
+            else { clusterPoints = nil; show(.places) }
+        } label: {
+            HStack(spacing: 6) {
+                Image(systemName: retained == nil ? "list.bullet" : "mappin.circle")
+                    .font(.system(size: 16, weight: .semibold))
+                ViewThatFits(in: .horizontal) {
+                    Text(retained?.name ?? browsing).fixedSize()
+                    Text(retained == nil ? "Browse" : "Selected").fixedSize()
+                }
+                .font(.subheadline.weight(.semibold))
+            }
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .accessibilityIdentifier("Browse map places")
+        .accessibilityLabel(retained.map { "Show selected place, \($0.name)" } ?? browsing)
+        .accessibilityHint("Expands the map sheet")
+        .accessibilityFocused($sheetFocus, equals: .peek)
+        .accessibilityAdjustableAction { direction in
+            switch direction {
+            case .increment: show(retained == nil ? .places : .selection)
+            case .decrement: show(.peek)
+            @unknown default: break
+            }
+        }
+    }
+
+    var filters: some View {
+        VStack(spacing: 2) {
+            categoryRow(nil)
+            ForEach(ParkMapCategory.allCases) { categoryRow($0) }
+            Divider()
+            Toggle("Open rides only", isOn: Binding(get: { openOnly }, set: { enabled in
+                openOnly = enabled
+                if enabled { category = .ride }
+                clearExcludedSelection()
+            }))
+            .frame(minHeight: 44)
+            .accessibilityHint("Limits results to rides with a current open status")
+        }
+        .padding(.horizontal, PivotLayout.gutter).padding(.vertical, 6)
+    }
+
+    func categoryRow(_ value: ParkMapCategory?) -> some View {
+        let title = value?.title ?? "All places"
+        let chosen = category == value
+        return Button {
+            if category != value { openOnly = false }
+            category = value
+            clearExcludedSelection()
+            show(.peek)
+        } label: {
+            HStack(spacing: 12) {
+                Image(systemName: value?.symbol ?? "map").frame(width: 26).foregroundStyle(accent)
+                Text(title).foregroundStyle(.primary)
+                Spacer()
+                if chosen { Image(systemName: "checkmark").foregroundStyle(accent) }
+            }
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(title)
+        .accessibilityValue(chosen ? "Selected" : "")
+        .accessibilityAddTraits(chosen ? .isSelected : [])
+    }
+
+    var selectedRide: LiveRide? {
+        guard let rideID = selected?.rideId else { return nil }
+        return rides.first { $0.id == rideID }
+    }
+
+    func selectedPlace(_ point: ParkMapPoint) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .top) {
+                Text(point.name).font(.headline)
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("Selected place name")
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityFocused($sheetFocus, equals: .selection)
+                mapControl("Close place details", symbol: "xmark.circle.fill") {
+                    selectedID = nil
+                    show(.peek)
+                }
+            }
+            if point.category == .ride {
+                let value = ridePresentation(point)
+                let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading)) : AnyLayout(HStackLayout())
+                layout {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(value.waitMinutes == nil ? "Ride status" : "Current wait")
+                            .font(.caption).foregroundStyle(Color.pivotMuted)
+                        Text(value.title).font(.title2.bold()).monospacedDigit()
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityIdentifier("Selected ride wait")
+                    }
+                    if !typeSize.isAccessibilitySize { Spacer() }
+                    if selectedRide != nil {
+                        Button { show(.details) } label: {
+                            Label("Ride details", systemImage: "info.circle")
+                                .font(.subheadline.weight(.medium)).frame(minHeight: 44)
+                                .contentShape(Rectangle())
+                        }
+                    }
+                }
+                Text(value.detail).font(.caption).foregroundStyle(Color.pivotMuted)
+            } else {
+                Text(status(point)).font(.subheadline).foregroundStyle(Color.pivotMuted)
+            }
+            if onRefresh != nil { feedStatus }
+        }
+        .padding(.horizontal, PivotLayout.gutter).padding(.bottom, 12)
+    }
+
+    var feedStatus: some View {
+        let health = DashboardFeedHealth.presentation(parkSelected: park != nil, snapshot: snapshot,
+            isLoading: isRefreshing, refreshFailed: refreshFailed, at: now)
+        return Text(health.status)
+            .font(.caption).foregroundStyle(Color.pivotMuted)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityIdentifier("Map feed status")
+    }
+
+    var places: some View {
+        LazyVStack(alignment: .leading, spacing: 0) {
+            if onRefresh != nil { feedStatus.padding(.vertical, 6) }
+            ForEach(clusterPoints ?? points) { point in
+                Button {
+                    selectedID = point.id
+                    session.cameraWasUserAdjusted = true
+                    command = .init(action: .focus(point.coordinate))
+                    show(.selection)
+                } label: {
+                    Label {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(point.name).foregroundStyle(.primary)
+                            Text(status(point)).font(.caption).foregroundStyle(Color.pivotMuted)
+                        }
+                    } icon: { Image(systemName: point.category.symbol).foregroundStyle(point.category.color) }
+                    .multilineTextAlignment(.leading)
+                    .padding(.vertical, 8)
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("map-place-row-\(point.id)")
+                .accessibilityLabel("\(point.name). \(status(point))")
+                Divider()
+            }
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Map coverage & sources").font(.headline).accessibilityAddTraits(.isHeader)
+                Link("Locations by ThemeParks.wiki", destination: URL(string: "https://www.themeparks.wiki/")!)
+                    .frame(minHeight: 44)
+                Text("Catalog checked \(String(catalog?.generatedAt.prefix(10) ?? "Unknown")). \(parkData?.missing.count ?? 0) places omitted because coordinates are unavailable or outside the park area.")
+                Text("Provider listings may be incomplete, seasonal, or closed. A pin does not confirm operation. Restaurant hours and menus are unavailable. Check Shows for today’s performances. Follow posted paths. This map is for orientation.")
+            }
+            .font(.caption).foregroundStyle(Color.pivotMuted)
+            .padding(.vertical, 12)
+        }
+        .padding(.horizontal, PivotLayout.gutter)
     }
 }
 
@@ -965,6 +1180,10 @@ struct NativeParkMapUITestScreen: View {
         payload["shows"] = [["id": "apple-ui-show", "name": "Castle afternoon performance", "sourceUpdatedAt": now,
             "nextShowAt": now + 7200, "showtimes": [["startTime": now + 7200, "endTime": now + 9000]]]]
         payload["showsSourceUpdatedAt"] = now
+        payload["showsSource"] = ["name": "Fixture", "label": "Entertainment schedule",
+            "url": "https://example.invalid", "fetchedAt": now, "sourceUpdatedAt": now,
+            "scheduleDate": ParkHoursSnapshot.localDate(for: .magicKingdom, at: date),
+            "stale": false, "updateCadenceMinutes": 5] as [String: Any]
         payload["parkHours"] = ["parkId": 6, "parkName": "Magic Kingdom Park", "timezone": "America/New_York",
             "date": ParkHoursSnapshot.localDate(for: .magicKingdom, at: date), "fetchedAt": now,
             "cacheAgeSeconds": 0, "cacheHit": false, "stale": false,

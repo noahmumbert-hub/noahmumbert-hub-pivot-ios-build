@@ -25,21 +25,16 @@ final class PIVOTUITests: XCTestCase {
         let available = NSPredicate { _, _ in filter.exists && filter.isHittable }
         XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: available, object: nil)], timeout: 5), .completed)
         filter.tap()
-        let chooserBar = app.navigationBars["Place categories"]
-        XCTAssertTrue(chooserBar.waitForExistence(timeout: 5))
-        waitForSettledFrames([chooserBar])
-        let window = app.frame
-        if chooserBar.frame.minY > window.minY + window.height * 0.25 {
-            // On SE the medium detent leaves lower rows at the sheet's edge.
-            // Expand it with one real native drag before locating a whole row.
-            chooserBar.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-                .press(forDuration: 0.05,
-                       thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)),
-                       withVelocity: .slow, thenHoldForDuration: 0.2)
-            waitForSettledFrames([chooserBar])
-            XCTAssertLessThan(chooserBar.frame.minY, window.minY + window.height * 0.25,
-                              "The native category sheet must expand before selecting a lower row")
-        }
+        let heading = app.staticTexts["Place categories"]
+        XCTAssertTrue(heading.waitForExistence(timeout: 5))
+        waitForSettledFrames([heading])
+        let sheets = app.descendants(matching: .any).matching(identifier: "Map bottom sheet")
+        XCTAssertEqual(sheets.count, 1)
+        let panel = sheets.firstMatch.frame
+        XCTAssertTrue(panel.contains(heading.frame))
+        XCTAssertTrue(app.frame.contains(panel))
+        XCTAssertGreaterThan(panel.minY, app.textFields["Search park places"].frame.maxY)
+        XCTAssertLessThanOrEqual(app.links["Legal"].frame.maxY, panel.minY)
         let choice = app.buttons[category].firstMatch
         XCTAssertTrue(choice.waitForExistence(timeout: 3))
         waitForSettledFrames([choice])
@@ -57,6 +52,7 @@ final class PIVOTUITests: XCTestCase {
         }
         XCTAssertEqual(result, .completed)
         assertParkBannerTouchTarget(choice.frame)
+        assertContained(choice.frame, in: panel, "Every category must be fully reachable inside the map sheet")
         print("MAP_CATEGORY_ROW_READY title=\(category) frame=\(choice.frame)")
         choice.tap()
         waitForMapCategory(category, app: app)
@@ -165,7 +161,7 @@ final class PIVOTUITests: XCTestCase {
                         rowExists = true
                     }
                 }
-                if element.elementType == .navigationBar
+                if element.elementType == .staticText
                     && (element.identifier == "Place categories" || element.label == "Place categories") {
                     chooserExists = true
                 }
@@ -180,7 +176,7 @@ final class PIVOTUITests: XCTestCase {
             // update from a selection that never committed.
             screenshot("Map category failed original five-second postcondition", app: app)
             let filter = app.buttons["Filter map places"]
-            let chooserExists = app.navigationBars["Place categories"].exists
+            let chooserExists = app.staticTexts["Place categories"].exists
             let rowExists = app.buttons[category].firstMatch.exists
             let filterValue = filter.exists ? String(describing: filter.value) : "<absent>"
             let initial = "category=\(category); filter=\(filterValue); chooser=\(chooserExists); row=\(rowExists)"
@@ -4195,7 +4191,7 @@ final class PIVOTUITests: XCTestCase {
         chooseMapCategory("Rides", app: app)
         chooseMapCategory("Food", app: app)
         app.buttons["Filter map places"].tap()
-        XCTAssertTrue(app.navigationBars["Place categories"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Place categories"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["Rides"].firstMatch.waitForExistence(timeout: 3))
         XCTAssertEqual(app.buttons["Food"].firstMatch.value as? String, "Selected")
         screenshot("Map category chooser with current Food selection", app: app)

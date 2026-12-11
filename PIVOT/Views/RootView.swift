@@ -125,11 +125,7 @@ struct RootView: View {
             ParkMapView(park: store.selectedPark, snapshot: store.snapshot,
                         onChoosePark: { showParkPicker = true }, refreshFailed: store.errorMessage != nil,
                         isRefreshing: store.isRefreshing, onRefresh: { await store.refreshNow() },
-                        parkControls: AnyView(HStack(spacing: 8) {
-                            mapParkSwitch
-                            Spacer(minLength: 0)
-                            alertButton.background(.regularMaterial, in: Circle())
-                        }))
+                        parkControls: AnyView(mapParkSwitch))
                 .id(store.selectedPark?.id)
                 .toolbarBackground(.hidden, for: .tabBar)
                 .toolbar(.hidden, for: .navigationBar)
@@ -458,7 +454,7 @@ struct RootView: View {
             }
             .padding(.horizontal, 12)
             .frame(minHeight: 44)
-            .background(.regularMaterial, in: Capsule())
+            .pivotFloatingControl(in: Capsule())
             .contentShape(RoundedRectangle(cornerRadius: 14))
         }
         .buttonStyle(.plain)

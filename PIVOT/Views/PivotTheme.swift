@@ -157,8 +157,30 @@ struct PivotCardModifier: ViewModifier {
     }
 }
 
+private struct PivotFloatingControl<Shape: InsettableShape>: ViewModifier {
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    let shape: Shape
+
+    func body(content: Content) -> some View {
+        content.background {
+            Group {
+                if reduceTransparency { shape.fill(Color.pivotSurface) }
+                else { shape.fill(.regularMaterial) }
+            }
+            .shadow(color: .black.opacity(0.12), radius: 6, y: 2)
+        }
+        .overlay {
+            shape.strokeBorder(Color.pivotBorder, lineWidth: 0.5).allowsHitTesting(false)
+        }
+    }
+}
+
 extension View {
     func pivotCard(padding: CGFloat = 16) -> some View { modifier(PivotCardModifier(padding: padding)) }
+
+    func pivotFloatingControl(in shape: some InsettableShape) -> some View {
+        modifier(PivotFloatingControl(shape: shape))
+    }
 
     func parkDashboardHeaderRow() -> some View {
         // Keep the inset inside the cell so its corner mask clears the refresh rim.
