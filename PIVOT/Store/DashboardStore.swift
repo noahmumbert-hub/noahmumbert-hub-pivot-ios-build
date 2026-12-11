@@ -195,8 +195,11 @@ final class DashboardStore: ObservableObject {
         PIVOTLiveActivityRideSelector.featuredClosedRide(in: reviewedRides, pinnedRideID: pinnedRadarRideID)
     }
 
-    // Compatibility for existing RootView callers.
-    var radarRide: LiveRide? { featuredRadarRide }
+    var radarRide: LiveRide? {
+        let saved = snapshot.flatMap { RadarObservation.savedClosure(in: $0, pinned: pinnedRadarRideID, at: Date()) }
+        if let saved, saved.id == pinnedRadarRideID { return saved }
+        return featuredRadarRide ?? saved
+    }
 
     private static func radarPinKey(_ parkID: Int) -> String { "pivot.radarPin.\(parkID)" }
 
@@ -713,8 +716,7 @@ final class DashboardStore: ObservableObject {
             crowdSnapshots[expectedPark.rawValue] = nextSnapshot
             crowdRefreshErrors.remove(expectedPark.rawValue)
             learnWaits(from: nextSnapshot, now: now)
-            if nextSnapshot.feedHealthy, !observation.providerCacheStale,
-               NativeSmartAlertEngine.isFresh(nextSnapshot.fetchedAt, at: now) {
+            if feedHealth(at: now).isLive {
                 liveActivityObservationParkID = expectedPark.rawValue
                 synchronizeLiveActivity()
             } else {
@@ -801,7 +803,7 @@ final class DashboardStore: ObservableObject {
         // Accent/pin UI changes cannot start a new Activity from a park cache.
         // Keep an existing Activity's timer, allowing its staleDate to expire.
         guard liveActivityObservationParkID == selectedPark.rawValue,
-              NativeSmartAlertEngine.isFresh(snapshot?.fetchedAt, at: Date()) else { return }
+              feedHealth(at: Date()).isLive else { return }
         liveActivityService.synchronize(
             PIVOTLiveActivityTargetBuilder.makeTarget(
                 selectedPark: selectedPark,

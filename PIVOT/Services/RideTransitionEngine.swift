@@ -17,6 +17,7 @@ struct BaselineRide: Equatable, Sendable {
     let name: String
     let status: RideStatus
     let radarEligible: Bool
+    var reopenConfirmed: Bool? = nil
 }
 
 struct ParkRideBaseline: Equatable, Sendable {
@@ -44,7 +45,13 @@ enum RideTransitionEngine {
             return RideTransitionResult(alerts: [], nextBaseline: selectedBaseline)
         }
 
-        guard let selectedBaseline else {
+        guard current.parkActive, DashboardFeedHealth.presentation(parkSelected: true, snapshot: current,
+              isLoading: false, refreshFailed: false, at: current.fetchedAt).isLive else {
+            return RideTransitionResult(alerts: [], nextBaseline: nil)
+        }
+        // A client may have slept through a missing row or a schedule change.
+        guard let selectedBaseline, selectedBaseline.fetchedAt >= (current.previousPollAt ?? .distantPast),
+              current.fetchedAt.timeIntervalSince(selectedBaseline.fetchedAt) <= 12 * 60 else {
             return RideTransitionResult(
                 alerts: [],
                 nextBaseline: makeBaseline(from: current, previousRides: [:])
@@ -56,21 +63,27 @@ enum RideTransitionEngine {
         // snapshot contains a real status transition, so they cannot safely
         // deduplicate observations.
         guard current.fetchedAt > selectedBaseline.fetchedAt else {
+            if current.fetchedAt == selectedBaseline.fetchedAt {
+                // An independent schedule change can invalidate a closure
+                // while the provider snapshot itself is still cached.
+                let reported = Set(current.rides.filter {
+                    $0.radarEligible && ($0.status == .down || $0.status == .open)
+                }.map(\.id))
+                let kept = selectedBaseline.rides.filter { $0.value.status != .down || reported.contains($0.key) }
+                return RideTransitionResult(alerts: [], nextBaseline: ParkRideBaseline(
+                    parkId: selectedParkId, fetchedAt: selectedBaseline.fetchedAt, rides: kept))
+            }
             return RideTransitionResult(alerts: [], nextBaseline: selectedBaseline)
         }
 
         let normalized = makeBaseline(from: current, previousRides: selectedBaseline.rides)
-
-        guard current.feedHealthy, current.parkActive else {
-            return RideTransitionResult(alerts: [], nextBaseline: normalized)
-        }
 
         var alerts: [RideChangeAlert] = []
         for ride in normalized.rides.values where ride.radarEligible {
             guard let prior = selectedBaseline.rides[ride.id], prior.radarEligible else { continue }
             if prior.status == .open, ride.status == .down {
                 alerts.append(RideChangeAlert(kind: .closed, parkId: current.parkId, rideId: ride.id, rideName: ride.name))
-            } else if prior.status == .down, ride.status == .open {
+            } else if prior.status == .down, ride.status == .open, ride.reopenConfirmed != false {
                 alerts.append(RideChangeAlert(kind: .reopened, parkId: current.parkId, rideId: ride.id, rideName: ride.name))
             }
         }
@@ -84,9 +97,9 @@ enum RideTransitionEngine {
     ) -> ParkRideBaseline {
         let rides = snapshot.rides.reduce(into: [Int: BaselineRide]()) { result, ride in
             let prior = previousRides[ride.id]
-            if (ride.status == .stale || ride.status == .scheduled),
-               let prior,
-               prior.status == .open || prior.status == .down {
+            // Preserve late closure alerts, but an absent or scheduled
+            // observation ends the evidence needed for a reopening alert.
+            if ride.status == .stale, let prior, prior.status == .open {
                 result[ride.id] = prior
                 return
             }
@@ -97,7 +110,8 @@ enum RideTransitionEngine {
                 id: ride.id,
                 name: ride.name,
                 status: normalizedStatus,
-                radarEligible: ride.radarEligible
+                radarEligible: ride.radarEligible,
+                reopenConfirmed: ride.reopenConfirmed
             )
         }
         return ParkRideBaseline(
@@ -123,6 +137,7 @@ struct NativeAlertRideReading: Equatable, Sendable {
 struct NativeAlertObservation: Equatable, Sendable {
     let parkId: Int
     let fetchedAt: Date
+    var previousPollAt: Date? = nil
     let feedHealthy: Bool
     let parkActive: Bool
     let providerCacheStale: Bool
@@ -140,8 +155,9 @@ struct NativeAlertObservation: Equatable, Sendable {
     init(snapshot: LiveParkSnapshot) {
         self.init(
             parkId: snapshot.parkId,
-            fetchedAt: snapshot.fetchedAt,
-            feedHealthy: snapshot.feedHealthy,
+            fetchedAt: min(snapshot.fetchedAt, snapshot.themeParksWiki?.fetchedAt ?? snapshot.fetchedAt),
+            feedHealthy: DashboardFeedHealth.presentation(parkSelected: true, snapshot: snapshot,
+                isLoading: false, refreshFailed: false, at: snapshot.fetchedAt).isLive,
             parkActive: snapshot.parkActive,
             providerCacheStale: snapshot.themeParksWiki?.cacheStale == true,
             rides: snapshot.rides.map {
@@ -152,6 +168,7 @@ struct NativeAlertObservation: Equatable, Sendable {
                 )
             }
         )
+        previousPollAt = snapshot.previousPollAt
     }
 }
 
@@ -178,12 +195,12 @@ struct NativeSmartAlert: Equatable, Sendable {
 }
 
 enum NativeSmartAlertEngine {
-    static let freshnessInterval: TimeInterval = 15 * 60
+    static let freshnessInterval = DashboardFeedHealth.maximumAge
 
     static func isFresh(_ timestamp: Date?, at now: Date) -> Bool {
         guard let timestamp, timestamp.timeIntervalSince1970.isFinite else { return false }
         let age = now.timeIntervalSince(timestamp)
-        return age >= -120 && age <= freshnessInterval
+        return age >= -120 && age < freshnessInterval
     }
 
     /// Failed-provider cache grace can retain feedHealthy=true. It remains a
@@ -198,7 +215,7 @@ enum NativeSmartAlertEngine {
               isFresh(current.fetchedAt, at: now) else { return nil }
         guard let previous, previous.parkId == current.parkId,
               previous.feedHealthy, previous.parkActive, !previous.providerCacheStale,
-              isFresh(previous.fetchedAt, at: now) else { return current }
+              current.fetchedAt.timeIntervalSince(previous.fetchedAt) <= 12 * 60 else { return current }
         return current.fetchedAt > previous.fetchedAt ? current : previous
     }
 
@@ -215,7 +232,8 @@ enum NativeSmartAlertEngine {
               previous.parkId == selectedParkId, current.parkId == selectedParkId,
               previous.feedHealthy, previous.parkActive, current.feedHealthy, current.parkActive,
               !previous.providerCacheStale, !current.providerCacheStale,
-              isFresh(previous.fetchedAt, at: now), isFresh(current.fetchedAt, at: now),
+              previous.fetchedAt >= (current.previousPollAt ?? .distantPast),
+              current.fetchedAt.timeIntervalSince(previous.fetchedAt) <= 12 * 60, isFresh(current.fetchedAt, at: now),
               current.fetchedAt > previous.fetchedAt else { return [] }
         let preferences = preferences.normalized
         let selected: (Int) -> Bool = { !preferences.favoritesOnly || favorites.contains($0) }
@@ -242,7 +260,7 @@ enum NativeSmartAlertEngine {
                   let prior = priorByID[ride.id], prior.radarEligible,
                   prior.status == .open, !prior.reopenPending,
                   let priorWait = prior.waitTime, priorWait > preferences.threshold,
-                  let priorUpdatedAt = prior.lastUpdated, isFresh(priorUpdatedAt, at: now),
+                  let priorUpdatedAt = prior.lastUpdated, isFresh(priorUpdatedAt, at: previous.fetchedAt),
                   updatedAt > priorUpdatedAt else { return nil }
             return NativeSmartAlert(
                 kind: .waitBelow, parkId: current.parkId, rideId: ride.id, rideName: ride.name,

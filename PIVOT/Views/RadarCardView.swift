@@ -14,7 +14,7 @@ struct RadarCardView: View {
             } else if store.isLoading && store.snapshot == nil {
                 loading
             } else if let ride = store.radarRide {
-                TimelineView(.periodic(from: .now, by: 15)) { context in
+                TimelineView(.periodic(from: .now, by: 1)) { context in
                     radar(ride, at: context.date)
                 }
             } else {
@@ -57,9 +57,17 @@ struct RadarCardView: View {
     }
 
     private func radar(_ ride: LiveRide, at now: Date) -> some View {
-        let downTime = ride.downTimePresentation
+        let health = store.feedHealth(at: now)
+        let confirmed = health.isLive && ride.isRadarDown && store.snapshot.map { snapshot in
+            RadarObservation.currentRide(ride, in: snapshot) != nil &&
+                RadarObservation.fresh(RadarObservation.observedAt(ride, in: snapshot), at: now)
+        } == true
+        let downTime = confirmed ? ride.downTimePresentation(referenceDate: now) : nil
+        let advice = ClosedRideAdvice.presentation(ride: ride, parkID: store.selectedPark?.id,
+            snapshot: store.snapshot, feedHealth: health, refreshFailed: store.errorMessage != nil, at: now,
+            timeZone: store.selectedPark?.timeZone ?? ParkTimeFormatter.selectedParkTimeZone)
         let guidance = ReopeningGuidance.presentation(ride: ride, snapshot: store.snapshot,
-            feedHealth: store.feedHealth(at: now), at: now,
+            feedHealth: health, at: now,
             timeZone: store.selectedPark?.timeZone ?? ParkTimeFormatter.selectedParkTimeZone)
         let weather = ride.hasWeatherHold
         let closureWaveOpenCopy = (ride.delayEvidence?.closureWaveOpenNonVetoDescription)
@@ -69,7 +77,7 @@ struct RadarCardView: View {
             HStack {
                 HStack(spacing: 9) {
                     PivotStatusDot(color: weather ? .pivotWeather : .pivotPink)
-                    Text(ride.downStatusLabel.uppercased())
+                    Text(confirmed ? ride.downStatusLabel.uppercased() : "STATUS UNAVAILABLE")
                         .font(.caption.weight(.bold))
                         .tracking(1.5)
                 }
@@ -78,7 +86,7 @@ struct RadarCardView: View {
 
             HStack(alignment: .center, spacing: 16) {
                 VStack(alignment: .leading, spacing: 7) {
-                    Text(ride.trend.isEmpty ? "Featured closed ride" : "Most popular closed ride")
+                    Text(!confirmed ? "Saved observation" : ride.trend.isEmpty ? "Featured closed ride" : "Most popular closed ride")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                     Text(ride.name)
@@ -93,6 +101,11 @@ struct RadarCardView: View {
                             .accessibilityLabel(downTime.accessibilityLabel)
                     }
 
+                    if let verified = advice?.lastVerified {
+                        Text(verified).font(.subheadline).foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityIdentifier("reopening-status-\(ride.id)")
+                    }
                     Text(guidance.headline).font(.headline)
                         .lineLimit(nil).fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("reopening-headline-\(ride.id)")
@@ -107,12 +120,17 @@ struct RadarCardView: View {
                     Text(guidance.detail).font(.subheadline).foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("reopening-detail-\(ride.id)")
+                    if guidance.range == nil, let alternative = advice?.alternative {
+                        Text(alternative).font(.subheadline.weight(.medium))
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityIdentifier("closed-ride-alternative-\(ride.id)")
+                    }
                 }
 
                 Spacer(minLength: 0)
             }
 
-            if let estimate = ride.estimate {
+            if guidance.range != nil, let estimate = ride.estimate {
                 DisclosureGroup("Estimate details") {
                     VStack(alignment: .leading, spacing: 8) {
                         if estimate.estimateKind == "WEATHER" {
@@ -197,10 +215,13 @@ struct RadarCardView: View {
                 .font(.subheadline.weight(.semibold))
             }
 
-            Button(action: onShowRadar) {
+            Button {
+                if confirmed { onShowRadar() }
+                else { Task { await store.refreshNow() } }
+            } label: {
                 HStack {
                     Spacer()
-                    Text("View down rides")
+                    Text(confirmed ? "View down rides" : "Refresh status")
                         .fontWeight(.bold)
                     Image(systemName: "arrow.right")
                     Spacer()

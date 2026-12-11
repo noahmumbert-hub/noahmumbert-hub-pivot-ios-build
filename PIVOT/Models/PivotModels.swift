@@ -408,7 +408,16 @@ struct ForecastReliability: Codable, Sendable {
     let reason: String
 }
 
+struct SameRideHistory: Codable, Sendable {
+    let completed: Int
+    let recent: Int
+    let distinctDays: Int
+    let effectiveSampleSize: Double
+    let trainedThrough: String?
+}
+
 struct ReopeningEstimate: Codable, Sendable {
+    var sameRideHistory: SameRideHistory? = nil
     let modelVersion: String
     let estimateKind: String
     let windowStart: Date
@@ -461,6 +470,7 @@ struct ProviderAttractionHours: Codable, Sendable {
 }
 
 struct ThemeParksWikiRideStatus: Codable, Sendable {
+    var waitTime: Int? = nil
     var operatingHours: [ProviderAttractionHours]? = nil
     let entityId: String
     let entityName: String
@@ -563,8 +573,17 @@ struct RideDetails: Codable, Sendable {
     let riderNote: String
 }
 
+struct VerifiedRideStatus: Codable, Sendable {
+    let status: String
+    let observedAt: Date
+}
+
 struct LiveRide: Codable, Identifiable, Sendable {
+    var estimateUnavailableReason: String? = nil
+    var providerEntityId: String? = nil
+    var lastVerifiedStatus: VerifiedRideStatus? = nil
     var statusObservedAt: Date? = nil
+    var reopenConfirmed: Bool? = nil
     var statusEpisodeAnchorAt: Date? = nil
     let id: Int
     let name: String
@@ -853,6 +872,7 @@ struct HorrorNightSnapshot: Codable, Sendable {
 
 struct LiveParkSnapshot: Codable, Sendable {
     let parkId: Int
+    var previousPollAt: Date? = nil
     let park: ParkMetadata
     let parkActive: Bool
     let feedHealthy: Bool

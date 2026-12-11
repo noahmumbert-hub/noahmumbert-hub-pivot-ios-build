@@ -9,9 +9,9 @@ struct DashboardFeedHealth: Equatable, Sendable {
         isLive ? "Live" : retainedGuidance != nil ? "Saved" : "Updating"
     }
 
-    // Match the existing live-wait and Live Activity freshness window. Source
-    // version timestamps may stay unchanged for a long closure; age the fetch.
-    static let maximumAge: TimeInterval = 15 * 60
+    // A repeated status can be verified by a new provider poll. A local
+    // redraw or failed refresh cannot restart the five-minute clock.
+    static let maximumAge: TimeInterval = 300
 
     static func presentation(
         parkSelected: Bool,
@@ -39,6 +39,9 @@ struct DashboardFeedHealth: Equatable, Sendable {
         let fetchedAt = min(snapshot.fetchedAt, snapshot.themeParksWiki?.fetchedAt ?? snapshot.fetchedAt)
         let age = now.timeIntervalSince(fetchedAt)
         guard snapshot.feedHealthy, snapshot.themeParksWiki?.available != false,
+              snapshot.themeParksWiki == nil || snapshot.themeParksWiki?.fetchedAt != nil,
+              snapshot.cacheAgeSeconds < Int(maximumAge),
+              (snapshot.themeParksWiki?.cacheAgeSeconds ?? 0) < Int(maximumAge),
               age.isFinite, age >= -120, age < maximumAge else {
             return Self(isLive: false, status: "Source too old to call live · last update retained", retainedGuidance: retainedGuidance)
         }
@@ -67,7 +70,8 @@ struct RideWaitPresentation: Equatable {
         let fetchedAt = min(snapshot.fetchedAt, snapshot.themeParksWiki?.fetchedAt ?? snapshot.fetchedAt)
         let snapshotAge = now.timeIntervalSince(fetchedAt)
         guard snapshotAge.isFinite, snapshotAge >= -120 else { return unavailable() }
-        if snapshotAge >= DashboardFeedHealth.maximumAge || snapshot.themeParksWiki?.cacheStale == true {
+        if snapshotAge >= DashboardFeedHealth.maximumAge || snapshot.themeParksWiki?.cacheStale == true ||
+            (snapshot.themeParksWiki != nil && snapshot.themeParksWiki?.fetchedAt == nil) {
             return stale()
         }
         guard DashboardFeedHealth.presentation(parkSelected: true, snapshot: snapshot,
@@ -75,6 +79,7 @@ struct RideWaitPresentation: Equatable {
         guard snapshot.parkActive else { return Self(title: "Park not active", waitMinutes: nil, isCurrent: true) }
         switch ride.status {
         case .open:
+            guard !ride.reopenPending else { return Self(title: "Checking reopening", waitMinutes: nil, isCurrent: false) }
             if let provider = ride.themeParksWikiStatus, provider.status != "OPERATING" { return unavailable() }
             guard let observed = ride.themeParksWikiStatus?.sourceUpdatedAt ?? ride.lastUpdated else { return unavailable() }
             let age = now.timeIntervalSince(observed)
@@ -136,7 +141,7 @@ struct DashboardClosureHealth {
         guard feedHealth.isLive, let snapshot, snapshot.parkActive else { return false }
         let rides = snapshot.rides.filter(\.radarEligible)
         return !rides.isEmpty && rides.allSatisfy {
-            $0.status == .open || $0.status == .scheduled || $0.status == .parkInactive
+            ($0.status == .open && !$0.reopenPending) || $0.status == .scheduled || $0.status == .parkInactive
         }
     }
 }
@@ -178,26 +183,101 @@ struct ForecastPresentation: Equatable, Sendable {
     let inline: String
 }
 
-/// A supported historical range is different from a park-confirmed reopening.
-/// These gates also protect clients talking to older servers without metadata.
+/// The last value change and the last successful observation are different
+/// clocks. A continued closure can be reconfirmed with an old value change.
+enum RadarObservation {
+    // Display only. A prior closure never enters today's down count or
+    // the Live Activity selection while the row is missing.
+    static func savedClosure(in snapshot: LiveParkSnapshot, pinned: Int?, at now: Date) -> LiveRide? {
+        let rows = snapshot.rides.filter { ride in
+            guard ride.status == .stale, ride.scheduledClosure == nil, ride.scheduledReason == nil,
+                  let last = ride.lastVerifiedStatus, last.status == "CLOSED",
+                  last.observedAt <= min(now, snapshot.fetchedAt) else { return false }
+            return currentRide(ride, in: snapshot) != nil
+        }
+        return rows.first(where: { $0.id == pinned }) ?? rows.max {
+            ($0.lastVerifiedStatus?.observedAt ?? .distantPast) < ($1.lastVerifiedStatus?.observedAt ?? .distantPast)
+        }
+    }
+
+    static func currentRide(_ ride: LiveRide, in snapshot: LiveParkSnapshot) -> LiveRide? {
+        let rows = snapshot.rides.filter { $0.id == ride.id }
+        guard rows.count == 1, let row = rows.first, row.status == ride.status,
+              row.radarEligible, row.providerEntityId == ride.providerEntityId else { return nil }
+        return row
+    }
+
+    static func observedAt(_ ride: LiveRide, in snapshot: LiveParkSnapshot) -> Date? {
+        guard !ride.reopenPending, ride.scheduledClosure == nil, ride.scheduledReason == nil,
+              ride.statusObservedAt != nil || ride.lastVerifiedStatus == nil,
+              ride.status == .down || ride.status == .open else { return nil }
+        let fetched = min(snapshot.fetchedAt, snapshot.themeParksWiki?.fetchedAt ?? snapshot.fetchedAt)
+        let observed = ride.statusObservedAt ?? fetched
+        guard observed <= fetched else { return nil }
+        if let provider = ride.themeParksWikiStatus {
+            guard provider.sourceUpdatedAt <= observed,
+                  ride.status == .down ? ["CLOSED", "DOWN"].contains(provider.status) : provider.status == "OPERATING" else { return nil }
+            if let expected = ride.providerEntityId {
+                guard !expected.isEmpty, provider.entityId == expected, provider.matchedBy == "ENTITY_ID" else { return nil }
+            }
+        } else if ride.providerEntityId != nil || snapshot.themeParksWiki != nil {
+            return nil
+        } else if ride.statusObservedAt == nil {
+            // Legacy payload without an explicit provider observation.
+            return ride.lastUpdated.flatMap { $0 <= fetched ? $0 : nil }
+        }
+        return observed
+    }
+
+    static func fresh(_ date: Date?, at now: Date) -> Bool {
+        guard let date else { return false }
+        let age = now.timeIntervalSince(date)
+        return age >= 0 && age < DashboardFeedHealth.maximumAge
+    }
+
+    static func lastVerified(_ ride: LiveRide, in snapshot: LiveParkSnapshot,
+                             at now: Date, timeZone: TimeZone) -> String {
+        let status: String
+        let at: Date
+        if let observed = observedAt(ride, in: snapshot), observed <= now {
+            status = ride.status == .open ? "Open" : "Closed"
+            at = observed
+        } else if let saved = ride.lastVerifiedStatus, ["OPEN", "CLOSED"].contains(saved.status),
+                  saved.observedAt <= now, saved.observedAt <= snapshot.fetchedAt {
+            status = saved.status == "OPEN" ? "Open" : "Closed"
+            at = saved.observedAt
+        } else {
+            return "No verified ride observation available."
+        }
+        return "Last verified · \(status) · \(ParkTimeFormatter.dateTime(at, timeZone: timeZone))"
+    }
+}
+
 struct ClosedRideAdvice {
     let decision: String
     let alternative: String?
+    var lastVerified: String? = nil
 
     static func presentation(ride: LiveRide, parkID: Int?, snapshot: LiveParkSnapshot?,
                              feedHealth: DashboardFeedHealth, refreshFailed: Bool,
                              at now: Date, timeZone: TimeZone) -> Self? {
-        guard ride.status == .down || ride.status == .scheduled else { return nil }
-        guard let snapshot, snapshot.parkId == parkID, feedHealth.isLive, snapshot.parkActive,
-              let observed = snapshot.rides.first(where: { $0.id == ride.id }), observed.status == ride.status,
-              RideWaitPresentation.resolve(rideID: ride.id, parkID: parkID, snapshot: snapshot,
-                  refreshFailed: refreshFailed, at: now).isCurrent else {
-            return Self(decision: "Refresh the park before deciding. The last report cannot confirm whether the ride is open now.", alternative: nil)
+        guard [.down, .scheduled, .stale].contains(ride.status) else { return nil }
+        let unavailable = "Refresh before deciding. Current ride status is unavailable."
+        guard let snapshot, snapshot.parkId == parkID,
+              let observed = RadarObservation.currentRide(ride, in: snapshot) else {
+            return Self(decision: unavailable, alternative: nil)
+        }
+        let last = observed.status == .scheduled ? nil
+            : RadarObservation.lastVerified(observed, in: snapshot, at: now, timeZone: timeZone)
+        guard feedHealth.isLive, !refreshFailed, snapshot.parkActive,
+              DashboardFeedHealth.presentation(parkSelected: true, snapshot: snapshot,
+                isLoading: false, refreshFailed: refreshFailed, at: now).isLive else {
+            return Self(decision: unavailable, alternative: nil, lastVerified: last)
         }
 
         let decision: String
         if observed.status == .scheduled {
-            decision = "Plan another stop. Check the operating schedule before returning."
+            decision = "Check the operating schedule before returning."
         } else {
             let guidance = ReopeningGuidance.presentation(ride: observed, snapshot: snapshot,
                 feedHealth: feedHealth, at: now, timeZone: timeZone)
@@ -206,29 +286,40 @@ struct ClosedRideAdvice {
                     ? "Try another ride first and check again near the start of the estimated window. Reopening could be earlier or later."
                     : "If this is your priority, ask the entrance team before waiting nearby. The ride could stay closed beyond the estimated window."
             } else {
-                decision = "Try another ride and check back for an open status. There is no current reopening window to plan around."
+                decision = "Check back for a verified open status before returning."
             }
         }
 
-        // Prefer an option in the same named land, then the shortest current posted wait.
-        let candidates = snapshot.rides.filter {
-            $0.id != observed.id && $0.status == .open && !$0.reopenPending && $0.waitTime != nil
-        }.sorted { a, b in
-            let aLocal = !observed.land.isEmpty && a.land == observed.land
-            let bLocal = !observed.land.isEmpty && b.land == observed.land
-            if aLocal != bLocal { return aLocal }
-            if a.waitTime != b.waitTime { return (a.waitTime ?? .max) < (b.waitTime ?? .max) }
-            return a.id < b.id
+        return Self(decision: decision, alternative: nearby(ride: observed, snapshot: snapshot, now: now),
+                    lastVerified: last)
+    }
+
+    // Never substitute a queue by name, use an unposted wait as zero, or
+    // recommend a ride across the park just because its line is shorter.
+    private static func nearby(ride: LiveRide, snapshot: LiveParkSnapshot, now: Date) -> String {
+        let none = "No nearby ride has a verified live wait."
+        guard let origin = ride.location, snapshot.themeParksWiki?.usedForWaitTimes == true else { return none }
+        var best: (ride: LiveRide, miles: Double, wait: Int)?
+        for option in snapshot.rides {
+            guard option.id != ride.id, option.radarEligible, option.radarCategory == "RIDE",
+                  option.isOpen, option.status == .open, !option.reopenPending,
+                  option.weatherHoldActive != true, option.operatingWindow == nil,
+                  !option.name.lowercased().replacingOccurrences(of: "-", with: " ").contains("single rider"),
+                  let location = option.location, let id = option.providerEntityId, id != ride.providerEntityId,
+                  snapshot.rides.filter({ $0.id == option.id || $0.providerEntityId == id }).count == 1,
+                  option.waitTimeSource == "THEMEPARKS_WIKI", let wait = option.waitTime, wait >= 0,
+                  let provider = option.themeParksWikiStatus, provider.waitTime == wait,
+                  (provider.sourceAgeSeconds ?? 0) < Int(DashboardFeedHealth.maximumAge),
+                  RadarObservation.fresh(provider.sourceUpdatedAt, at: now),
+                  RadarObservation.fresh(option.lastUpdated, at: now),
+                  RadarObservation.fresh(RadarObservation.observedAt(option, in: snapshot), at: now) else { continue }
+            let miles = DayPlanner.distanceMiles(from: origin, to: location)
+            guard miles <= 0.25 else { continue }
+            if let best, (best.miles, best.wait, best.ride.id) <= (miles, wait, option.id) { continue }
+            best = (option, miles, wait)
         }
-        for option in candidates {
-            let current = RideWaitPresentation.resolve(rideID: option.id, parkID: parkID, snapshot: snapshot,
-                refreshFailed: refreshFailed, at: now)
-            if let wait = current.waitMinutes {
-                let land = option.land.isEmpty ? "" : " in " + option.land
-                return Self(decision: decision, alternative: "\(option.name)\(land) is open with a posted wait of \(wait) min.")
-            }
-        }
-        return Self(decision: decision, alternative: "Check the park schedule or ask at the entrance. No other ride has a current posted wait here.")
+        guard let best else { return none }
+        return "Nearby · \(best.ride.name) is open · \(best.wait) min standby"
     }
 }
 
@@ -252,30 +343,45 @@ struct ReopeningGuidance: Equatable, Sendable {
         func uncertain(_ detail: String, title: String = "Reopening time uncertain") -> Self {
             Self(headline: title, range: nil, bestGuess: nil, detail: detail)
         }
-        guard feedHealth.isLive, let snapshot, snapshot.parkActive,
-              snapshot.rides.contains(where: { $0.id == ride.id && $0.status == .down }), ride.status == .down else {
-            return uncertain("Refresh current ride observations before relying on reopening guidance.", title: "Saved guidance · time unavailable")
+        guard feedHealth.isLive, let snapshot,
+              DashboardFeedHealth.presentation(parkSelected: true, snapshot: snapshot,
+                isLoading: false, refreshFailed: false, at: now).isLive else {
+            return uncertain("Live feed unavailable. Refresh before heading back.", title: "Current status unavailable")
+        }
+        guard snapshot.parkActive else {
+            return uncertain("The park is inactive.", title: "Check park hours")
+        }
+        guard let ride = RadarObservation.currentRide(ride, in: snapshot),
+              ride.status == .down, !ride.isOpen, ride.radarCategory == "RIDE",
+              RadarObservation.fresh(RadarObservation.observedAt(ride, in: snapshot), at: now) else {
+            return uncertain("Waiting for a fresh report for this ride.", title: "Current ride status unavailable")
+        }
+        if ride.estimateUnavailableReason == "HISTORY_UNAVAILABLE" {
+            return uncertain("Closure history is temporarily unavailable.", title: "Ride history unavailable")
         }
         guard let estimate = ride.estimate else {
-            return uncertain("A reliable reopening time is not available yet.")
+            return uncertain("No reliable reopening estimate for this closure.")
         }
         let dates = [estimate.issuedAt, estimate.windowStart, estimate.historicalMedianAt, estimate.windowEnd]
         guard dates.allSatisfy({ $0.timeIntervalSince1970.isFinite }),
-              estimate.issuedAt <= now.addingTimeInterval(120), estimate.windowStart <= estimate.historicalMedianAt,
+              estimate.issuedAt <= now, estimate.issuedAt <= estimate.windowStart, estimate.windowStart <= estimate.historicalMedianAt,
               estimate.historicalMedianAt <= estimate.windowEnd else {
             return uncertain("The reopening estimate could not be verified.")
         }
         let times = ParkTimeFormatter.reopeningTimes(start: estimate.windowStart, best: estimate.historicalMedianAt,
             end: estimate.windowEnd, timeZone: timeZone, at: now)
         let range = times.range
-        guard now <= estimate.windowEnd else {
+        guard now < estimate.windowEnd else {
             if let observed = ride.statusObservedAt, observed > estimate.windowEnd, observed <= now,
-               now.timeIntervalSince(observed) <= 15 * 60, ride.statusEpisodeAnchorAt == estimate.episodeAnchorAt {
-                return uncertain("Issued window \(range). Result pending; delayed source updates may change the outcome.",
+               RadarObservation.fresh(observed, at: now), ride.statusEpisodeAnchorAt == estimate.episodeAnchorAt {
+                return uncertain("Result pending. Delayed source updates may change the outcome.",
                                  title: "Still closed on the latest source update")
             }
-            return uncertain("Issued window \(range). Waiting for a fresh ride update; an elapsed window alone does not confirm a miss.",
+            return uncertain("The previous window ended. Waiting for a fresh ride update.",
                              title: "Window ended · waiting for a fresh ride update")
+        }
+        if let anchor = ride.statusEpisodeAnchorAt, anchor != estimate.episodeAnchorAt {
+            return uncertain("Waiting for a forecast for this closure.")
         }
         if ride.hasWeatherHold {
             let lightning = snapshot.weather.lightning
@@ -311,25 +417,48 @@ struct ReopeningGuidance: Equatable, Sendable {
             let age = estimate.issuedAt.timeIntervalSince(date)
             return age >= 0 && age <= 90 * 24 * 60 * 60
         }
-        guard (estimate.sameRideSampleSize ?? 0) >= 4, estimate.effectiveSampleSize >= 4,
-              estimate.distinctDayCount >= 3, estimate.recentSampleSize >= 4,
-              recent(estimate.historyProvenance?.trainedThrough) else {
-            return uncertain("Too few comparable closures for this ride at its current downtime. PIVOT is still learning.")
+        guard estimate.estimateKind == "OPERATIONAL" else {
+            return uncertain("This forecast could not be verified.")
+        }
+        let history = estimate.sameRideHistory
+        guard let count = estimate.sameRideSampleSize, count >= 0, history != nil || estimate.sampleSize > 0,
+              history?.completed != 0, let provenance = estimate.historyProvenance else {
+            return uncertain("No verified closure history is available for this ride.", title: "Ride history unavailable")
+        }
+        guard count >= 4 else {
+            let reason = count == 0 ? "No comparable closures for this ride lasted this long."
+                : "Only \(count) comparable \(count == 1 ? "closure lasted" : "closures lasted") this long. At least four are needed."
+            return uncertain(reason)
+        }
+        guard recent(provenance.trainedThrough), history.map({ recent($0.trainedThrough) }) != false else {
+            return uncertain("Recent closure history for this ride could not be verified.", title: "Ride history unavailable")
+        }
+        guard estimate.effectiveSampleSize >= 4, estimate.distinctDayCount >= 3, estimate.recentSampleSize >= 4,
+              history.map({ $0.completed >= count && $0.recent >= 4 && $0.distinctDays >= 3 && $0.effectiveSampleSize >= 4 }) != false else {
+            return uncertain("Too few comparable closures across recent days for a reliable window.")
         }
         if let calibration = estimate.calibration, calibration.sampleSize >= 20,
-           let coverage = calibration.historicalCoverage, !coverage.isFinite || coverage < 0.6 {
-            return uncertain("Recent scored windows have missed too often to give a reliable reopening time.")
+           !(0.6...1).contains(calibration.historicalCoverage ?? -1) {
+            return uncertain("Recent windows have missed too often for a reliable estimate.")
         }
         if let reliability = estimate.reliability, !reliability.showRange {
             return uncertain(reliability.reason)
         }
         let calibration = estimate.calibration
-        let showBest = estimate.evidenceStrength == "Moderate" && (estimate.sameRideSampleSize ?? 0) >= 8 &&
-            calibration?.version == "PIVOT-ONLINE-CALIBRATION-v4" &&
+        let calibrated = ["PIVOT-ONLINE-CALIBRATION-v3", "PIVOT-ONLINE-CALIBRATION-v4"].contains(calibration?.version ?? "") &&
             calibration?.basis == "same-ride residuals" && (calibration?.sampleSize ?? 0) >= 20 &&
             (calibration?.effectiveSampleSize ?? 0) >= 12 && (calibration?.historicalCoverage ?? 0) >= 0.7 &&
-            recent(calibration?.trainedThrough) && estimate.reliability?.showBestGuess != false
-        let showPrediction = estimate.reliability?.showBestGuess != false
+            recent(calibration?.trainedThrough)
+        // A v8 window at its width limit can hide a much wider spread.
+        // Mirror the service gate when reading an older response.
+        let maximumMinutes = estimate.evidenceStrength == "Moderate" ? 40 : estimate.evidenceStrength == "Limited" ? 50 : 60
+        if estimate.modelVersion == "PIVOT Ride Recovery v8", !calibrated,
+           estimate.windowEnd.timeIntervalSince(estimate.windowStart).rounded() >= Double(maximumMinutes * 60) {
+            return uncertain("Similar closures vary too much for a reliable reopening window.")
+        }
+        let showPrediction = calibrated && estimate.evidenceStrength == "Moderate" && count >= 8 &&
+            estimate.reliability?.showBestGuess != false
+        let showBest = showPrediction && calibration?.version == "PIVOT-ONLINE-CALIBRATION-v4"
         return Self(headline: "Historical reopening range", range: range,
                     bestGuess: showBest ? times.best : nil,
                     detail: "Based on comparable observed closures. The park has not announced a reopening time.",

@@ -40,6 +40,23 @@ final class NativeSmartAlertTests: XCTestCase {
         )
     }
 
+    func testReopeningAlertUsesFreshCurrentPollAndStopsAtFiveMinutes() {
+        let previous = observation([reading(status: .down)], offset: -600)
+        let reopened = RideChangeAlert(kind: .reopened, parkId: 6, rideId: 126, rideName: "Ride 126")
+        let current = observation([reading()], offset: -299)
+        XCTAssertEqual(candidates(previous: previous, current: current, mode: .all, transitions: [reopened]).map(\.kind), [.reopened])
+        var skipped = observation([reading()], offset: 0)
+        skipped.previousPollAt = now.addingTimeInterval(-300)
+        XCTAssertTrue(candidates(previous: previous, current: skipped, mode: .all, transitions: [reopened]).isEmpty)
+        for offset: TimeInterval in [-300, -301] {
+            let expired = observation([reading()], offset: offset)
+            XCTAssertTrue(candidates(previous: previous, current: expired, mode: .all, transitions: [reopened]).isEmpty)
+            XCTAssertNil(NativeSmartAlertEngine.nextBaseline(previous: previous, current: expired, now: now))
+        }
+        let old = observation([reading(status: .down)], offset: -1020)
+        XCTAssertTrue(candidates(previous: old, current: current, mode: .all, transitions: [reopened]).isEmpty)
+    }
+
     func testFreshWaitCrossingIncludesEqualityAndRealZero() {
         let previous = observation([reading(wait: 30, offset: -60)], offset: -40)
         let equal = observation([reading(wait: 20, offset: -10)])

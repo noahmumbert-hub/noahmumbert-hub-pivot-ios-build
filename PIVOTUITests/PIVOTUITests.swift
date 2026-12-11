@@ -1685,7 +1685,7 @@ final class PIVOTUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Ride information"].waitForExistence(timeout: 5))
         let day = app.staticTexts["scheduled-reopen-5994"]
         reveal(day, in: app)
-        XCTAssertEqual(day.label, "Expected reopen Dec 17, 2026")
+        XCTAssertEqual(day.label, "Expected reopen Jan 27, 2027")
         XCTAssertFalse(app.staticTexts["reopening-window-5994"].exists)
         XCTAssertFalse(app.staticTexts["reopening-best-prediction-5994"].exists)
         screenshot("River Adventure published reopening date", app: app)
@@ -1717,7 +1717,7 @@ final class PIVOTUITests: XCTestCase {
             selectDownRides(in: app)
             let prediction = app.staticTexts["reopening-best-prediction-159"].firstMatch
             let window = app.staticTexts["reopening-window-159"].firstMatch
-            let hasPrediction = ["supported", "v3", "uncalibrated", "passed"].contains(mode)
+            let hasPrediction = ["supported", "v3", "passed"].contains(mode)
             func checkPrediction() {
                 reveal(prediction, in: app)
                 XCTAssertTrue(prediction.isHittable)
@@ -1727,7 +1727,7 @@ final class PIVOTUITests: XCTestCase {
                 } else {
                     XCTAssertEqual(prediction.label, "Best prediction unavailable")
                 }
-                XCTAssertEqual(window.exists, hasPrediction || mode == "range-only")
+                XCTAssertEqual(window.exists, hasPrediction || mode == "range-only" || mode == "uncalibrated")
                 if mode == "supported" { XCTAssertTrue(window.label.contains("–"), window.label) }
             }
             checkPrediction()
@@ -1739,14 +1739,15 @@ final class PIVOTUITests: XCTestCase {
             if ["supported", "missing", "stale"].contains(mode) {
                 let decision = app.staticTexts["closed-ride-decision-159"]
                 reveal(decision, in: app)
-                let expected = mode == "supported" ? "estimated window" : mode == "missing" ? "check back" : "Refresh the park"
+                let expected = mode == "supported" ? "estimated window" : mode == "missing" ? "Check back" : "Refresh before deciding"
                 XCTAssertTrue(decision.label.contains(expected), decision.label)
                 let alternate = app.staticTexts["closed-ride-alternative-159"]
                 if mode == "stale" {
                     XCTAssertFalse(alternate.exists)
                 } else {
                     reveal(alternate, in: app)
-                    XCTAssertTrue(alternate.label.contains("posted wait"), alternate.label)
+                    XCTAssertTrue(alternate.label.contains("Guardians of the Galaxy"), alternate.label)
+                    XCTAssertTrue(alternate.label.contains("45 min standby"), alternate.label)
                 }
             }
             if mode == "supported" || mode == "stale" { screenshot("Reopening best prediction \(mode) detail", app: app) }

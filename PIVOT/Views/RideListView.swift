@@ -433,7 +433,7 @@ struct RideDetailScreenView: View {
                     if acceptedIllustration == nil && ride.details?.photo == nil && artwork == nil {
                         Text("A verified ride photo isn’t available yet.").font(.subheadline).foregroundStyle(Color.pivotMuted)
                     }
-                    ActiveScreenTimeline(every: 15) { date in
+                    ActiveScreenTimeline(every: ride.status == .down || ride.status == .stale ? 1 : 15) { date in
                         VStack(alignment: .leading, spacing: 10) {
                             if let mapPoint {
                                 let status = ParkMapRidePresentation.resolve(point: mapPoint, parkID: store.selectedPark?.id,
@@ -451,7 +451,7 @@ struct RideDetailScreenView: View {
                             if ride.hasWeatherHold, let clearance = ride.delayEvidence?.rideWeatherClearanceDescription {
                                 Label(clearance, systemImage: "bolt.shield.fill").foregroundStyle(Color.pivotWeather)
                             }
-                            if ride.status == .down {
+                            if ride.status == .down || ride.status == .stale {
                                 let guidance = ReopeningGuidance.presentation(ride: ride, snapshot: store.snapshot,
                                     feedHealth: store.feedHealth(at: date), at: date, timeZone: timeZone)
                                 Text(guidance.headline).font(.headline)
@@ -480,6 +480,11 @@ struct RideDetailScreenView: View {
                             if let advice = ClosedRideAdvice.presentation(ride: ride, parkID: store.selectedPark?.id,
                                 snapshot: store.snapshot, feedHealth: store.feedHealth(at: date),
                                 refreshFailed: store.errorMessage != nil, at: date, timeZone: timeZone) {
+                                if let verified = advice.lastVerified {
+                                    Text(verified).font(.subheadline).foregroundStyle(Color.pivotMuted)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                        .accessibilityIdentifier("reopening-status-\(ride.id)")
+                                }
                                 Text("Should I wait?").font(.headline)
                                 Text(advice.decision).fixedSize(horizontal: false, vertical: true)
                                     .accessibilityIdentifier("closed-ride-decision-\(ride.id)")
@@ -522,7 +527,7 @@ private struct RideRowView: View {
     let onSelect: () -> Void
 
     var body: some View {
-        ActiveScreenTimeline(every: 15) { date in
+        ActiveScreenTimeline(every: ride.status == .down || ride.status == .stale ? 1 : 15) { date in
             let current = RideWaitPresentation.resolve(rideID: ride.id, parkID: store.selectedPark?.id,
                 snapshot: store.snapshot, refreshFailed: store.errorMessage != nil, at: date)
             VStack(alignment: .leading, spacing: 0) {
@@ -565,7 +570,7 @@ private struct RideRowView: View {
                     .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(Color.pivotBorder.opacity(0.6), lineWidth: 0.75).allowsHitTesting(false) }
                     .padding(.top, 6)
 
-                if ride.status == .down {
+                if ride.status == .down || (ride.status == .stale && ride.lastVerifiedStatus != nil) {
                     let guidance = ReopeningGuidance.presentation(ride: ride, snapshot: store.snapshot,
                         feedHealth: store.feedHealth(at: date), at: date, timeZone: timeZone)
                     HStack(alignment: .top, spacing: 8) {
@@ -586,6 +591,19 @@ private struct RideRowView: View {
                             Text(guidance.detail).font(.caption).foregroundStyle(Color.pivotMuted)
                                 .lineLimit(nil).fixedSize(horizontal: false, vertical: true)
                                 .accessibilityIdentifier("reopening-detail-\(ride.id)")
+                            if guidance.range == nil, let advice = ClosedRideAdvice.presentation(
+                                ride: ride, parkID: store.selectedPark?.id, snapshot: store.snapshot,
+                                feedHealth: store.feedHealth(at: date), refreshFailed: store.errorMessage != nil,
+                                at: date, timeZone: timeZone) {
+                                if let verified = advice.lastVerified {
+                                    Text(verified).font(.caption).foregroundStyle(Color.pivotMuted)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
+                                if let alternative = advice.alternative {
+                                    Text(alternative).font(.caption.weight(.medium))
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
+                            }
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                     }

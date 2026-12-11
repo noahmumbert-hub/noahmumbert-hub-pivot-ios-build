@@ -1704,6 +1704,46 @@ final class PIVOTTests: XCTestCase {
         XCTAssertEqual(reopenedResult.alerts.map(\.kind), [.reopened])
     }
 
+    func testRideTransitionsSkipAnUnseenPollEvenWithinTwelveMinutes() {
+        let down = makeSnapshot(sourceOffset: 0, ride: makeRide(status: .down))
+        let previous = RideTransitionEngine.evaluate(selectedParkId: 6, previous: nil, current: down).nextBaseline
+        var recovered = makeSnapshot(sourceOffset: 720, ride: makeRide(status: .open))
+        recovered.previousPollAt = down.fetchedAt.addingTimeInterval(360)
+        let resumed = RideTransitionEngine.evaluate(selectedParkId: 6, previous: previous, current: recovered)
+        XCTAssertTrue(resumed.alerts.isEmpty)
+        XCTAssertEqual(resumed.nextBaseline?.fetchedAt, recovered.fetchedAt)
+        recovered.previousPollAt = down.fetchedAt
+        XCTAssertEqual(RideTransitionEngine.evaluate(selectedParkId: 6, previous: previous,
+            current: recovered).alerts.map(\.kind), [.reopened])
+    }
+
+    func testRideTransitionsAnEditOnTheSameFetchCanOnlyRemoveEvidence() {
+        let down = makeSnapshot(sourceOffset: 0, ride: makeRide(status: .down))
+        let previous = RideTransitionEngine.evaluate(selectedParkId: 6, previous: nil, current: down).nextBaseline
+        let later = makeSnapshot(sourceOffset: 301, ride: makeRide(status: .open))
+        for status: RideStatus? in [.scheduled, .stale, nil] {
+            var cached = down
+            cached.rides = status.map { [makeRide(status: $0)] } ?? []
+            let interrupted = RideTransitionEngine.evaluate(selectedParkId: 6, previous: previous, current: cached)
+            XCTAssertTrue(interrupted.alerts.isEmpty)
+            let resumed = RideTransitionEngine.evaluate(selectedParkId: 6, previous: interrupted.nextBaseline, current: later)
+            XCTAssertTrue(resumed.alerts.isEmpty)
+        }
+    }
+
+    func testRideTransitionsRespectConfirmationWhenAClientMissedACalendarEdit() {
+        let down = makeSnapshot(sourceOffset: 0, ride: makeRide(status: .down))
+        let previous = RideTransitionEngine.evaluate(selectedParkId: 6, previous: nil, current: down).nextBaseline
+        let pending = makeSnapshot(sourceOffset: 360, ride: makeRide(status: .open, reopenPending: true))
+        let held = RideTransitionEngine.evaluate(selectedParkId: 6, previous: previous, current: pending).nextBaseline
+        var later = makeSnapshot(sourceOffset: 720, ride: makeRide(status: .open))
+        later.previousPollAt = pending.fetchedAt
+        later.rides[0].reopenConfirmed = false
+        XCTAssertTrue(RideTransitionEngine.evaluate(selectedParkId: 6, previous: held, current: later).alerts.isEmpty)
+        later.rides[0].reopenConfirmed = true
+        XCTAssertEqual(RideTransitionEngine.evaluate(selectedParkId: 6, previous: held, current: later).alerts.map(\.kind), [.reopened])
+    }
+
     func testSameSnapshotFetchCannotReplayWhenProviderTimestampChanges() {
         let baseline = RideTransitionEngine.evaluate(
             selectedParkId: 6,
@@ -1941,7 +1981,7 @@ final class PIVOTTests: XCTestCase {
         XCTAssertEqual(down.alerts.map(\.kind), [.closed])
     }
 
-    func testDownToScheduledOrStaleToOpenRetainsDownAndEmitsEventualReopening() {
+    func testDownToScheduledOrStaleToOpenCannotProveReopening() {
         for nonActionableStatus in [RideStatus.scheduled, .stale] {
             let down = RideTransitionEngine.evaluate(
                 selectedParkId: 6,
@@ -1958,15 +1998,15 @@ final class PIVOTTests: XCTestCase {
             )
 
             XCTAssertTrue(intermediate.alerts.isEmpty)
-            XCTAssertEqual(intermediate.nextBaseline?.rides[126]?.status, .down)
-            XCTAssertEqual(intermediate.nextBaseline?.rides[126]?.radarEligible, true)
+            XCTAssertEqual(intermediate.nextBaseline?.rides[126]?.status, nonActionableStatus)
+            XCTAssertEqual(intermediate.nextBaseline?.rides[126]?.radarEligible, false)
 
             let open = RideTransitionEngine.evaluate(
                 selectedParkId: 6,
                 previous: intermediate.nextBaseline,
                 current: makeSnapshot(sourceOffset: 3, ride: makeRide(status: .open))
             )
-            XCTAssertEqual(open.alerts.map(\.kind), [.reopened])
+            XCTAssertTrue(open.alerts.isEmpty)
         }
     }
 
@@ -2399,7 +2439,7 @@ final class PIVOTTests: XCTestCase {
         XCTAssertEqual(target?.state.forecastRevision, 0)
         XCTAssertEqual(target?.state.forecastRevisionReason, "INITIAL")
         XCTAssertEqual(target?.state.lastUpdated, snapshot.fetchedAt)
-        XCTAssertEqual(target?.staleDate, snapshot.fetchedAt.addingTimeInterval(15 * 60))
+        XCTAssertEqual(target?.staleDate, snapshot.fetchedAt.addingTimeInterval(300))
         XCTAssertEqual(
             target?.episodeIdentifier,
             "6:126:\(Int(start.addingTimeInterval(-1_200).timeIntervalSince1970))"
@@ -2436,7 +2476,7 @@ final class PIVOTTests: XCTestCase {
         XCTAssertEqual(ride.lastUpdated, start)
         XCTAssertGreaterThan(snapshot.fetchedAt.timeIntervalSince(ride.lastUpdated ?? snapshot.fetchedAt), 15 * 60)
         XCTAssertEqual(target.state.lastUpdated, snapshot.fetchedAt)
-        XCTAssertEqual(target.staleDate, snapshot.fetchedAt.addingTimeInterval(15 * 60))
+        XCTAssertEqual(target.staleDate, snapshot.fetchedAt.addingTimeInterval(300))
     }
 
     func testLiveActivityUpdatesTheSameClosureForAMissedWindowRevision() throws {
@@ -2786,7 +2826,134 @@ final class PIVOTTests: XCTestCase {
                 isLoading: false, refreshFailed: failed, at: now), at: now, timeZone: FloridaPark.magicKingdom.timeZone)
     }
 
-    func testClosedRideAdviceUsesCurrentAlternativesAndWithholdsStaleOrWrongParkOptions() throws {
+    func testRadarEvidenceDistinguishesMissingSparseStaleAndUnavailable() throws {
+        let missing = try reopeningFixture(estimate: ["sameRideSampleSize": NSNull()])
+        let none = try reopeningFixture(estimate: ["sameRideSampleSize": 0,
+            "sameRideHistory": ["completed": 0, "recent": 0, "distinctDays": 0, "effectiveSampleSize": 0]])
+        let long = try reopeningFixture(estimate: ["sameRideSampleSize": 0,
+            "sameRideHistory": ["completed": 12, "recent": 0, "distinctDays": 0, "effectiveSampleSize": 0]])
+        let concentrated = try reopeningFixture(estimate: ["sameRideHistory": [
+            "completed": 12, "recent": 8, "distinctDays": 1, "effectiveSampleSize": 8, "trainedThrough": "2026-10-12T18:00:00Z"
+        ]])
+        let absent = try reopeningFixture(ride: ["estimate": NSNull()])
+        XCTAssertEqual(reopeningGuidance(missing).headline, "Ride history unavailable")
+        XCTAssertEqual(reopeningGuidance(none).headline, "Ride history unavailable")
+        XCTAssertTrue(reopeningGuidance(long).detail.contains("lasted this long"))
+        XCTAssertTrue(reopeningGuidance(concentrated).detail.contains("across recent days"))
+        XCTAssertTrue(reopeningGuidance(absent).detail.contains("No reliable reopening estimate"))
+        for item in [missing, none, long, concentrated, absent] {
+            XCTAssertNil(reopeningGuidance(item).range)
+            XCTAssertNil(reopeningGuidance(item).estimatedBestPrediction)
+            XCTAssertEqual(reopeningGuidance(item, failed: true).headline, "Current status unavailable")
+        }
+    }
+
+    func testRadarEvidenceUsesOnlyTheUniqueCurrentRideAndExpiresAt300Seconds() throws {
+        let original = try reopeningFixture(estimate: ["calibration": reopeningCalibration])
+        XCTAssertEqual(DashboardFeedHealth.maximumAge, 300)
+        let time = original.fetchedAt
+        XCTAssertNotNil(reopeningGuidance(original, at: time.addingTimeInterval(299)).range)
+        for age: Double in [300, 301] {
+            let saved = reopeningGuidance(original, at: time.addingTimeInterval(age))
+            XCTAssertEqual(saved.headline, "Current status unavailable")
+            XCTAssertNil(saved.range)
+            XCTAssertNil(saved.estimatedBestPrediction)
+        }
+        var latest = original
+        let feed = DashboardFeedHealth.presentation(parkSelected: true, snapshot: original,
+            isLoading: false, refreshFailed: false, at: time)
+        func render() -> ReopeningGuidance {
+            ReopeningGuidance.presentation(ride: original.rides[0], snapshot: latest, feedHealth: feed,
+                at: time, timeZone: FloridaPark.magicKingdom.timeZone)
+        }
+        latest.rides[0].estimate = nil
+        XCTAssertNil(render().range)
+        latest = original
+        latest.rides[0].statusObservedAt = time.addingTimeInterval(-300)
+        XCTAssertNil(render().range)
+        latest = original
+        latest.rides[0].statusEpisodeAnchorAt = time
+        XCTAssertNil(render().range)
+        latest = original
+        latest.rides.append(latest.rides[0])
+        XCTAssertNil(render().range)
+        latest.rides = []
+        XCTAssertNil(render().range)
+    }
+
+    // Status, entity IDs, clock and coordinates from the Dec 11 /api/live?park=64
+    // response. Changes below exercise one invalid candidate at a time.
+    func testRadarEvidenceVerifiedNearbyStandbyAndMissingRow() throws {
+        let fetched = Self.isoDate("2026-12-11T22:09:47.815Z")
+        let changed = Self.isoDate("2026-12-11T22:08:59.570Z")
+        let now = Self.isoDate("2026-12-11T22:10:34.906Z")
+        let downID = "3daca54f-50f0-44e9-a993-d706ce7520a0"
+        let openID = "6af80308-647d-4d8b-bcf6-37517a93bdbc"
+        let origin = AttractionLocation(latitude: 28.470164, longitude: -81.472939)
+        let nearby = AttractionLocation(latitude: 28.472265, longitude: -81.4735195)
+        var closed = makeRide(id: 5999, name: "Pteranodon Flyers", land: "Jurassic Park", status: .down,
+            location: origin, themeParksWikiStatus: ThemeParksWikiRideStatus(entityId: downID, entityName: "Pteranodon Flyers",
+                status: "DOWN", sourceUpdatedAt: Self.isoDate("2026-12-11T15:53:59.149Z"), matchedBy: "ENTITY_ID", sourceAgeSeconds: 22581))
+        closed.providerEntityId = downID
+        closed.estimate = nil
+        let name = "Harry Potter and the Forbidden Journey™"
+        func option(wait: Int? = 35, age: TimeInterval = 0, location: AttractionLocation? = nil, status: String = "OPERATING",
+                    pending: Bool = false, entity: String? = nil, posted: Int = 35, label: String? = nil,
+                    sourceAge: Int = 80) throws -> LiveRide {
+            let modified = changed.addingTimeInterval(-age)
+            let r = makeRide(id: 5992, name: label ?? name, land: "Hogsmeade", status: .open, waitTime: wait,
+                reopenPending: pending, location: location ?? nearby, themeParksWikiStatus: ThemeParksWikiRideStatus(
+                    waitTime: posted, entityId: entity ?? openID, entityName: name, status: status,
+                    sourceUpdatedAt: modified, matchedBy: "ENTITY_ID", sourceAgeSeconds: sourceAge))
+            var row = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(r)) as? [String: Any])
+            row["lastUpdated"] = modified.timeIntervalSinceReferenceDate
+            row["providerEntityId"] = openID
+            return try JSONDecoder().decode(LiveRide.self, from: JSONSerialization.data(withJSONObject: row))
+        }
+        let base = makeSnapshot(sourceOffset: fetched.timeIntervalSince(start),
+            themeParksWiki: makeThemeParksWikiSummary(fetchedAt: fetched), ride: closed)
+        var json = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(base)) as? [String: Any])
+        json["parkId"] = 64
+        var snapshot = try JSONDecoder().decode(LiveParkSnapshot.self, from: JSONSerialization.data(withJSONObject: json))
+        func advice(_ options: [LiveRide], at time: Date = now, failed: Bool = false) throws -> ClosedRideAdvice {
+            snapshot.rides = [closed] + options
+            return try XCTUnwrap(ClosedRideAdvice.presentation(ride: closed, parkID: 64, snapshot: snapshot,
+                feedHealth: DashboardFeedHealth.presentation(parkSelected: true, snapshot: snapshot, isLoading: false,
+                    refreshFailed: failed, at: time), refreshFailed: failed, at: time, timeZone: FloridaPark.islandsOfAdventure.timeZone))
+        }
+        let valid = try option()
+        let result = try advice([valid])
+        XCTAssertTrue(result.alternative?.contains(name) == true)
+        XCTAssertTrue(result.alternative?.contains("35 min standby") == true)
+        XCTAssertTrue(result.lastVerified?.contains("Closed") == true)
+        XCTAssertTrue(normalizedDisplaySpaces(result.lastVerified)?.contains("5:09 PM") == true)
+        XCTAssertTrue(try advice([option(wait: 0, posted: 0)]).alternative?.contains("0 min standby") == true)
+        for rows in try [[option(wait: nil)], [option(age: 310)], [option(status: "CLOSED")], [option(pending: true)],
+                         [option(location: AttractionLocation(latitude: 28.51, longitude: -81.47))],
+                         [option(entity: downID)], [option(posted: 0)], [option(label: "Forbidden Journey Single Rider")],
+                         [option(sourceAge: 300)], [valid, valid], []] {
+            XCTAssertEqual(try advice(rows).alternative, "No nearby ride has a verified live wait.")
+        }
+        XCTAssertTrue(try advice([valid], at: changed.addingTimeInterval(299)).alternative?.contains(name) == true)
+        XCTAssertEqual(try advice([valid], at: changed.addingTimeInterval(300)).alternative, "No nearby ride has a verified live wait.")
+        let expired = try advice([valid], at: fetched.addingTimeInterval(300))
+        XCTAssertNil(expired.alternative)
+        XCTAssertEqual(expired.lastVerified, result.lastVerified)
+        XCTAssertNil(try advice([valid], failed: true).alternative)
+        closed.status = .stale
+        closed.lastVerifiedStatus = VerifiedRideStatus(status: "CLOSED", observedAt: fetched)
+        XCTAssertEqual(try advice([valid]).lastVerified, result.lastVerified)
+        XCTAssertEqual(RadarObservation.savedClosure(in: snapshot, pinned: nil, at: now)?.id, closed.id)
+        XCTAssertNil(PIVOTLiveActivityRideSelector.featuredClosedRide(in: snapshot.rides, pinnedRideID: closed.id))
+        XCTAssertFalse(closed.isRadarDown)
+        XCTAssertNil(reopeningGuidance(snapshot, at: now).range)
+        XCTAssertNil(RadarObservation.savedClosure(in: snapshot, pinned: closed.id, at: fetched.addingTimeInterval(-1)))
+        closed.lastVerifiedStatus = nil
+        XCTAssertEqual(try advice([valid]).lastVerified, "No verified ride observation available.")
+        XCTAssertNil(RadarObservation.savedClosure(in: snapshot, pinned: closed.id, at: now))
+    }
+
+    func testClosedRideAdviceRejectsOptionsWithoutVerifiedWaitOrLocation() throws {
         var snapshot = try reopeningFixture()
         let down = snapshot.rides[0]
         let now = snapshot.fetchedAt
@@ -2809,11 +2976,11 @@ final class PIVOTTests: XCTestCase {
                            try option(9003, "Unconfirmed", down.land, 2, pending: true)]
         let result = try XCTUnwrap(advice())
         XCTAssertTrue(result.decision.contains("estimated window"))
-        XCTAssertTrue(result.alternative?.contains("In this land") == true)
+        XCTAssertEqual(result.alternative, "No nearby ride has a verified live wait.")
         XCTAssertNil(advice(failed: true)?.alternative)
         XCTAssertNil(advice(parkID: 65)?.alternative)
         snapshot.rides = [down]
-        XCTAssertTrue(advice()?.alternative?.contains("No other ride") == true)
+        XCTAssertEqual(advice()?.alternative, "No nearby ride has a verified live wait.")
     }
 
     func testSparseReopeningHistoryCannotShowAnExactGuess() throws {
@@ -2822,17 +2989,33 @@ final class PIVOTTests: XCTestCase {
             let result = reopeningGuidance(snapshot)
             XCTAssertNil(result.range)
             XCTAssertNil(result.bestGuess)
-            XCTAssertTrue(result.detail.contains("Too few comparable closures"))
+            XCTAssertTrue(result.detail.contains("lasted this long"))
         }
         XCTAssertNil(reopeningGuidance(try reopeningFixture(estimate: ["startQuality": "unknown"])).range)
         XCTAssertNil(reopeningGuidance(try reopeningFixture(estimate: ["closureSignal": "first-seen"])).range)
+    }
+
+    func testReopeningWindowAtTheModelWidthLimitNeedsScoredEvidence() throws {
+        for (strength, end) in [("Moderate", "18:45"), ("Limited", "18:55"), ("Baseline", "19:05")] {
+            var data: [String: Any] = ["modelVersion": "PIVOT Ride Recovery v8", "evidenceStrength": strength,
+                "windowEnd": "2026-10-13T\(end):00Z"]
+            XCTAssertNil(reopeningGuidance(try reopeningFixture(estimate: data)).range)
+            data["calibration"] = reopeningCalibration
+            XCTAssertNotNil(reopeningGuidance(try reopeningFixture(estimate: data)).range)
+            var sparse = reopeningCalibration
+            sparse["sampleSize"] = 8
+            sparse["effectiveSampleSize"] = 8
+            sparse["historicalCoverage"] = 0.495
+            data["calibration"] = sparse
+            XCTAssertNil(reopeningGuidance(try reopeningFixture(estimate: data)).range)
+        }
     }
 
     func testReopeningRangeNeedsHistoryAndPointNeedsScoredSameRideSupport() throws {
         let supported = try reopeningFixture()
         XCTAssertNotNil(reopeningGuidance(supported).range)
         XCTAssertNil(reopeningGuidance(supported).bestGuess)
-        XCTAssertEqual(normalizedDisplaySpaces(reopeningGuidance(supported).bestPredictionLabel), "Best prediction · 2:20 PM (estimate)")
+        XCTAssertNil(reopeningGuidance(supported).estimatedBestPrediction, "An unscored range does not justify a point")
         let calibration = reopeningCalibration
         let calibrated = reopeningGuidance(try reopeningFixture(estimate: ["calibration": calibration]))
         XCTAssertNotNil(calibrated.bestGuess)
@@ -2869,8 +3052,9 @@ final class PIVOTTests: XCTestCase {
 
     func testBestReopeningPredictionMarksPassedPointWithinCurrentWindow() throws {
         let snapshot = try reopeningFixture(estimate: ["calibration": reopeningCalibration,
-            "windowStart": "2026-10-13T18:02:00Z", "historicalMedianAt": "2026-10-13T18:05:00Z"])
-        let result = reopeningGuidance(snapshot, at: snapshot.fetchedAt.addingTimeInterval(600))
+            "windowStart": "2026-10-13T18:02:00Z", "historicalMedianAt": "2026-10-13T18:05:00Z",
+            "issuedAt": "2026-10-13T18:00:00Z"], at: Self.isoDate("2026-10-13T18:10:00.000Z"))
+        let result = reopeningGuidance(snapshot)
         XCTAssertNotNil(result.range)
         XCTAssertTrue(result.bestPredictionHasPassed)
         XCTAssertEqual(normalizedDisplaySpaces(result.bestPredictionLabel), "Earlier best prediction · 2:05 PM (estimate)")
@@ -3045,7 +3229,13 @@ final class PIVOTTests: XCTestCase {
             let snapshot = try JSONDecoder().decode(LiveParkSnapshot.self, from: JSONSerialization.data(withJSONObject: json))
             return reopeningGuidance(snapshot, at: now)
         }
-        XCTAssertEqual(try result().headline, "Window ended · waiting for a fresh ride update")
+        // The saved park fetch is 315 seconds old. A local redraw cannot
+        // turn that into an observation of the end of the window.
+        XCTAssertEqual(try result().headline, "Current status unavailable")
+        json["fetchedAt"] = now.timeIntervalSinceReferenceDate
+        provider["fetchedAt"] = now.timeIntervalSinceReferenceDate
+        json["themeParksWiki"] = provider
+        XCTAssertEqual(try result().headline, "Current ride status unavailable")
         rides[0]["statusObservedAt"] = now.timeIntervalSinceReferenceDate
         XCTAssertEqual(try result().headline, "Still closed on the latest source update")
         XCTAssertTrue(try result().detail.contains("Result pending"))

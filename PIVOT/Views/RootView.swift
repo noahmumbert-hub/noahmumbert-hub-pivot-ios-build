@@ -344,8 +344,8 @@ struct RootView: View {
             .accessibilityLabel("Featured ride")
             .accessibilityValue(radarSelectionTitle)
             .accessibilityHint("Choose a ride or use the highest recent demand automatically")
-            if let pinned = store.pinnedRadarRideID, !store.radarRides.contains(where: { $0.id == pinned }) {
-                Text("Your pinned ride is not currently down. Radar shows another eligible closure when available.")
+            if let pinned = store.pinnedRadarRideID, store.radarRide?.id != pinned {
+                Text("Your pinned ride has no current closure report. Radar will feature other reported closures.")
                     .font(.caption).foregroundStyle(Color.pivotMuted)
                     .fixedSize(horizontal: false, vertical: true)
             }

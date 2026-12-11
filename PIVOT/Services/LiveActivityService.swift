@@ -52,7 +52,7 @@ enum PIVOTLiveActivityRideSelector {
 }
 
 enum PIVOTLiveActivityTargetBuilder {
-    private static let sourceStaleInterval: TimeInterval = 15 * 60
+    private static let sourceStaleInterval = DashboardFeedHealth.maximumAge
 
     static func makeTarget(
         selectedPark: FloridaPark?,
@@ -65,9 +65,12 @@ enum PIVOTLiveActivityTargetBuilder {
               snapshot.parkId == selectedPark.rawValue,
               snapshot.feedHealthy,
               snapshot.parkActive,
-              let featuredRide,
-              featuredRide.isRadarDown,
-              snapshot.rides.contains(where: { $0.id == featuredRide.id && $0.isRadarDown }) else {
+              let requested = featuredRide,
+              requested.isRadarDown,
+              snapshot.themeParksWiki?.cacheStale != true,
+              let featuredRide = RadarObservation.currentRide(requested, in: snapshot),
+              DashboardFeedHealth.presentation(parkSelected: true, snapshot: snapshot,
+                isLoading: false, refreshFailed: false, at: snapshot.fetchedAt).isLive else {
             return nil
         }
 
@@ -79,7 +82,8 @@ enum PIVOTLiveActivityTargetBuilder {
         // A freshly fetched snapshot is a fresh observation even when the
         // provider's per-ride timestamp is old. Use the successful snapshot
         // observation for ActivityKit freshness, duration copy, and staleness.
-        let snapshotObservedAt = snapshot.fetchedAt
+        let snapshotObservedAt = min(snapshot.fetchedAt, snapshot.themeParksWiki?.fetchedAt ?? snapshot.fetchedAt,
+                                     featuredRide.statusObservedAt ?? snapshot.fetchedAt)
         let duration = featuredRide.downTimePresentation(referenceDate: snapshotObservedAt) ?? DownTimePresentation(
             text: "Closed · duration unavailable",
             accessibilityLabel: "Ride closed; closure duration is unavailable"

@@ -269,7 +269,7 @@ enum ReferenceParkUITestFixture {
         hours["date"] = ParkHoursSnapshot.localDate(for: park, at: now)
         payload["parkHours"] = hours
         if ProcessInfo.processInfo.arguments.contains("--ride-search-expired") {
-            payload["fetchedAt"] = now.timeIntervalSince1970 - 901
+            payload["fetchedAt"] = now.timeIntervalSince1970 - 300
         }
         if ProcessInfo.processInfo.arguments.contains("--ride-search-unavailable") {
             payload["feedHealthy"] = false
@@ -281,14 +281,15 @@ enum ReferenceParkUITestFixture {
         let selected = featuredIDs.isEmpty ? Array(points.prefix(3)) : featuredIDs.compactMap { id in points.first { $0.rideId == id } }
         let base = (payload["rides"] as! [[String: Any]])[0]
         let unchangedProviderWait = ProcessInfo.processInfo.arguments.contains("--ride-search-unchanged-provider")
-        if unchangedProviderWait {
+        let radarScenario = ProcessInfo.processInfo.arguments.contains("--reopening-ui-test")
+        if unchangedProviderWait || radarScenario {
             let expired = ProcessInfo.processInfo.arguments.contains("--ride-search-provider-fetch-expired")
             payload["themeParksWiki"] = [
                 "available": true, "cacheStale": false,
                 "fetchedAt": now.timeIntervalSince1970 - (expired ? 901 : 0),
-                "sourceUpdatedAt": now.timeIntervalSince1970 - 901,
+                "sourceUpdatedAt": now.timeIntervalSince1970 - (radarScenario ? 0 : 901),
                 "cacheAgeSeconds": expired ? 901 : 0, "cacheHit": true,
-                "matchedRideCount": 1, "unmatchedRides": [], "role": "PRIMARY",
+                "matchedRideCount": radarScenario ? selected.count : 1, "unmatchedRides": [], "role": "PRIMARY",
                 "statusSemantics": "Current provider status", "usedForWaitTimes": true,
                 "usedForOperationalEligibility": true, "usedForOperationalTraining": false,
                 "source": ["name": "UI test fixture", "label": "UI test fixture",
@@ -312,11 +313,20 @@ enum ReferenceParkUITestFixture {
             if index == 2 { ride["waitTime"] = NSNull() }
             else { ride["waitTime"] = index == 0 ? 45 : 30 }
             ride["location"] = ["latitude": point.latitude, "longitude": point.longitude]
+            if radarScenario {
+                ride["providerEntityId"] = point.id
+                ride["lastUpdated"] = now.timeIntervalSince1970
+                ride["statusObservedAt"] = payload["fetchedAt"]
+                ride["waitTimeSource"] = "THEMEPARKS_WIKI"
+                ride["themeParksWikiStatus"] = ["entityId": point.id, "entityName": point.name,
+                    "status": index == 2 ? "DOWN" : "OPERATING", "sourceUpdatedAt": payload["fetchedAt"]!,
+                    "matchedBy": "ENTITY_ID", "sourceAgeSeconds": 0, "waitTime": ride["waitTime"]!] as [String: Any]
+            }
             ride["waitHistory"] = [["observedAt": now.timeIntervalSince1970, "waitTime": index == 0 ? 45 : 30]]
             if ProcessInfo.processInfo.arguments.contains("--ride-history-ui-test") {
                 ride["waitHistory"] = historySamples(at: now)
             }
-            if index == 2 && ProcessInfo.processInfo.arguments.contains("--reopening-ui-test") {
+            if index == 2 && radarScenario {
                 ride["downSince"] = now.timeIntervalSince1970 - 2580
                 if !ProcessInfo.processInfo.arguments.contains("--reopening-missing") {
                     ride["estimate"] = reopeningEstimate(at: now)
@@ -332,7 +342,7 @@ enum ReferenceParkUITestFixture {
                 ride["scheduledClosure"] = [
                     "parkId": park.id, "rideId": 5994, "rideName": point.name,
                     "startsAt": 1_767_589_200, "expectedReopenAt": NSNull(),
-                    "expectedReopenLocalDate": "2026-12-17", "reason": "REFURBISHMENT",
+                    "expectedReopenLocalDate": "2027-01-27", "reason": "REFURBISHMENT",
                     "source": ["name": "Universal Orlando", "url": "https://www.universalorlando.com"]
                 ] as [String: Any]
             }

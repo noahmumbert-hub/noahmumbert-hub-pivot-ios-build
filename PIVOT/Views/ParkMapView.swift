@@ -925,7 +925,8 @@ struct NativeParkMapUITestScreen: View {
         ]
         catalog = ParkMapCatalog(generatedAt: "2026-10-30", parks: ["6": ParkMapPark(name: "Magic Kingdom Park", points: points, missing: [])])
         let rides: [[String: Any]] = cases.dropLast().enumerated().map { index, value in
-            let offset = index == 0 && ProcessInfo.processInfo.arguments.contains("--map-wait-expiring") ? -880 : value.3
+            let expiring = index == 0 && ProcessInfo.processInfo.arguments.contains("--map-wait-expiring")
+            let offset = expiring ? 20 - DashboardFeedHealth.maximumAge : value.3
             var ride: [String: Any] = ["id": index + 1, "name": value.0, "land": "Fixture land",
                 "status": value.1, "isOpen": value.1 == "OPEN", "lastUpdated": now + offset,
                 "weatherExposure": "INDOOR", "radarEligible": true, "radarCategory": "RIDE",
