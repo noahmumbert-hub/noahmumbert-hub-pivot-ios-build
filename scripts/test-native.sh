@@ -354,7 +354,13 @@ case "${PIVOT_TEST_SCOPE:-all}" in
       -only-testing:PIVOTUITests/PIVOTUITests/testNativeDarkAndLargeTextSurfacesRemainReachable
     ) ;;
   large-text)
-    test_options+=(-only-testing:PIVOTUITests/PIVOTUITests/testNativeDarkAndLargeTextSurfacesRemainReachable) ;;
+    test_options+=(
+      -only-testing:PIVOTUITests/PIVOTUITests/testNativeDarkAndLargeTextSurfacesRemainReachable
+      -only-testing:PIVOTUITests/PIVOTUITests/testDashboardAccessibilityAudit
+      -only-testing:PIVOTUITests/PIVOTUITests/testDashboardAnnouncementAndShowPlanning
+      -only-testing:PIVOTUITests/PIVOTUITests/testDashboardStaleShowRemainsReadableWithoutCountdown
+      -only-testing:PIVOTUITests/PIVOTUITests/testDashboardSheetPreservesSelectionZoomAndAttribution
+    ) ;;
   map-gestures)
     test_options+=(
       -only-testing:PIVOTUITests/PIVOTUITests/testMapSearchAndCategoryWorkWithBundledLocations

@@ -3352,6 +3352,199 @@ final class PIVOTUITests: XCTestCase {
     func testDashboardReviewDark() { captureDashboard("dark", arguments: ["--ui-dark"]) }
     func testDashboardReviewLargeType() { captureDashboard("large", arguments: ["--ui-large-type"]) }
 
+    @MainActor
+    func testDashboardAccessibilityAudit() throws {
+        executionTimeAllowance = 240
+        let app = rootFixture(["--reference-ui-park=5", "--dashboard-review"], artworkMode: "offline")
+        func audit(_ screen: String) throws {
+            print("DASHBOARD_AUDIT_START \(screen)")
+            try app.performAccessibilityAudit(for: [.textClipped, .sufficientElementDescription, .hitRegion,
+                                                    .trait, .contrast, .dynamicType]) { issue in
+                print("DASHBOARD_AUDIT \(screen) type=\(issue.auditType.rawValue) \(issue.compactDescription) element=\(String(describing: issue.element))")
+                return false
+            }
+            print("DASHBOARD_AUDIT_END \(screen)")
+        }
+        centerFullyVisible(app.buttons["ride-row-action-10916"], in: app)
+        try audit("Waits")
+        app.tabBars.buttons["Shows"].tap()
+        let show = app.buttons["show-disclosure-mariachi"]
+        centerFullyVisible(show, in: app)
+        show.tap()
+        let first = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'showtime-mariachi-'")).firstMatch
+        centerFullyVisible(first, in: app)
+        try audit("Shows")
+        for name in ["Plan", "More"] {
+            app.tabBars.buttons[name].tap()
+            waitForSettledFrames([app.buttons["Change park. Current park: EPCOT"]])
+            try audit(name)
+        }
+        app.tabBars.buttons["Map"].tap()
+        let filters = app.buttons["Filter map places"]
+        XCTAssertTrue(filters.waitForExistence(timeout: 8))
+        waitForSettledFrames([filters])
+        try audit("Map")
+        filters.tap()
+        waitForSettledFrames([app.buttons["Cancel map categories"]])
+        try audit("Map filters")
+    }
+
+    func testDashboardAnnouncementAndShowPlanning() {
+        let app = rootFixture(["--reference-ui-park=5", "--dashboard-review"], artworkMode: "offline")
+        let viewport = safeContentViewport(in: app)
+        let filters = app.descendants(matching: .any)["ride-status-filter"].firstMatch
+        centerFullyVisible(filters, in: app)
+        for name in ["All", "Open", "Down"] {
+            let button = filters.buttons[name]
+            assertParkBannerTouchTarget(button.frame)
+            XCTAssertTrue(button.isHittable)
+            XCTAssertEqual(button.isSelected, name == "All")
+            XCTAssertTrue((button.value as? String)?.contains("ride") == true)
+        }
+        for (id, spoken) in [("10916", "45 minute wait"), ("160", "105 minute wait"),
+                             ("159", "Temporarily closed"), ("155", "Data unavailable")] {
+            let action = app.buttons["ride-row-action-\(id)"]
+            centerFullyVisible(action, in: app)
+            assertParkBannerTouchTarget(action.frame)
+            XCTAssertTrue(action.label.contains(spoken), action.label)
+            XCTAssertFalse(action.label.contains("…"))
+            print("DASHBOARD_WAIT_AX \(action.label) frame=\(action.frame)")
+        }
+
+        app.tabBars.buttons["Shows"].tap()
+        let headings = ["Now", "Next", "Later"].map { app.staticTexts["show-period-\($0)"] }
+        for header in headings { centerFullyVisible(header, in: app) }
+        let show = app.buttons["show-disclosure-mariachi"]
+        centerFullyVisible(show, in: app)
+        assertParkBannerTouchTarget(show.frame)
+        XCTAssertTrue(show.label.contains("Mariachi Cobre"))
+        XCTAssertTrue(show.label.contains("Next at 1:12"), show.label)
+        XCTAssertTrue(show.label.contains("In 12 minutes"), show.label)
+        XCTAssertTrue(show.label.contains("3 times remaining"), show.label)
+        XCTAssertEqual(show.value as? String, "Collapsed")
+        print("DASHBOARD_SHOW_AX \(show.label) frame=\(show.frame)")
+        let times = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'showtime-mariachi-'"))
+        XCTAssertEqual(times.count, 0)
+        show.tap()
+        XCTAssertEqual(show.value as? String, "Expanded")
+        XCTAssertTrue(times.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertEqual(times.count, 3, "Only the three remaining performances can be added")
+        let choices = times.allElementsBoundByIndex
+        for choice in choices {
+            assertParkBannerTouchTarget(choice.frame)
+            XCTAssertTrue(choice.isEnabled)
+            XCTAssertTrue(choice.label.contains("Add to Plan"), choice.label)
+        }
+        guard let choice = choices.first else { return }
+        centerFullyVisible(choice, in: app)
+        assertContained(choice.frame, in: viewport, "Complete add action")
+        choice.tap()
+        let saved = NSPredicate { _, _ in !choice.isEnabled && choice.label.contains("In Plan") }
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: saved, object: nil)], timeout: 5), .completed)
+        screenshot("Show in Plan without duplicate action", app: app)
+        app.tabBars.buttons["Plan"].tap()
+        let fixed = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Fixed stops'")).firstMatch
+        centerFullyVisible(fixed, in: app)
+        assertParkBannerTouchTarget(fixed.frame)
+        fixed.tap()
+        let remove = app.buttons["Remove Mariachi Cobre"]
+        centerFullyVisible(remove, in: app)
+        assertParkBannerTouchTarget(remove.frame)
+        screenshot("Performance saved under fixed stops", app: app)
+        remove.tap()
+        XCTAssertFalse(remove.exists)
+    }
+
+    func testDashboardStaleShowRemainsReadableWithoutCountdown() {
+        let app = rootFixture(["--reference-ui-park=5", "--dashboard-review", "--review-shows-stale", "--ui-dark"],
+                              artworkMode: "offline")
+        app.tabBars.buttons["Shows"].tap()
+        let show = app.buttons["show-disclosure-mariachi"]
+        centerFullyVisible(show, in: app)
+        XCTAssertTrue(show.label.contains("Time unverified"), show.label)
+        XCTAssertTrue(show.label.contains("Listed at 1:12"), show.label)
+        XCTAssertFalse(show.label.contains("minutes"))
+        XCTAssertFalse(show.label.contains("Next at"))
+        XCTAssertFalse(app.staticTexts["show-period-Next"].exists)
+        show.tap()
+        let times = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'showtime-mariachi-'"))
+        XCTAssertTrue(times.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertEqual(times.count, 3)
+        for item in times.allElementsBoundByIndex {
+            XCTAssertFalse(item.isEnabled)
+            XCTAssertFalse(item.label.contains("Add to Plan"))
+        }
+        screenshot("Unverified times have no countdown or plan action", app: app)
+    }
+
+    func testDashboardSheetPreservesSelectionZoomAndAttribution() {
+        let app = rootFixture(["--reference-ui-park=5", "--dashboard-review"], artworkMode: "offline")
+        app.tabBars.buttons["Map"].tap()
+        let sheet = app.descendants(matching: .any)["Map bottom sheet"].firstMatch
+        XCTAssertTrue(sheet.waitForExistence(timeout: 8))
+        let search = app.textFields["Search park places"]
+        let browse = app.buttons["Browse map places"]
+        waitForSettledFrames([search, browse, sheet])
+        let peek = sheet.frame
+        let legal = app.links["Legal"]
+        XCTAssertTrue(legal.waitForExistence(timeout: 5))
+        XCTAssertLessThanOrEqual(legal.frame.maxY, peek.minY)
+        for name in ["Filter map places", "Browse map places", "Refresh map waits", "Zoom in",
+                     "Zoom out", "Show whole park", "Full screen map", "Change park. Current park: EPCOT"] {
+            let action = app.buttons[name]
+            assertParkBannerTouchTarget(action.frame)
+            XCTAssertTrue(action.isHittable, name)
+            XCTAssertFalse(action.frame.intersects(legal.frame), name)
+        }
+        // The grabber and the buttons share one header. A drag should never tap a button.
+        func dragHeader(by distance: CGFloat) {
+            let grabber = sheet.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0))
+                .withOffset(CGVector(dx: 0, dy: 9))
+            grabber.press(forDuration: 0.08, thenDragTo: grabber.withOffset(CGVector(dx: 0, dy: distance)),
+                          withVelocity: .slow, thenHoldForDuration: 0.1)
+        }
+        dragHeader(by: -120)
+        XCTAssertTrue(app.staticTexts["Park places"].waitForExistence(timeout: 5))
+        waitForSettledFrames([sheet])
+        XCTAssertLessThan(sheet.frame.minY, peek.minY)
+        dragHeader(by: 100)
+        XCTAssertTrue(browse.waitForExistence(timeout: 5))
+        selectRootMapRide("Guardians", app: app)
+        let wait = app.staticTexts["Selected ride wait"]
+        let pin = app.buttons["map-pin-e3549451-b284-453d-9c31-e3b1207abd79"]
+        XCTAssertEqual(wait.label, "45 min")
+        XCTAssertTrue(pin.waitForExistence(timeout: 5))
+        waitForSettledFrames([sheet, pin])
+        let selected = camera(app)
+        XCTAssertTrue(selected[2].isFinite)
+        XCTAssertLessThanOrEqual(legal.frame.maxY, sheet.frame.minY)
+        app.buttons["Ride details"].tap()
+        XCTAssertTrue(app.scrollViews["ride-information-content"].waitForExistence(timeout: 5))
+        waitForSettledFrames([sheet])
+        XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "Map bottom sheet").count, 1)
+        XCTAssertLessThanOrEqual(legal.frame.maxY, sheet.frame.minY)
+        XCTAssertTrue(app.tabBars.buttons["Map"].isSelected)
+        screenshot("Ride detail inside map sheet", app: app)
+        dragHeader(by: 100)
+        XCTAssertTrue(browse.waitForExistence(timeout: 5))
+        waitForSettledFrames([sheet, browse])
+        XCTAssertEqual(peek.height, sheet.frame.height, accuracy: 1)
+        XCTAssertTrue(browse.label.contains("Guardians"), browse.label)
+        XCTAssertFalse(wait.exists)
+        XCTAssertTrue(pin.isHittable)
+        screenshot("Peek retains selected ride", app: app)
+        browse.tap()
+        XCTAssertTrue(wait.waitForExistence(timeout: 5))
+        XCTAssertEqual(wait.label, "45 min")
+        let collapse = app.buttons["Collapse map sheet"]
+        waitForSettledFrames([sheet, collapse])
+        assertParkBannerTouchTarget(collapse.frame)
+        collapse.tap()
+        waitForSettledFrames([sheet])
+        waitForCamera(app) { abs($0[0] - selected[0]) < 0.0002 && abs($0[1] - selected[1]) < 0.0002
+            && abs($0[2] - selected[2]) < selected[2] * 0.05 }
+    }
+
     private func captureDashboard(_ mode: String, arguments: [String]) {
         executionTimeAllowance = 240
         let app = rootFixture(["--reference-ui-park=5", "--dashboard-review"] + arguments, artworkMode: "offline")

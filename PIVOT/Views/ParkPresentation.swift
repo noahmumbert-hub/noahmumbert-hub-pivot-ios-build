@@ -391,7 +391,8 @@ enum ReferenceParkUITestFixture {
             snapshot.showsSource = ShowScheduleSource(name: "Fixture", label: "Entertainment schedule",
                 url: "https://example.invalid", fetchedAt: time, sourceUpdatedAt: time,
                 scheduleDate: ParkHoursSnapshot.localDate(for: park, at: time),
-                stale: false, warning: nil, updateCadenceMinutes: 5)
+                stale: ProcessInfo.processInfo.arguments.contains("--review-shows-stale"),
+                warning: nil, updateCadenceMinutes: 5)
         }
         return snapshot
     }
