@@ -199,11 +199,6 @@ enum NativeDayPlanning {
         resolveStart(day.lastCompletedID.map { "ride:\($0)" } ?? day.start, rides: rides, park: park)
     }
 
-    static func transfer(from: AttractionLocation?, to: AttractionLocation?) -> (miles: Double, minutes: Int) {
-        DayPlanner.walkingLeg(from: validLocation(from) ? from : nil, to: validLocation(to) ? to : nil,
-                              sameLand: false, reservingTime: true)
-    }
-
     static func defaultWindow(park: FloridaPark, hours: ParkHoursSnapshot?, at now: Date) -> (start: Date, end: Date) {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = park.timeZone
@@ -249,7 +244,7 @@ enum NativeDayPlanning {
             if let commitment {
                 let origins: [AttractionLocation?] = [location] + rides.filter { pending.contains($0.id) }.map(\.location)
                 // No optimistic walking cap: distant commitments must remain visibly infeasible.
-                let walk = origins.map { transfer(from: $0, to: commitment.location) }
+                let walk = origins.map { DayPlanner.walkingLeg(from: $0, to: commitment.location) }
                     .max { $0.miles < $1.miles } ?? (0.75, 15)
                 transferMiles = walk.0
                 transferMinutes = walk.1
@@ -403,6 +398,8 @@ final class NativeDayExperienceStore: ObservableObject {
         let days: [String: StoredDay]
     }
     private var days: [String: StoredDay] = [:]
+    // A storage failure must not hand the next refresh a blank slate.
+    private var unsavedOrders: [Int: (day: String, plan: NativePlanSession)] = [:]
     private let defaults: UserDefaults
     private let directory: URL
     private let manager: FileManager
@@ -492,12 +489,13 @@ final class NativeDayExperienceStore: ObservableObject {
 
     func plan(for park: FloridaPark, at now: Date) -> NativePlanSession? {
         let key = NativeDayPlanning.dayKey(park: park, at: now)
-        guard let stored = days[key], let plan = stored.plan else { return nil }
+        let pending = unsavedOrders[park.id]
+        guard let plan = pending?.day == key ? pending?.plan : days[key]?.plan else { return nil }
         let selected = favorites(for: park)
         // A preference edit can remove a stop, but may not reorder the other rides.
         // Newly selected favorites can join via an explicit preview or a swap.
         if plan.favorites == selected { return plan }
-        guard !selected.union(stored.state.mustDoIDs ?? []).isDisjoint(with: plan.route.stops.map(\.id)) else { return nil }
+        guard !selected.union(state(for: park, at: now).mustDoIDs ?? []).isDisjoint(with: plan.route.stops.map(\.id)) else { return nil }
         return NativePlanSession(favorites: selected, route: plan.route)
     }
 
@@ -508,7 +506,13 @@ final class NativeDayExperienceStore: ObservableObject {
         guard !route.stops.isEmpty, route.isValid, plan(for: park, at: now) == nil,
               state(for: park, at: now) == day, self.favorites(for: park) == favorites else { return }
         let initial = NativePlanSession(favorites: favorites, route: route)
-        try update(park, at: now, plan: .replace(initial)) { _ in }
+        do {
+            try update(park, at: now, plan: .replace(initial)) { _ in }
+        } catch {
+            unsavedOrders[park.id] = (NativeDayPlanning.dayKey(park: park, at: now), initial)
+            revision += 1
+            throw error
+        }
     }
 
     func accept(_ choice: NativePlanChoice, in expected: NativePlanSession, feed: NativePlanFeed) throws {
@@ -645,7 +649,7 @@ final class NativeDayExperienceStore: ObservableObject {
         case .amend:
             // A manual start, visit time or fixed-stop edit changes feasibility, not ride order.
             order = self.plan(for: park, at: now).map { NativePlanSession(favorites: $0.favorites, route: $0.route) }
-        case .preserve: order = days[key]?.plan
+        case .preserve: order = self.plan(for: park, at: now)
         case .replace(let session):
             guard session.isValid else { throw NativeDayExperienceError.outdatedPlan }
             order = session
@@ -662,6 +666,7 @@ final class NativeDayExperienceStore: ObservableObject {
         updated = Dictionary(uniqueKeysWithValues: recent.map { ($0.key, $0.value) })
         do {
             try write(DayEnvelope(version: 1, days: updated), to: stateURL, limit: Self.maximumStateBytes)
+            unsavedOrders[park.id] = nil
             days = updated; revision += 1; storageMessage = nil
         } catch { throw publish(error) }
     }

@@ -848,9 +848,28 @@ extension NativeDayExperienceTests {
         let next = feed([ride(77, wait: 0, location: location), selected[0], closed(selected[1]), selected[2]])
         let choice = try XCTUnwrap(NativePlanReview.evaluate(original, day: day, feed: next).choice)
         XCTAssertEqual(choice.keep.id, 2)
+        XCTAssertEqual(choice.position, 2)
         XCTAssertEqual(choice.swap?.id, 3)
         XCTAssertEqual(choice.proposedRoute?.stops.map(\.id), [1, 3])
         XCTAssertEqual(original.route.stops.map(\.id), [1, 2, 3])
+    }
+
+    func testValidTradeoffCanHaveAShorterWaitAndALongerWalk() throws {
+        let far = AttractionLocation(latitude: 28.430, longitude: -81.581)
+        let a = ride(1, wait: 5, location: location)
+        let b = ride(2, wait: 0, location: far)
+        let day = NativeDayState(start: "ride:1", mustDoIDs: [1])
+        let plan = try order([a, b], day)
+        let updated = feed([ride(1, wait: 20, location: location), b])
+        let choice = try XCTUnwrap(NativePlanReview.evaluate(plan, day: day, feed: updated).choice)
+        XCTAssertTrue(choice.isMustDo)
+        XCTAssertEqual(choice.keep.wait, .posted(20))
+        XCTAssertEqual(choice.swap?.wait, .posted(0))
+        XCTAssertEqual(choice.swap?.walkMinutes, 27, "A walk longer than 24 minutes must never be capped")
+        XCTAssertEqual(choice.proposedRoute?.stops.map(\.id), [2, 1])
+        XCTAssertEqual(choice.fixedName, "Departure")
+        XCTAssertEqual(choice.swap?.margin, 90)
+        XCTAssertEqual(DayPlanner.walkingLeg(from: far, to: nil).minutes, 15)
     }
 
     func testShowBufferIsDistinctFromArrivingAfterTheActualStart() throws {
@@ -865,5 +884,37 @@ extension NativeDayExperienceTests {
             feed: feed([closed(a), ride(2, wait: 30, location: location)])).choice)
         XCTAssertNil(tooLate.swap)
         XCTAssertTrue(tooLate.reason?.contains("5 min after its") == true)
+    }
+}
+
+extension NativeDayExperienceTests {
+    @MainActor
+    func testFullStorageKeepsTheFirstOrderAndFailedChangesAreAtomic() throws {
+        try withStore { store, directory, defaults in
+            for id in [1, 2] { store.setFavorite(true, rideID: id, park: park) }
+            let a = ride(1, location: location)
+            let b = ride(2, location: location)
+            let day = NativeDayState()
+            let original = try order([a, b], day)
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            let other = directory.appendingPathComponent("pack-v1-5.json")
+            try Data(repeating: 0, count: NativeDayExperienceStore.maximumTotalBytes).write(to: other)
+            XCTAssertThrowsError(try store.remember(original.route, day: day, favorites: [1, 2], park: park, now: now))
+            XCTAssertNotNil(store.storageMessage)
+            XCTAssertEqual(store.plan(for: park, at: now), original)
+            let update = feed([closed(a), b])
+            let choice = try XCTUnwrap(NativePlanReview.evaluate(original, day: day, feed: update).choice)
+            XCTAssertThrowsError(try store.accept(choice, in: original, feed: update))
+            XCTAssertEqual(store.plan(for: park, at: now), original)
+            try FileManager.default.removeItem(at: other)
+            try store.accept(choice, in: original, feed: update)
+            let accepted = try XCTUnwrap(store.plan(for: park, at: now))
+            XCTAssertNotNil(accepted.undoRoute)
+            try Data(repeating: 0, count: NativeDayExperienceStore.maximumTotalBytes).write(to: other)
+            XCTAssertThrowsError(try store.undoSwap(in: accepted, park: park, now: now))
+            XCTAssertEqual(store.plan(for: park, at: now), accepted)
+            let reopened = NativeDayExperienceStore(directory: directory, defaults: defaults)
+            XCTAssertEqual(reopened.plan(for: park, at: now), accepted)
+        }
     }
 }

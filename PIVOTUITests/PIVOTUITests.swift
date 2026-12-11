@@ -4298,17 +4298,12 @@ extension PIVOTUITests {
         XCTAssertFalse(app.buttons["plan-undo"].exists)
         XCTAssertTrue(app.staticTexts["plan-next-fixed"].label.contains("Castle show"))
         let wait = app.staticTexts["plan-live-138"]
-        centerFullyVisible(wait, in: app)
         XCTAssertTrue(wait.label.contains("Live") && wait.label.contains("min posted wait"))
-        planCapture("\(scenario) original order", app)
-        refreshPlan(app)
-        return app
-    }
-
-    private func refreshPlan(_ app: XCUIApplication) {
         let refresh = app.buttons["Refresh ride data now"].firstMatch
-        centerFullyVisible(refresh, in: app)
+        XCTAssertTrue(refresh.isHittable)
+        planCapture("\(scenario) original order", app)
         refresh.tap()
+        return app
     }
 
     private func planCapture(_ name: String, _ app: XCUIApplication) {
@@ -4377,8 +4372,10 @@ extension PIVOTUITests {
         XCTAssertTrue(undo.waitForExistence(timeout: 4))
         centerFullyVisible(undo, in: app)
         XCTAssertFalse(app.staticTexts["plan-ride-138"].exists)
+        XCTAssertTrue(app.staticTexts["plan-after-swap"].label.contains("Tomorrowland Speedway"))
         XCTAssertEqual(app.staticTexts["plan-ride-143"].label, "1. Tomorrowland Speedway")
         XCTAssertEqual(app.staticTexts["plan-ride-140"].label, "2. Haunted Mansion")
+        XCTAssertTrue(app.descendants(matching: .any)["plan-must-do-140"].firstMatch.exists)
         XCTAssertTrue(app.staticTexts["plan-next-fixed"].label.contains("Castle show"))
         planCapture("closure accepted", app)
         undo.tap()
@@ -4420,11 +4417,15 @@ extension PIVOTUITests {
         XCTAssertTrue(saved.label.contains("Saved wait 10 min"))
         XCTAssertEqual(app.staticTexts["plan-ride-138"].label, "1. Space Mountain")
         planCapture("weak service saved order", app)
-        refreshPlan(app)
+        let retry = app.buttons["plan-refresh"]
+        centerFullyVisible(retry, in: app)
+        XCTAssertTrue(retry.isHittable)
+        retry.tap()
         let current = app.staticTexts["plan-live-138"]
-        XCTAssertTrue(current.waitForExistence(timeout: 5))
+        XCTAssertTrue(current.waitForExistence(timeout: 5), app.debugDescription)
         centerFullyVisible(current, in: app)
         XCTAssertFalse(notice.exists)
+        XCTAssertFalse(retry.exists)
         XCTAssertFalse(saved.exists)
         XCTAssertTrue(current.label.contains("Live") && current.label.contains("10 min posted wait"))
         XCTAssertEqual(app.staticTexts["plan-ride-138"].label, "1. Space Mountain")
@@ -4438,13 +4439,15 @@ extension PIVOTUITests {
         XCTAssertEqual(app.staticTexts["plan-change"].label, "Wait up 25 min")
         let keep = app.descendants(matching: .any)["plan-keep-cost"].firstMatch.label
         XCTAssertTrue(keep.contains("35 min posted wait") && keep.contains("min late"), keep)
-        XCTAssertTrue(app.staticTexts["plan-swap-effect"].label.contains("Space Mountain moves to ride 2"))
+        let effect = app.staticTexts["plan-swap-effect"].label
+        XCTAssertTrue(effect.contains("Space Mountain moves to ride 2, after Castle show") && effect.contains("must-do"), effect)
         centerFullyVisible(swap, in: app)
         planCapture("jump comparison", app)
         swap.tap()
         XCTAssertTrue(app.buttons["plan-undo"].waitForExistence(timeout: 5))
         XCTAssertEqual(app.staticTexts["plan-ride-143"].label, "1. Tomorrowland Speedway")
         XCTAssertEqual(app.staticTexts["plan-ride-138"].label, "2. Space Mountain")
+        XCTAssertTrue(app.descendants(matching: .any)["plan-must-do-138"].firstMatch.exists)
         XCTAssertTrue(app.staticTexts["plan-next-fixed"].label.contains("Castle show"))
         centerFullyVisible(app.staticTexts["plan-live-138"], in: app)
         planCapture("jump priority retained", app)

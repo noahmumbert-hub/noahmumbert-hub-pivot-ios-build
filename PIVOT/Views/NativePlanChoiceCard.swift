@@ -20,6 +20,10 @@ struct NativePlanChoiceCard: View {
                     .frame(minHeight: 44).accessibilityIdentifier("plan-review")
             } else {
                 heading
+                if choice.position > 1 {
+                    Text("Ride \(choice.position) in your plan · Earlier rides stay in order.")
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
                 fixedStop
                 Divider()
                 option(choice.keep, current: true)
@@ -52,6 +56,8 @@ struct NativePlanChoiceCard: View {
         .tint(accent)
         .pivotCard()
         .onChange(of: choice.keep.wait) { _, _ in kept = false }
+        .onChange(of: choice.swap?.id) { _, _ in kept = false }
+        .onChange(of: choice.fixed) { _, _ in kept = false }
     }
 
     private var heading: some View {
@@ -115,7 +121,11 @@ struct NativePlanChoiceCard: View {
 
     private func consequence(_ route: NativeDayRoute) -> String {
         if let index = route.stops.firstIndex(where: { $0.id == choice.keep.id }) {
-            return "\(choice.keep.name) moves to ride \(index + 1). Other stops stay in order."
+            let after = choice.fixed.flatMap { item in
+                route.stops[index].arriveAt >= item.endAt ? ", after \(item.title)" : nil
+            } ?? ""
+            let detail = choice.isMustDo ? "Your must-do stays on the route." : "Other stops stay in order."
+            return "\(choice.keep.name) moves to ride \(index + 1)\(after). \(detail)"
         }
         return "\(choice.keep.name) stays in Favorites, off the route. Your fixed stops stay put."
     }

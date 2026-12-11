@@ -845,13 +845,14 @@ enum PlanTestScenario: String {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(suite, isDirectory: true)
         let store = NativeDayExperienceStore(directory: directory, defaults: defaults)
         let park = FloridaPark.magicKingdom
-        let show = self == .longWalk ? 48 : self == .waitJump ? 56 : 70
-        let lunch = self == .waitJump ? 160 : 115
+        let show = self == .longWalk ? 40 : self == .waitJump ? 46 : 70
+        let lunch = self == .waitJump || self == .longWalk ? 160 : 115
+        let stage = AttractionLocation(latitude: 28.419390, longitude: -81.581190)
         func time(_ minutes: Int) -> Date { now.addingTimeInterval(Double(minutes) * 60) }
         for ride in rides(at: now, changed: false) { store.setFavorite(true, rideID: ride.id, park: park) }
         let day = NativeDayState(progress: [248: .done], commitments: [
             NativeDayCommitment(id: "castle", title: "Castle show", kind: .show, startAt: time(show),
-                                endAt: time(show + 20), bufferMinutes: 15, location: nil),
+                                endAt: time(show + 20), bufferMinutes: 15, location: stage),
             NativeDayCommitment(id: "lunch", title: "Lunch", kind: .lunch, startAt: time(lunch),
                                 endAt: time(lunch + 30), bufferMinutes: 0, location: nil)
         ], visitStart: time(-45), visitEnd: time(240),

@@ -91,6 +91,8 @@ struct NativePlanOption: Equatable {
 }
 
 struct NativePlanChoice: Equatable {
+    let position: Int
+    let isMustDo: Bool
     let savedWait: Int
     let keep: NativePlanOption
     let fixed: NativeDayCommitment?
@@ -106,7 +108,8 @@ struct NativePlanChoice: Equatable {
     func stillMatches(_ other: Self) -> Bool {
         guard let swap, let next = other.swap, let proposedRoute, let updated = other.proposedRoute,
               abs(updated.generatedAt.timeIntervalSince(proposedRoute.generatedAt)) <= 60 else { return false }
-        return keep.id == other.keep.id && keep.wait == other.keep.wait && keep.walkMinutes == other.keep.walkMinutes
+        return position == other.position && isMustDo == other.isMustDo
+            && keep.id == other.keep.id && keep.wait == other.keep.wait && keep.walkMinutes == other.keep.walkMinutes
             && swap.id == next.id && swap.wait == next.wait && swap.walkMinutes == next.walkMinutes
             && swap.transferMinutes == next.transferMinutes && fixed == other.fixed && departure == other.departure
             && proposedRoute.stops.map(\.id) == updated.stops.map(\.id)
@@ -130,7 +133,7 @@ struct NativePlanReview {
             return Self(liveRoute: nil, issue: "Your visit has ended. Edit your departure to plan more rides.", choice: nil)
         }
         guard feed.isLive else {
-            return Self(liveRoute: nil, issue: "No fresh wait. Refresh the park to compare stops. Your order is saved.", choice: nil)
+            return Self(liveRoute: nil, issue: "No fresh wait. Your order stays the same until you choose a change.", choice: nil)
         }
         let planner = OrderedVisit(session: session, day: day, feed: feed)
         let disrupted = route.stops.first { stop in
@@ -147,13 +150,16 @@ struct NativePlanReview {
             return Self(liveRoute: keep.route, issue: keep.issue, choice: nil)
         }
         let fixed = planner.steps[index...].compactMap(\.commitment).first
+        let position = planner.steps[...index].filter { $0.commitment == nil }.count
+        let isMustDo = planner.required.contains(disrupted.id)
         func result(_ proposal: Projection? = nil, reason: String? = nil) -> Self {
-            let choice = NativePlanChoice(savedWait: disrupted.expectedWaitMinutes, keep: keepLeg,
+            let choice = NativePlanChoice(position: position, isMustDo: isMustDo,
+                savedWait: disrupted.expectedWaitMinutes, keep: keepLeg,
                 fixed: fixed, departure: planner.endAt, swap: proposal?.option,
                 proposedRoute: proposal?.route, reason: reason)
             return Self(liveRoute: keep.route, issue: keep.issue, choice: choice)
         }
-        if keepLeg.wait == .closed && planner.required.contains(disrupted.id) {
+        if keepLeg.wait == .closed && isMustDo {
             return result(reason: "\(disrupted.rideName) is a must-do. Its reopening time is unknown.")
         }
         var best: Projection?
@@ -164,7 +170,8 @@ struct NativePlanReview {
             if let other = trial.lastIndex(of: .ride(candidate.id)), other != index {
                 if keepLeg.wait == .closed { trial.remove(at: other) }
                 else { trial[other] = .ride(disrupted.id) }
-            } else if planner.required.contains(disrupted.id) {
+            } else if isMustDo {
+                rejection = rejection ?? "There’s no later slot for your must-do \(disrupted.rideName)."
                 continue
             }
             let alternative = planner.project(trial, comparing: candidate.id)
@@ -176,11 +183,6 @@ struct NativePlanReview {
                 if rejection == nil, let issue = alternative.issue {
                     rejection = "\(leg.name) has a \(wait) min posted wait and a \(leg.walkMinutes) min walk. \(issue)"
                 }
-                continue
-            }
-            if let current = keepLeg.wait.minutes, keep.route != nil,
-               wait + leg.walkMinutes >= current + keepLeg.walkMinutes {
-                rejection = rejection ?? "No other selected ride shortens the walk plus the posted wait."
                 continue
             }
             if let existing = best?.option {
@@ -291,7 +293,7 @@ private struct OrderedVisit {
                     let name = saved.stops.first { $0.id == id }?.rideName ?? "Ride #\(id)"
                     return result("No fresh wait for \(name). Refresh the park before changing this stop.")
                 }
-                let walk = NativeDayPlanning.transfer(from: location, to: ride.location)
+                let walk = DayPlanner.walkingLeg(from: location, to: ride.location)
                 if target == id { comparedWalk = walk.minutes }
                 guard let wait = feed[id].minutes else {
                     if feed[id] == .closed { return result("\(ride.name) is closed. Its reopening time is unknown.") }
@@ -316,7 +318,7 @@ private struct OrderedVisit {
                 guard item.startAt >= feed.now else {
                     return result("\(item.title) is in progress. Check the next ride after it ends.")
                 }
-                let walk = NativeDayPlanning.transfer(from: location, to: item.location)
+                let walk = DayPlanner.walkingLeg(from: location, to: item.location)
                 let leaveBy = item.startAt.addingTimeInterval(-Double(walk.minutes + item.bufferMinutes) * 60)
                 let spare = recordMargin(until: leaveBy, walk: walk.minutes)
                 guard spare >= 0 else {

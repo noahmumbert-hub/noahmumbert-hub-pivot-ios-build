@@ -56,9 +56,9 @@ struct NativeDayPlannerView: View {
 
         VStack(alignment: .leading, spacing: 18) {
             if let session, let review {
-                changes(session, review: review, park: park, feed: feed)
+                changes(session, review: review, day: day, park: park, feed: feed)
             }
-            if let message {
+            if let message, message != experience.storageMessage {
                 Text(message).font(.callout).foregroundStyle(accent).accessibilityAddTraits(.updatesFrequently)
             }
             if let warning = experience.storageMessage {
@@ -126,7 +126,7 @@ struct NativeDayPlannerView: View {
         .onChange(of: draft, initial: true) { _, first in
             guard let first else { return }
             do { try experience.remember(first, day: day, favorites: favorites, park: park, now: now) }
-            catch { message = error.localizedDescription }
+            catch { message = "This order is only held in memory. It may be lost when you close the app." }
         }
         .sheet(isPresented: $showFavorites) {
             NativeFavoriteSelectionView(park: park, savedRides: pack?.rides ?? [], experience: experience)
@@ -154,18 +154,26 @@ struct NativeDayPlannerView: View {
     }
 
     @ViewBuilder
-    private func changes(_ session: NativePlanSession, review: NativePlanReview,
+    private func changes(_ session: NativePlanSession, review: NativePlanReview, day: NativeDayState,
                          park: FloridaPark, feed: NativePlanFeed) -> some View {
         if session.undoRoute != nil {
             HStack {
-                Label("Stop swapped", systemImage: "checkmark.circle.fill")
-                    .font(.headline).accessibilityIdentifier("plan-swapped")
+                VStack(alignment: .leading, spacing: 4) {
+                    Label("Stop swapped", systemImage: "checkmark.circle.fill")
+                        .font(.headline).accessibilityIdentifier("plan-swapped")
+                    if let next = session.route.stops.first(where: { day.progress[$0.id] == nil }) {
+                        Text("Next ride · \(next.rideName)").font(.subheadline)
+                            .accessibilityIdentifier("plan-after-swap")
+                    }
+                }
+                .fixedSize(horizontal: false, vertical: true)
                 Spacer()
                 Button("Undo") {
                     guard dashboard.selectedPark == park else { return }
                     perform { try experience.undoSwap(in: session, park: park, now: Date()) }
                 }
-                .buttonStyle(.bordered).controlSize(.large).accessibilityIdentifier("plan-undo")
+                .buttonStyle(.bordered).controlSize(.large).fixedSize()
+                .accessibilityIdentifier("plan-undo")
             }.tint(accent).pivotCard(padding: 12)
         }
         if let choice = review.choice, let checked = feed.checkedAt {
@@ -179,8 +187,18 @@ struct NativeDayPlannerView: View {
                     .font(.headline)
                 Text(issue).font(.subheadline).accessibilityIdentifier("plan-unavailable")
                 if !feed.isLive {
-                    Text("Saved \(time(session.route.generatedAt, park)) · Waits and times may have changed.")
+                    Text("Saved \(time(session.route.generatedAt, park)) · Timing unverified")
                         .font(.caption).foregroundStyle(.secondary)
+                    if feed.now < (day.visitEnd ?? session.route.endAt) {
+                        Button {
+                            Task { await dashboard.refreshNow() }
+                        } label: {
+                            Label("Refresh waits", systemImage: "arrow.clockwise")
+                        }
+                        .buttonStyle(.bordered).controlSize(.large).tint(accent)
+                        .disabled(dashboard.isRefreshing)
+                        .accessibilityIdentifier("plan-refresh")
+                    }
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -353,12 +371,13 @@ struct NativeDayPlannerView: View {
             Text("Today’s progress").font(.headline).accessibilityIdentifier("native-day-progress")
             Text("\(done) done · \(skipped) skipped · \(ids.count - done - skipped) remaining")
                 .font(.subheadline).foregroundStyle(accent)
-            Text("Done and Skip affect this park’s local day only. Your permanent favorites stay selected. Undo brings a ride back into the remaining plan.")
+            Text("Done and Skip apply to this park day only. Undo makes a ride eligible again. Preview an updated order to add it to the route.")
                 .font(.caption).foregroundStyle(Color.pivotMuted)
             if ids.isEmpty { Text("Choose favorite rides to begin").font(.subheadline) }
             ForEach(ids, id: \.self) { id in
                 VStack(alignment: .leading, spacing: 8) {
                     Text(names[id] ?? "Saved favorite #\(id)").font(.subheadline.bold())
+                    if day.mustDoIDs?.contains(id) == true { mustDoLabel }
                     HStack {
                         if let state = day.progress[id] {
                             Label(state == .done ? "Done" : "Skipped", systemImage: state == .done ? "checkmark.circle.fill" : "forward.end")
@@ -381,6 +400,10 @@ struct NativeDayPlannerView: View {
                 if id != ids.last { Divider() }
             }
         }.pivotCard()
+    }
+
+    private var mustDoLabel: some View {
+        Label("Must-do", systemImage: "star.fill").font(.caption.bold()).foregroundStyle(accent)
     }
 
     private func routeCard(_ route: NativeDayRoute, park: FloridaPark, day: NativeDayState,
@@ -422,6 +445,9 @@ struct NativeDayPlannerView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("\(index + 1). \(stop.rideName)").font(.headline)
                         .accessibilityIdentifier("plan-ride-\(stop.id)")
+                    if day.mustDoIDs?.contains(stop.id) == true {
+                        mustDoLabel.accessibilityIdentifier("plan-must-do-\(stop.id)")
+                    }
                     if timed {
                         Text("Live · \(stop.expectedWaitMinutes) min posted wait · \(stop.walkMinutes) min walk")
                             .font(.subheadline).accessibilityIdentifier("plan-live-\(stop.id)")
