@@ -717,7 +717,9 @@ struct ParkMapView: View {
             HStack(spacing: 6) {
                 Image(systemName: "magnifyingglass")
                     .font(.system(size: 17)).foregroundStyle(Color.pivotMuted).accessibilityHidden(true)
-                TextField(typeSize.isAccessibilitySize ? "Search" : "Search park places", text: $query)
+                TextField("Search park places", text: $query,
+                          prompt: Text(typeSize.isAccessibilitySize ? "Search" : "Search park places")
+                            .foregroundColor(.pivotMuted))
                     .textInputAutocapitalization(.never).autocorrectionDisabled()
                     .focused($searchFocused).submitLabel(.search).onSubmit { searchFocused = false }
                     .frame(minHeight: 44)

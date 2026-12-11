@@ -112,7 +112,7 @@ struct NativeDayPlannerView: View {
                 ForEach(route.commitments) { stop in
                     ForEach(stop.warnings, id: \.self) { warning in
                         Label("\(stop.commitment.title): \(warning)", systemImage: "exclamationmark.triangle")
-                            .font(.caption).foregroundStyle(.orange)
+                            .font(.caption).foregroundStyle(Color.pivotWarning)
                     }
                 }
             }
@@ -144,7 +144,7 @@ struct NativeDayPlannerView: View {
                 Text(message).font(.callout).foregroundStyle(accent).accessibilityAddTraits(.updatesFrequently)
             }
             if let warning = experience.storageMessage {
-                Label(warning, systemImage: "exclamationmark.triangle").font(.callout).foregroundStyle(.orange)
+                Label(warning, systemImage: "exclamationmark.triangle").font(.callout).foregroundStyle(Color.pivotWarning)
             }
         }
         .disclosureGroupStyle(PivotDisclosureStyle())
@@ -287,11 +287,11 @@ struct NativeDayPlannerView: View {
                     if let scheduled = route?.commitments.first(where: { $0.id == item.id }) {
                         Text("Leave by \(time(scheduled.leaveBy, park)) · reserve \(scheduled.transferMinutes) min walking")
                             .font(.caption)
-                        ForEach(scheduled.warnings, id: \.self) { Text($0).font(.caption).foregroundStyle(.orange) }
+                        ForEach(scheduled.warnings, id: \.self) { Text($0).font(.caption).foregroundStyle(Color.pivotWarning) }
                     } else if item.endAt <= now {
                         Text("This stop has ended").font(.caption).foregroundStyle(Color.pivotMuted)
                     } else if item.startAt >= window.end || item.endAt <= window.start {
-                        Text("Outside your visit window").font(.caption).foregroundStyle(.orange)
+                        Text("Outside your visit window").font(.caption).foregroundStyle(Color.pivotWarning)
                     } else {
                         Text("Walking and timing check needs a fresh park update").font(.caption).foregroundStyle(Color.pivotMuted)
                     }
@@ -350,19 +350,19 @@ struct NativeDayPlannerView: View {
             Text("\(route.stops.count) rides · about \(route.plannedMinutes) min · \(route.walkMinutes) min walking")
                 .font(.subheadline).foregroundStyle(accent)
             Text("Starts from \(route.startLabel)").font(.caption).foregroundStyle(Color.pivotMuted)
-            if now >= route.endAt { Text("Your visit window has ended. Edit it to plan more rides.").font(.callout).foregroundStyle(.orange) }
+            if now >= route.endAt { Text("Your visit window has ended. Edit it to plan more rides.").font(.callout).foregroundStyle(Color.pivotWarning) }
             else if route.remainingRideCount == 0 { Text("No remaining favorites. Add rides or undo a completed/skipped ride to plan again.").font(.callout) }
             if !route.cutRideIDs.isEmpty {
                 Text("Doesn’t fit around your fixed stops: \(route.cutRideIDs.map { names[$0] ?? "#\($0)" }.joined(separator: ", "))")
-                    .font(.callout).foregroundStyle(.orange)
+                    .font(.callout).foregroundStyle(Color.pivotWarning)
             }
             if !route.unavailableRideIDs.isEmpty {
                 Text("Currently unavailable or missing a posted wait: \(route.unavailableRideIDs.map { names[$0] ?? "#\($0)" }.joined(separator: ", "))")
-                    .font(.callout).foregroundStyle(.orange)
+                    .font(.callout).foregroundStyle(Color.pivotWarning)
             }
             if !route.missingRideIDs.isEmpty {
                 Text("\(route.missingRideIDs.count) saved favorite(s) aren’t in this feed. They remain saved and are not counted as finished.")
-                    .font(.caption).foregroundStyle(.orange)
+                    .font(.caption).foregroundStyle(Color.pivotWarning)
             }
             ForEach(route.stops) { stop in
                 VStack(alignment: .leading, spacing: 4) {
@@ -406,7 +406,7 @@ struct NativeDayPlannerView: View {
                 Text("Saved \(ParkTimeFormatter.dateTime(pack.savedAt, timeZone: park.timeZone)) · visit \(pack.localDay)")
                     .font(.caption).foregroundStyle(Color.pivotMuted)
                 Text("Saved waits are never live. Schedules and operating conditions may change. No offline reopening forecasts.")
-                    .font(.caption).foregroundStyle(.orange)
+                    .font(.caption).foregroundStyle(Color.pivotWarning)
                 Button("Open saved day pack") { showPack = true }.buttonStyle(.bordered).controlSize(.large)
                     .accessibilityIdentifier("native-day-open-pack")
                 Button("Remove saved pack", role: .destructive) { removePack = true }.font(.caption).buttonStyle(PivotTextButtonStyle())
@@ -520,7 +520,7 @@ private struct NativeVisitWindowEditor: View {
                 DatePicker("Departure", selection: $end)
                 Text("Times are in \(park.timeZone.identifier). Choose the following date explicitly for an overnight visit. Planning uses at most 14 hours per segment.")
                     .font(.caption)
-                if let error { Text(error).foregroundStyle(.orange) }
+                if let error { Text(error).foregroundStyle(Color.pivotWarning) }
             }.environment(\.timeZone, park.timeZone)
                 .navigationTitle("Visit window")
                 .toolbar {
@@ -580,7 +580,7 @@ private struct NativeCommitmentEditor: View {
                 } footer: {
                     Text("A return window reserves the entire interval. Shorten it to the time you intend to use. Times use \(park.timeZone.identifier); select the next date for an overnight stop. Nothing is booked.")
                 }
-                if let error { Text(error).foregroundStyle(.orange) }
+                if let error { Text(error).foregroundStyle(Color.pivotWarning) }
             }.environment(\.timeZone, park.timeZone)
                 .navigationTitle("Keep time for")
                 .toolbar {
@@ -614,14 +614,14 @@ struct NativeOfflineDayPackView: View {
                         Text(pack.parkName).font(.title.bold())
                         Text("Saved day pack · visit \(pack.localDay)").font(.headline)
                         if let park = FloridaPark(rawValue: pack.parkID), NativeDayPlanning.localDay(park: park, at: Date()) != pack.localDay {
-                            Text("This pack is from a different park day. Check its dates before using the saved route or showtimes.").foregroundStyle(.orange)
+                            Text("This pack is from a different park day. Check its dates before using the saved route or showtimes.").foregroundStyle(Color.pivotWarning)
                         }
                         Text("Saved \(ParkTimeFormatter.dateTime(pack.savedAt, timeZone: zone))")
                         Text("Park data fetched \(ParkTimeFormatter.dateTime(pack.fetchedAt, timeZone: zone))")
                         Text("Wait source updated \(ParkTimeFormatter.dateTime(pack.sourceUpdatedAt, timeZone: zone))")
                         Text("Show source updated \(ParkTimeFormatter.dateTime(pack.showSourceUpdatedAt, timeZone: zone))")
                         Text("Saved waits are never live. This snapshot does not update automatically and contains no reopening forecasts. Verify schedules and operating conditions in the park.")
-                            .foregroundStyle(.orange)
+                            .foregroundStyle(Color.pivotWarning)
                     }.font(.caption).pivotCard()
                     if let hours = pack.hours, let regular = hours.regular {
                         Text("Saved park hours · \(hours.date): \(time(regular.openingTime))–\(time(regular.closingTime))")
@@ -664,7 +664,7 @@ struct NativeOfflineDayPackView: View {
                     Text("\(time(item.startAt))–\(time(item.endAt)) · \(item.bufferMinutes) min early").font(.caption)
                     if let stop = pack.route?.commitments.first(where: { $0.id == item.id }) {
                         Text("Saved leave-by \(time(stop.leaveBy)) · \(stop.transferMinutes) min walk").font(.caption)
-                        ForEach(stop.warnings, id: \.self) { Text($0).font(.caption).foregroundStyle(.orange) }
+                        ForEach(stop.warnings, id: \.self) { Text($0).font(.caption).foregroundStyle(Color.pivotWarning) }
                     }
                     if let note = item.note { Text(note).font(.caption).foregroundStyle(Color.pivotMuted) }
                 }
@@ -684,7 +684,7 @@ struct NativeOfflineDayPackView: View {
                 DisclosureGroup {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Saved status: \(ride.savedStatus) · saved wait: \(ride.savedWaitMinutes.map { "\($0) min" } ?? "not available")")
-                            .font(.caption).foregroundStyle(.orange)
+                            .font(.caption).foregroundStyle(Color.pivotWarning)
                         Text("Source observation: \(ParkTimeFormatter.dateTime(ride.sourceUpdatedAt, timeZone: zone))").font(.caption)
                         if let details = ride.details {
                             Text("Reference reviewed \(details.reviewedAt)").font(.caption).foregroundStyle(Color.pivotMuted)

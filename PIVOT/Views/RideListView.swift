@@ -197,7 +197,7 @@ struct RideListView: View {
 
             if let error = store.errorMessage, store.snapshot == nil {
                 HStack(alignment: .top, spacing: 10) {
-                    Image(systemName: "wifi.exclamationmark").foregroundStyle(.orange)
+                    Image(systemName: "wifi.exclamationmark").foregroundStyle(Color.pivotWarning)
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Couldn’t refresh waits").font(.subheadline.weight(.semibold))
                         Text(error).font(.caption).foregroundStyle(Color.pivotMuted)
@@ -210,7 +210,9 @@ struct RideListView: View {
             HStack(spacing: 8) {
                 HStack(spacing: 8) {
                     Image(systemName: "magnifyingglass").font(.system(size: 17)).foregroundStyle(Color.pivotMuted).accessibilityHidden(true)
-                    TextField(dynamicTypeSize.isAccessibilitySize ? "Search" : "Search rides or lands", text: $query)
+                    TextField("Search rides or lands", text: $query,
+                              prompt: Text(dynamicTypeSize.isAccessibilitySize ? "Search" : "Search rides or lands")
+                                .foregroundColor(.pivotMuted))
                         .font(.body)
                         .frame(minHeight: PivotLayout.target)
                         .accessibilityLabel("Search rides or lands")
@@ -476,13 +478,13 @@ struct RideDetailContent: View {
                             if let mapPoint {
                                 let status = ParkMapRidePresentation.resolve(point: mapPoint, parkID: store.selectedPark?.id,
                                     snapshot: store.snapshot, refreshFailed: store.errorMessage != nil, at: date)
-                                Text(status.waitMinutes == nil ? "Ride status" : "Current wait").font(.caption).foregroundStyle(.secondary)
+                                Text(status.waitMinutes == nil ? "Ride status" : "Current wait").font(.caption).foregroundStyle(Color.pivotMuted)
                                 Text(status.title).font(.title2.weight(.semibold))
                                 Text(status.detail).font(.caption).foregroundStyle(Color.pivotMuted)
                             } else {
                                 let current = RideWaitPresentation.resolve(rideID: ride.id, parkID: store.selectedPark?.id,
                                     snapshot: store.snapshot, refreshFailed: store.errorMessage != nil, at: date)
-                                Text(current.waitMinutes == nil ? "Ride status" : "Current wait").font(.caption).foregroundStyle(.secondary)
+                                Text(current.waitMinutes == nil ? "Ride status" : "Current wait").font(.caption).foregroundStyle(Color.pivotMuted)
                                 Text(current.title).font(.title2.weight(.semibold))
                             }
                             if store.feedHealth(at: date).isLive, let downtime = ride.downTimePresentation { Text(downtime.text).accessibilityLabel(downtime.accessibilityLabel) }
@@ -652,7 +654,7 @@ private struct RideRowView: View {
                 Text(verbatim: String(wait))
                     .font(.system(size: numeralSize, weight: .bold, design: .rounded))
                     .monospacedDigit()
-                    .foregroundStyle(wait <= 20 ? Color.pivotMint : wait <= 50 ? Color.primary : PivotAccent.orange.color)
+                    .foregroundStyle(wait <= 20 ? Color.pivotMint : wait <= 50 ? Color.primary : Color.pivotWarning)
                 Text("min").font(.caption.weight(.medium)).foregroundStyle(Color.pivotMuted)
             }
             .fixedSize(horizontal: true, vertical: true)

@@ -121,6 +121,8 @@ extension Color {
     static let pivotBorder = Color.primary.opacity(0.12)
     // Secondary text stays legible on the solid surface, raised fields and page.
     static let pivotMuted = pivotAdaptive(dark: 0xABB8C8, light: 0x586574)
+    static let pivotDestructive = pivotAdaptive(dark: 0xFF9289, light: 0xB1242E)
+    static let pivotWarning = PivotAccent.orange.color
     static let pivotPurple = PivotAccent.mint.color
     static let pivotPink = Color.red
     static let pivotBlue = Color.blue
@@ -213,7 +215,7 @@ struct PivotTextButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .foregroundStyle(configuration.role == .destructive ? Color.red : accent)
+            .foregroundStyle(configuration.role == .destructive ? Color.pivotDestructive : accent)
             .fixedSize(horizontal: false, vertical: true)
             .pivotTouchTarget()
             .opacity(isEnabled ? (configuration.isPressed ? 0.6 : 1) : 0.5)
