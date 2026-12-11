@@ -3,6 +3,7 @@ import SwiftUI
 /// Replaces the old private DayPlannerView within the existing Plan tab.
 struct NativeDayPlannerView: View {
     @Environment(\.pivotAccent) private var accent
+    @Environment(\.pivotScreenIsActive) private var isActive
     @EnvironmentObject private var dashboard: DashboardStore
     private var park: FloridaPark? { dashboard.selectedPark }
     @ObservedObject var experience: NativeDayExperienceStore
@@ -47,7 +48,7 @@ struct NativeDayPlannerView: View {
         let session = experience.plan(for: park, at: now)
         let window = visitWindow(park: park, snapshot: current, day: day, now: now)
         let feed = currentFeed(park, at: now)
-        let draft = session == nil && !showFavorites
+        let draft = session == nil && isActive && !showFavorites
             ? feed.build(favorites: favorites, day: day, start: window.start, end: window.end) : nil
         let review = session.map { NativePlanReview.evaluate($0, day: day, feed: feed) }
         let route = review?.liveRoute ?? draft
@@ -310,7 +311,10 @@ struct NativeDayPlannerView: View {
             perform { try experience.setStart(value, park: park, now: now) }
         })) {
             Text("Park entrance").tag("entrance")
-            if !choices.contains(selected) { Text("Saved start unavailable · entrance fallback").tag(selected) }
+            if !choices.contains(selected) {
+                Text(day.lastCompletedID == nil ? "Saved start unavailable · entrance fallback"
+                     : "Last completed ride · location unknown").tag(selected)
+            }
             Section("Reviewed ride location") {
                 ForEach(located) { ride in Text(ride.name).tag("ride:\(ride.id)") }
             }

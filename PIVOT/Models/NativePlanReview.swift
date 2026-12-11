@@ -54,7 +54,8 @@ struct NativePlanFeed {
             let current = RideWaitPresentation.resolve(rideID: ride.id, parkID: park.id, snapshot: snapshot,
                                                        refreshFailed: false, at: now)
             let wait: NativePlanWait
-            if current.isCurrent && !ride.reopenPending && (ride.status == .down || ride.status == .scheduled) {
+            if current.isCurrent && !ride.isOpen && !ride.reopenPending
+                && (ride.status == .down || ride.status == .scheduled) {
                 wait = .closed
             } else if ride.status == .open, ride.isOpen, !ride.reopenPending,
                       let value = current.waitMinutes, (0...240).contains(value) {
@@ -85,6 +86,7 @@ struct NativePlanOption: Equatable {
     let wait: NativePlanWait
     let walkMinutes: Int
     let transferMinutes: Int?
+    let interveningRides: Int
     /// After all intervening rides, their walks, and the fixed stop's arrival buffer.
     /// A negative value is minutes late. Nil means that arrival cannot be verified.
     let margin: Int?
@@ -162,9 +164,17 @@ struct NativePlanReview {
         if keepLeg.wait == .closed && isMustDo {
             return result(reason: "\(disrupted.rideName) is a must-do. Its reopening time is unknown.")
         }
+        let later = planner.otherRideIDs(after: index)
+        guard !later.isEmpty else {
+            return result(reason: "There are no other selected rides left to swap.")
+        }
+        if later.allSatisfy({ feed[$0] == .closed }) {
+            return result(reason: "All other remaining rides are closed. Their reopening times are unknown.")
+        }
         var best: Projection?
         var rejection: String?
-        for candidate in planner.candidates(after: index) {
+        for id in later.sorted() {
+            guard let candidate = planner.rides[id], feed[id].minutes != nil else { continue }
             var trial = planner.steps
             trial[index] = .ride(candidate.id)
             if let other = trial.lastIndex(of: .ride(candidate.id)), other != index {
@@ -195,7 +205,7 @@ struct NativePlanReview {
             best = alternative
         }
         if let best { return result(best) }
-        return result(reason: rejection ?? "No other remaining favorite has a fresh posted wait and fits your plan.")
+        return result(reason: rejection ?? "No other remaining ride has a fresh posted wait. Refresh the park to check again.")
     }
 }
 
@@ -250,12 +260,10 @@ private struct OrderedVisit {
         steps = items + commitments.map(VisitStep.fixed)
     }
 
-    func candidates(after index: Int) -> [LiveRide] {
-        let earlier = steps[...index]
-        return remaining.sorted().compactMap { id in
-            guard !earlier.contains(.ride(id)), feed[id].minutes != nil else { return nil }
-            return rides[id]
-        }
+    func otherRideIDs(after index: Int) -> Set<Int> {
+        var ids = remaining
+        for case .ride(let id) in steps[...index] { ids.remove(id) }
+        return ids
     }
 
     func project(_ sequence: [VisitStep], comparing target: Int?) -> Projection {
@@ -267,6 +275,7 @@ private struct OrderedVisit {
         var totalWalk = 0
         var distance = 0.0
         var comparedWalk: Int?
+        var interveningRides = 0
         var transfer: Int?
         var margin: Int?
 
@@ -274,7 +283,8 @@ private struct OrderedVisit {
             var option: NativePlanOption?
             if let target, let walk = comparedWalk, let ride = rides[target] {
                 option = NativePlanOption(id: target, name: ride.name, wait: feed[target],
-                                          walkMinutes: walk, transferMinutes: transfer, margin: margin)
+                                          walkMinutes: walk, transferMinutes: transfer,
+                                          interveningRides: interveningRides, margin: margin)
             }
             return Projection(route: route, option: option, issue: issue)
         }
@@ -295,6 +305,7 @@ private struct OrderedVisit {
                 }
                 let walk = DayPlanner.walkingLeg(from: location, to: ride.location)
                 if target == id { comparedWalk = walk.minutes }
+                else if comparedWalk != nil && margin == nil { interveningRides += 1 }
                 guard let wait = feed[id].minutes else {
                     if feed[id] == .closed { return result("\(ride.name) is closed. Its reopening time is unknown.") }
                     return result("No fresh wait for \(ride.name). Refresh the park before changing this stop.")

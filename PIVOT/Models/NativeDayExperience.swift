@@ -196,7 +196,12 @@ enum NativeDayPlanning {
     }
 
     static func origin(for day: NativeDayState, rides: [LiveRide], park: FloridaPark) -> (location: AttractionLocation?, label: String) {
-        resolveStart(day.lastCompletedID.map { "ride:\($0)" } ?? day.start, rides: rides, park: park)
+        guard let id = day.lastCompletedID else { return resolveStart(day.start, rides: rides, park: park) }
+        guard let last = rides.first(where: { $0.id == id && $0.radarEligible }), validLocation(last.location) else {
+            // A missing completed ride does not put the guest back at the entrance.
+            return (nil, "Last completed ride · location unknown")
+        }
+        return (last.location, last.name)
     }
 
     static func defaultWindow(park: FloridaPark, hours: ParkHoursSnapshot?, at now: Date) -> (start: Date, end: Date) {

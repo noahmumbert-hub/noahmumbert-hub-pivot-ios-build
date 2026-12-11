@@ -96,11 +96,16 @@ struct NativePlanChoiceCard: View {
         return VStack(alignment: .leading, spacing: 4) {
             Label(leg.name, systemImage: current ? "location.circle" : "arrow.triangle.swap")
                 .font(.headline).foregroundStyle(current ? Color.primary : accent)
+                .accessibilityLabel(current ? "Keep \(leg.name)" : "Swap to \(leg.name)")
             Text("\(posted) · \(leg.walkMinutes) min walk").font(.subheadline)
             if current {
                 Text("Saved wait \(choice.savedWait) min").font(.caption).foregroundStyle(.secondary)
             }
             if let margin = leg.margin {
+                if leg.interveningRides > 0 {
+                    Text(leg.interveningRides == 1 ? "After 1 more ride" : "After \(leg.interveningRides) more rides")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
                 Text(onward + impact(margin))
                     .font(.footnote.weight(.medium)).foregroundStyle(margin < 0 ? Color.primary : accent)
             } else {
@@ -131,14 +136,16 @@ struct NativePlanChoiceCard: View {
     }
 
     @ViewBuilder private var actions: some View {
-        Button("Keep my plan") { kept = true }
+        Button { kept = true } label: { Text("Keep my plan").foregroundStyle(Color.primary) }
             .buttonStyle(.bordered).controlSize(.large)
             .accessibilityIdentifier("plan-keep")
         if choice.proposedRoute != nil {
-            Button("Swap next stop", action: accept)
-                .buttonStyle(.borderedProminent).controlSize(.large)
-                .accessibilityHint("Changes the ride order. Undo will be available.")
-                .accessibilityIdentifier("plan-swap")
+            Button(action: accept) {
+                Text("Swap next stop").fontWeight(.semibold).foregroundStyle(Color.pivotSurface)
+            }
+            .buttonStyle(.borderedProminent).controlSize(.large)
+            .accessibilityHint("Changes the ride order. Undo will be available.")
+            .accessibilityIdentifier("plan-swap")
         }
     }
 

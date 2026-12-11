@@ -274,6 +274,7 @@ struct RootView: View {
                     attributionFooter
                 }.padding(.horizontal, 14).padding(.top, 8).padding(.bottom, 18)
             }
+            .clipped()
             .scrollDismissesKeyboard(.interactively)
             .refreshable { await store.refreshNow() }
             .background(Color.pivotBackground)

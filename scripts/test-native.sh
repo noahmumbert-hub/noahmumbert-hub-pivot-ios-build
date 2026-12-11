@@ -412,6 +412,16 @@ if [[ "${PIVOT_TEST_SCOPE:-all}" == "plan-next-stop" ]]; then
   test_command=(python3 scripts/record-plan-tests.py "$simulator_id" "${test_command[@]}")
 fi
 "${test_command[@]}" 2>&1 | tee build/native-tests.log || test_exit=$?
+if [[ "${PIVOT_TEST_SCOPE:-all}" == "plan-next-stop" && "$test_exit" -eq 0 ]]; then
+  # Xcode can ignore an unknown test selector when the other tests run.
+  for selector in "${test_options[@]}"; do
+    if [[ "$selector" == -only-testing:PIVOTUITests/* ]] &&
+       ! grep -Fq " ${selector##*/}]' passed" build/native-tests.log; then
+      echo "No passing result for ${selector##*/}" | tee -a build/native-tests.log
+      test_exit=1
+    fi
+  done
+fi
 if [[ "${PIVOT_TEST_SCOPE:-all}" == "ride-search-control" ]] &&
    ! grep -Fq 'RIDE_SEARCH_CONTROL_ACTION' build/native-tests.log; then
   echo 'Cold Ride search control did not execute; diagnostic result is invalid.' | tee -a build/native-tests.log

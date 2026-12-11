@@ -720,6 +720,8 @@ extension NativeDayExperienceTests {
         XCTAssertEqual(change.proposedRoute?.stops.map(\.id), [3, 2, 1])
         XCTAssertEqual(change.keep.margin, 128)
         XCTAssertEqual(change.swap?.margin, 128)
+        XCTAssertEqual(change.keep.interveningRides, 2)
+        XCTAssertEqual(change.swap?.interveningRides, 2)
         next[0] = closed(rides[0])
         let closedPriority = try XCTUnwrap(NativePlanReview.evaluate(plan, day: day, feed: feed(next)).choice)
         XCTAssertNil(closedPriority.swap)
@@ -752,6 +754,11 @@ extension NativeDayExperienceTests {
         XCTAssertNil(noWait.choice)
         XCTAssertNil(noWait.liveRoute)
         XCTAssertTrue(noWait.issue?.contains("No fresh wait for Ride 1") == true)
+        var contradictory = a
+        contradictory.status = .down
+        let unconfirmed = NativePlanReview.evaluate(plan, day: day, feed: feed([contradictory, b]))
+        XCTAssertNil(unconfirmed.choice, "An open ride marked down isn't a confirmed closure")
+        XCTAssertNil(unconfirmed.liveRoute)
     }
 
     @MainActor
@@ -766,7 +773,8 @@ extension NativeDayExperienceTests {
             let update = feed([closed(a), b])
             let choice = try XCTUnwrap(NativePlanReview.evaluate(original, day: day, feed: update).choice)
             for changed in [feed([a, b]), feed([closed(a), ride(2, wait: 30, location: location)]),
-                            feed([closed(a), b], after: 16), feed([closed(a), b], live: false)] {
+                            feed([closed(a), b], after: 2), feed([closed(a), b], after: 16),
+                            feed([closed(a), b], live: false)] {
                 XCTAssertThrowsError(try store.accept(choice, in: original, feed: changed))
                 XCTAssertEqual(store.plan(for: park, at: now), original)
             }
@@ -888,6 +896,58 @@ extension NativeDayExperienceTests {
 }
 
 extension NativeDayExperienceTests {
+    func testNoAlternateExplainsMissingSelectionOrClosures() throws {
+        let a = ride(1, location: location)
+        let b = ride(2, location: location)
+        let day = NativeDayState()
+        let only = try order([a], day)
+        let noOther = NativePlanReview.evaluate(only, day: day, feed: feed([closed(a), b]))
+        XCTAssertNil(noOther.choice?.swap)
+        XCTAssertTrue(noOther.choice?.reason?.contains("no other selected rides") == true)
+        let both = try order([a, b], day)
+        let allClosed = NativePlanReview.evaluate(both, day: day, feed: feed([closed(a), closed(b)]))
+        XCTAssertNil(allClosed.choice?.swap)
+        XCTAssertTrue(allClosed.choice?.reason?.contains("other remaining rides are closed") == true)
+    }
+
+    func testMissingCompletedRideLocationDoesNotAssumeTheEntrance() throws {
+        let a = ride(1, location: location)
+        let b = ride(2, location: location)
+        let day = NativeDayState(progress: [3: .done], lastCompletedID: 3)
+        let original = try order([a, b, ride(3, location: location)], day)
+        XCTAssertEqual(original.route.stops.first?.walkMinutes, 1)
+        let review = NativePlanReview.evaluate(original, day: day, feed: feed([closed(a), b]))
+        XCTAssertEqual(review.choice?.keep.walkMinutes, 15)
+        XCTAssertEqual(review.choice?.swap?.walkMinutes, 15)
+        XCTAssertEqual(review.choice?.proposedRoute?.stops.map(\.id), [2])
+    }
+
+    @MainActor
+    func testUndoAfterAnAdditionalCompletionRestoresOnlyRemainingRides() throws {
+        try withStore { store, _, _ in
+            let rides = [1, 2, 3].map { ride($0, location: location) }
+            for ride in rides { store.setFavorite(true, rideID: ride.id, park: park) }
+            let day = NativeDayState()
+            let original = try order(rides, day)
+            try store.remember(original.route, day: day, favorites: original.favorites, park: park, now: now)
+            let live = feed([closed(rides[0]), rides[1], rides[2]])
+            let choice = try XCTUnwrap(NativePlanReview.evaluate(original, day: day, feed: live).choice)
+            try store.accept(choice, in: original, feed: live)
+            let swapped = try XCTUnwrap(store.plan(for: park, at: now))
+            XCTAssertEqual(swapped.route.stops.map(\.id), [2, 3])
+            try store.setProgress(.done, rideID: 2, park: park, now: minutes(1))
+            try store.undoSwap(in: swapped, park: park, now: minutes(2))
+            let newDay = store.state(for: park, at: minutes(2))
+            let restored = try XCTUnwrap(store.plan(for: park, at: minutes(2)))
+            let checked = NativePlanReview.evaluate(restored, day: newDay, feed: feed(rides, after: 2))
+            XCTAssertEqual(checked.liveRoute?.stops.map(\.id), [1, 3])
+            XCTAssertEqual(newDay.progress, [2: .done])
+            XCTAssertEqual(newDay.lastCompletedID, 2)
+            XCTAssertEqual(checked.liveRoute?.startLabel, "Ride 2")
+            XCTAssertNil(restored.undoRoute)
+        }
+    }
+
     @MainActor
     func testFullStorageKeepsTheFirstOrderAndFailedChangesAreAtomic() throws {
         try withStore { store, directory, defaults in
