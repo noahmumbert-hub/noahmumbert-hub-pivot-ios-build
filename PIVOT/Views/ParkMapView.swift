@@ -803,7 +803,12 @@ struct ParkMapView: View {
 
     private var showListings: [ShowLineup.Listing] {
         guard let snapshot, let park else { return [] }
-        return ShowLineup(snapshot: snapshot, park: park, refreshFailed: refreshFailed, at: now).listings
+#if DEBUG
+        let scheduleTime = ReferenceParkUITestFixture.reviewTime ?? now
+#else
+        let scheduleTime = now
+#endif
+        return ShowLineup(snapshot: snapshot, park: park, refreshFailed: refreshFailed, at: scheduleTime).listings
     }
 
     private func status(_ point: ParkMapPoint, shows: [ShowLineup.Listing]) -> String {

@@ -157,6 +157,11 @@ case "${PIVOT_TEST_SCOPE:-all}" in
     ) ;;
   layout-review)
     test_options+=(
+      -only-testing:PIVOTTests/NativeDayExperienceTests/testBlumhouseRenamePreservesMapIdentityAndSavedPerformance
+      -only-testing:PIVOTUITests/PIVOTUITests/testUSFMapFindsTheSameShowForBlumhouseAndHorrorMakeUp
+      -only-testing:PIVOTUITests/PIVOTUITests/testBlumhouseMapAndShowsAgreeOnVerifiedPerformance
+      -only-testing:PIVOTUITests/PIVOTUITests/testBlumhouseStaleEntertainmentWithholdsCountdown
+      -only-testing:PIVOTUITests/PIVOTUITests/testBlumhouseMissingEntertainmentSourceWithholdsCountdown
       -only-testing:PIVOTTests/PIVOTTests/testWaitRowsDistinguishARealClosureFromMissingData
       -only-testing:PIVOTTests/PIVOTTests/testShowLineupFollowsActiveAndNextPerformancesAcrossBoundaries
       -only-testing:PIVOTTests/PIVOTTests/testShowLineupDoesNotInventARunningTimeWhenOnlyTheStartIsKnown

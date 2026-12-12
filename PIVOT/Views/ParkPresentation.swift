@@ -266,7 +266,7 @@ enum ReferenceParkUITestFixture {
         return calendar.date(bySettingHour: 13, minute: 0, second: 0, of: Date())
     }()
 
-    private static func reviewShows(at time: Date) -> [LiveShow] {
+    private static func reviewShows(for park: FloridaPark, at time: Date) -> [LiveShow] {
         func show(_ id: String, _ name: String, _ minutes: [Int]) -> LiveShow {
             let slots = minutes.map { offset -> LiveShowtime in
                 let start = time.addingTimeInterval(Double(offset * 60))
@@ -275,6 +275,10 @@ enum ReferenceParkUITestFixture {
             let next = slots.first { $0.startTime > time }
             return LiveShow(id: id, name: name, status: nil, showtimes: slots, nextShowAt: next?.startTime,
                             nextShowEndAt: next?.endTime, nextShowType: next?.type, sourceUpdatedAt: time)
+        }
+        if park == .universalStudiosFlorida && ProcessInfo.processInfo.arguments.contains("--review-blumhouse") {
+            return [show("1cf7e8a5-6611-44a9-acf1-fbff7a835056",
+                         "Universal Horror Make-Up Show featuring Blumhouse", [-30, 24, 75])]
         }
         return [
             show("drums", "Matsuriza", [-5, 85]),
@@ -386,13 +390,17 @@ enum ReferenceParkUITestFixture {
         let decoder = JSONDecoder(); decoder.dateDecodingStrategy = .secondsSince1970
         var snapshot = try! decoder.decode(LiveParkSnapshot.self, from: JSONSerialization.data(withJSONObject: payload))
         if let time = reviewTime {
-            snapshot.shows = reviewShows(at: time)
+            snapshot.shows = reviewShows(for: park, at: time)
             snapshot.showsSourceUpdatedAt = time
             snapshot.showsSource = ShowScheduleSource(name: "Fixture", label: "Entertainment schedule",
                 url: "https://example.invalid", fetchedAt: time, sourceUpdatedAt: time,
                 scheduleDate: ParkHoursSnapshot.localDate(for: park, at: time),
                 stale: ProcessInfo.processInfo.arguments.contains("--review-shows-stale"),
                 warning: nil, updateCadenceMinutes: 5)
+            if ProcessInfo.processInfo.arguments.contains("--review-shows-missing-source") {
+                snapshot.showsSource = nil
+                snapshot.showsSourceUpdatedAt = nil
+            }
         }
         return snapshot
     }

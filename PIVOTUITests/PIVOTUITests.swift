@@ -4661,36 +4661,87 @@ final class PIVOTUITests: XCTestCase {
         }
     }
 
-    func testUSFMapFindsTheSameShowForBlumhouseAndHorrorMakeUp() {
-        let app = rootFixture(["--reference-ui-park=65"], artworkMode: "offline")
-        let id = "1cf7e8a5-6611-44a9-acf1-fbff7a835056"
-        let title = "Universal Horror Make-Up Show featuring Blumhouse"
-        app.tabBars.buttons["Map"].tap()
+    private let blumhouseID = "1cf7e8a5-6611-44a9-acf1-fbff7a835056"
+    private let blumhouseTitle = "Universal Horror Make-Up Show featuring Blumhouse"
+
+    private func selectBlumhouseShow(in app: XCUIApplication, query: String) {
         let search = app.textFields["Search park places"]
         XCTAssertTrue(search.waitForExistence(timeout: 8))
+        focusMapSearch(app)
+        search.typeText(query)
+        app.keyboards.buttons["Search"].tap()
+        app.buttons["Browse map places"].tap()
+        let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'map-place-row-'"))
+        let row = app.buttons["map-place-row-\(blumhouseID)"]
+        XCTAssertTrue(row.waitForExistence(timeout: 5), query)
+        XCTAssertEqual(rows.count, 1, query)
+        XCTAssertTrue(row.label.contains(blumhouseTitle), row.label)
+        row.tap()
+        let selected = app.staticTexts["Selected place name"]
+        XCTAssertTrue(selected.waitForExistence(timeout: 5))
+        XCTAssertEqual(selected.label, blumhouseTitle)
+        let pin = app.buttons["map-pin-\(blumhouseID)"]
+        XCTAssertTrue(pin.waitForExistence(timeout: 5))
+        XCTAssertEqual(pin.label, blumhouseTitle)
+    }
+
+    func testUSFMapFindsTheSameShowForBlumhouseAndHorrorMakeUp() {
+        let app = rootFixture(["--reference-ui-park=65"], artworkMode: "offline")
+        app.tabBars.buttons["Map"].tap()
         for query in ["Blumhouse", "Horror Make-Up"] {
-            focusMapSearch(app)
-            search.typeText(query)
-            app.keyboards.buttons["Search"].tap()
-            app.buttons["Browse map places"].tap()
-            let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'map-place-row-'"))
-            let row = app.buttons["map-place-row-\(id)"]
-            XCTAssertTrue(row.waitForExistence(timeout: 5), query)
-            XCTAssertEqual(rows.count, 1, query)
-            XCTAssertTrue(row.label.contains(title), row.label)
-            row.tap()
-            let selected = app.staticTexts["Selected place name"]
-            XCTAssertTrue(selected.waitForExistence(timeout: 5))
-            XCTAssertEqual(selected.label, title)
-            let pin = app.buttons["map-pin-\(id)"]
-            XCTAssertTrue(pin.waitForExistence(timeout: 5))
-            XCTAssertEqual(pin.label, title)
+            selectBlumhouseShow(in: app, query: query)
             // The fixture contains no entertainment listing for this UUID.
             XCTAssertTrue(app.staticTexts["Check Shows for today’s schedule"].exists)
             screenshot("USF Map search \(query)", app: app)
             app.buttons["Close place details"].tap()
             app.buttons["Clear place search"].tap()
         }
+    }
+
+    func testBlumhouseMapAndShowsAgreeOnVerifiedPerformance() {
+        let app = rootFixture(["--reference-ui-park=65", "--dashboard-review", "--review-blumhouse"],
+                              artworkMode: "offline")
+        app.tabBars.buttons["Map"].tap()
+        selectBlumhouseShow(in: app, query: "Blumhouse")
+        let time = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Next at 1:24'")).firstMatch
+        XCTAssertTrue(time.waitForExistence(timeout: 5))
+        let mapTime = time.label
+        XCTAssertEqual(mapTime.split(whereSeparator: { $0.isWhitespace }).joined(separator: " "), "Next at 1:24 PM")
+        screenshot("Blumhouse verified Map performance", app: app)
+        app.tabBars.buttons["Shows"].tap()
+        let show = app.buttons["show-disclosure-\(blumhouseID)"]
+        centerFullyVisible(show, in: app)
+        XCTAssertTrue(show.label.hasPrefix(blumhouseTitle + "."), show.label)
+        XCTAssertTrue(show.label.contains(mapTime), show.label)
+        XCTAssertTrue(show.label.contains("In 24 minutes"), show.label)
+        screenshot("Blumhouse matching Shows performance", app: app)
+    }
+
+    private func checkUnverifiedBlumhouseSchedule(_ argument: String) {
+        let app = rootFixture(["--reference-ui-park=65", "--dashboard-review", "--review-blumhouse", argument],
+                              artworkMode: "offline")
+        app.tabBars.buttons["Map"].tap()
+        selectBlumhouseShow(in: app, query: "Horror Make-Up")
+        XCTAssertTrue(app.staticTexts["Check Shows for today’s schedule"].exists)
+        XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Next at'")).firstMatch.exists)
+        app.tabBars.buttons["Shows"].tap()
+        let show = app.buttons["show-disclosure-\(blumhouseID)"]
+        centerFullyVisible(show, in: app)
+        XCTAssertTrue(show.label.hasPrefix(blumhouseTitle + "."), show.label)
+        XCTAssertTrue(show.label.contains("Time unverified"), show.label)
+        XCTAssertTrue(show.label.contains("Listed at 1:24"), show.label)
+        XCTAssertFalse(show.label.contains("Next at"), show.label)
+        XCTAssertFalse(show.label.contains("minute"), show.label)
+        XCTAssertFalse(show.label.contains("hour"), show.label)
+        screenshot("Blumhouse \(argument) Shows performance", app: app)
+    }
+
+    func testBlumhouseStaleEntertainmentWithholdsCountdown() {
+        checkUnverifiedBlumhouseSchedule("--review-shows-stale")
+    }
+
+    func testBlumhouseMissingEntertainmentSourceWithholdsCountdown() {
+        checkUnverifiedBlumhouseSchedule("--review-shows-missing-source")
     }
 
     func testMapSearchAndCategoryWorkWithBundledLocations() {
