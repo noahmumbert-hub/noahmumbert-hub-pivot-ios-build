@@ -238,9 +238,8 @@ struct RideThumbnailView: View {
                 }
             } else { placeholder }
         }
-        .frame(width: 64, height: 76)
-        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .overlay { RoundedRectangle(cornerRadius: 16).strokeBorder(Color.pivotBorder, lineWidth: 1) }
+        .frame(width: 46, height: 46)
+        .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
         .accessibilityHidden(true)
         .task(id: asset?.sha256) {
             if let asset { await downloads.request(asset) }
@@ -248,8 +247,8 @@ struct RideThumbnailView: View {
     }
     private var placeholder: some View {
         ZStack {
-            LinearGradient(colors: [Color.pivotSurfaceRaised, Color.pivotBlue.opacity(0.16)], startPoint: .topLeading, endPoint: .bottomTrailing)
-            Image(systemName: "ticket.fill").font(.title2).foregroundStyle(Color.pivotMuted)
+            Color.pivotSurfaceRaised
+            Image(systemName: "ticket.fill").font(.system(size: 18)).foregroundStyle(Color.pivotMuted)
         }
     }
 }
@@ -258,6 +257,35 @@ struct RideThumbnailView: View {
 /// Synthetic observations only. Real park/ride IDs exercise the shared layout
 /// without depending on a park being open or the provider responding in CI.
 enum ReferenceParkUITestFixture {
+    // Pin the schedule (but not the live feed's freshness checks) to 1 PM
+    // park time so separate simulator runs exercise the same performance slots.
+    static let reviewTime: Date? = {
+        guard ProcessInfo.processInfo.arguments.contains("--dashboard-review") else { return nil }
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = FloridaPark.epcot.timeZone
+        return calendar.date(bySettingHour: 13, minute: 0, second: 0, of: Date())
+    }()
+
+    private static func reviewShows(at time: Date) -> [LiveShow] {
+        func show(_ id: String, _ name: String, _ minutes: [Int]) -> LiveShow {
+            let slots = minutes.map { offset -> LiveShowtime in
+                let start = time.addingTimeInterval(Double(offset * 60))
+                return LiveShowtime(type: "Performance", startTime: start, endTime: start.addingTimeInterval(900))
+            }
+            let next = slots.first { $0.startTime > time }
+            return LiveShow(id: id, name: name, status: nil, showtimes: slots, nextShowAt: next?.startTime,
+                            nextShowEndAt: next?.endTime, nextShowType: next?.type, sourceUpdatedAt: time)
+        }
+        return [
+            show("drums", "Matsuriza", [-5, 85]),
+            show("mariachi", "Mariachi Cobre", [-90, 12, 102, 192]),
+            show("voices", "Voices of Liberty", [40, 120]),
+            show("encanto", "¡Celebración Encanto!", [95, 155]),
+            show("luminous", "Luminous The Symphony of Us", [480]),
+            show("jammitors", "JAMMitors", [])
+        ]
+    }
+
     static func snapshot(for park: FloridaPark, at now: Date = Date()) -> LiveParkSnapshot {
         let encoder = JSONEncoder(); encoder.dateEncodingStrategy = .secondsSince1970
         var payload = try! JSONSerialization.jsonObject(with: encoder.encode(NativeParkMapUITestScreen.rootSnapshot(at: now))) as! [String: Any]
@@ -267,6 +295,13 @@ enum ReferenceParkUITestFixture {
         var hours = payload["parkHours"] as! [String: Any]
         hours["parkId"] = park.id; hours["parkName"] = park.name; hours["timezone"] = park.timeZoneIdentifier
         hours["date"] = ParkHoursSnapshot.localDate(for: park, at: now)
+        if let time = reviewTime {
+            let anchor = time.timeIntervalSince1970
+            hours["regular"] = ["openingTime": anchor - 14400, "closingTime": anchor + 28800,
+                                "label": "Park open", "type": "OPERATING"] as [String: Any]
+            hours["earlyEntry"] = ["openingTime": anchor - 16200, "closingTime": anchor - 14400,
+                                   "label": "Early entry", "type": "EXTRA_HOURS"] as [String: Any]
+        }
         payload["parkHours"] = hours
         if ProcessInfo.processInfo.arguments.contains("--ride-search-expired") {
             payload["fetchedAt"] = now.timeIntervalSince1970 - 300
@@ -277,7 +312,8 @@ enum ReferenceParkUITestFixture {
         let points = try! ParkMapCatalog.load().parks[String(park.id)]!.points.filter { $0.rideId != nil }
         let requestedRideID = ProcessInfo.processInfo.arguments.first { $0.hasPrefix("--reference-ui-ride=") }
             .flatMap { Int($0.replacingOccurrences(of: "--reference-ui-ride=", with: "")) }
-        let featuredIDs = requestedRideID.map { [$0] } ?? (park == .epcot ? [10916, 10914, 159] : [])
+        let epcotIDs = reviewTime == nil ? [10916, 10914, 159] : [10916, 10914, 159, 160, 155]
+        let featuredIDs = requestedRideID.map { [$0] } ?? (park == .epcot ? epcotIDs : [])
         let selected = featuredIDs.isEmpty ? Array(points.prefix(3)) : featuredIDs.compactMap { id in points.first { $0.rideId == id } }
         let base = (payload["rides"] as! [[String: Any]])[0]
         let unchangedProviderWait = ProcessInfo.processInfo.arguments.contains("--ride-search-unchanged-provider")
@@ -323,6 +359,15 @@ enum ReferenceParkUITestFixture {
                     "matchedBy": "ENTITY_ID", "sourceAgeSeconds": 0, "waitTime": ride["waitTime"]!] as [String: Any]
             }
             ride["waitHistory"] = [["observedAt": now.timeIntervalSince1970, "waitTime": index == 0 ? 45 : 30]]
+            if reviewTime != nil {
+                let waits = [45, 15, 0, 105, 0]
+                ride["land"] = ["World Discovery", "World Showcase", "World Celebration",
+                                "World Discovery", "World Celebration"][index]
+                if index == 4 { ride["status"] = "STALE"; ride["isOpen"] = false }
+                if index == 2 || index == 4 { ride["waitTime"] = NSNull() }
+                else { ride["waitTime"] = waits[index] }
+                ride["waitHistory"] = [["observedAt": now.timeIntervalSince1970 - 300, "waitTime": waits[index] + 5]]
+            }
             if ProcessInfo.processInfo.arguments.contains("--ride-history-ui-test") {
                 ride["waitHistory"] = historySamples(at: now)
             }
@@ -349,7 +394,17 @@ enum ReferenceParkUITestFixture {
             return ride
         }
         let decoder = JSONDecoder(); decoder.dateDecodingStrategy = .secondsSince1970
-        return try! decoder.decode(LiveParkSnapshot.self, from: JSONSerialization.data(withJSONObject: payload))
+        var snapshot = try! decoder.decode(LiveParkSnapshot.self, from: JSONSerialization.data(withJSONObject: payload))
+        if let time = reviewTime {
+            snapshot.shows = reviewShows(at: time)
+            snapshot.showsSourceUpdatedAt = time
+            snapshot.showsSource = ShowScheduleSource(name: "Fixture", label: "Entertainment schedule",
+                url: "https://example.invalid", fetchedAt: time, sourceUpdatedAt: time,
+                scheduleDate: ParkHoursSnapshot.localDate(for: park, at: time),
+                stale: ProcessInfo.processInfo.arguments.contains("--review-shows-stale"),
+                warning: nil, updateCadenceMinutes: 5)
+        }
+        return snapshot
     }
 
     private static func historySamples(at now: Date) -> [[String: Any]] {

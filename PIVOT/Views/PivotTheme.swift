@@ -73,7 +73,7 @@ struct PivotSettingsView: View {
                                 Text(option.label).foregroundStyle(.primary)
                                 Spacer()
                                 if selected { Image(systemName: "checkmark").foregroundStyle(accent) }
-                            }.frame(minHeight: 32)
+                            }.frame(minHeight: 44).contentShape(Rectangle())
                         }
                         .accessibilityLabel(option.label)
                         .accessibilityValue(selected ? "Selected" : "Not selected")
@@ -119,31 +119,141 @@ extension Color {
     static let pivotSurface = pivotAdaptive(dark: 0x121820, light: 0xFFFFFF)
     static let pivotSurfaceRaised = pivotAdaptive(dark: 0x212936, light: 0xE8EDF5)
     static let pivotBorder = Color.primary.opacity(0.12)
-    static let pivotMuted = Color.secondary
+    // Secondary text stays legible on the solid surface, raised fields and page.
+    static let pivotMuted = pivotAdaptive(dark: 0xABB8C8, light: 0x586574)
+    static let pivotDestructive = pivotAdaptive(dark: 0xFF9289, light: 0xB1242E)
+    static let pivotWarning = PivotAccent.orange.color
     static let pivotPurple = PivotAccent.mint.color
     static let pivotPink = Color.red
     static let pivotBlue = Color.blue
     static let pivotMint = PivotAccent.mint.color
     static let pivotWeather = Color.blue
 }
+enum PivotLayout {
+    static let gutter: CGFloat = 14
+    static let sectionSpacing: CGFloat = 8
+    static let rowSpacing: CGFloat = 10
+    static let cornerRadius: CGFloat = 18
+    static let target: CGFloat = 44
+}
+
+struct PivotSectionTitle: View {
+    let title: LocalizedStringKey
+
+    init(_ title: LocalizedStringKey) { self.title = title }
+
+    var body: some View {
+        Text(title)
+            .font(.title3.bold())
+            .foregroundStyle(.primary)
+            .textCase(nil)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityAddTraits(.isHeader)
+    }
+}
+
 struct PivotCardModifier: ViewModifier {
     var padding: CGFloat = 16
     func body(content: Content) -> some View {
         content.padding(padding)
-            .background {
-                RoundedRectangle(cornerRadius: 24, style: .continuous)
-                    .fill(LinearGradient(colors: [Color.pivotSurfaceRaised.opacity(0.7), Color.pivotSurface],
-                                         startPoint: .topLeading, endPoint: .bottomTrailing))
-            }
-            .overlay {
-                RoundedRectangle(cornerRadius: 24, style: .continuous)
-                    .strokeBorder(Color.pivotBorder, lineWidth: 0.75)
-                    .allowsHitTesting(false)
-            }
+            .background(Color.pivotSurface, in: RoundedRectangle(cornerRadius: PivotLayout.cornerRadius, style: .continuous))
     }
 }
+
+private struct PivotFloatingControl<Shape: InsettableShape>: ViewModifier {
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    let shape: Shape
+
+    func body(content: Content) -> some View {
+        content.background {
+            Group {
+                if reduceTransparency { shape.fill(Color.pivotSurface) }
+                else { shape.fill(.regularMaterial) }
+            }
+            .shadow(color: .black.opacity(0.12), radius: 6, y: 2)
+        }
+        .overlay {
+            shape.strokeBorder(Color.pivotBorder, lineWidth: 0.5).allowsHitTesting(false)
+        }
+    }
+}
+
 extension View {
     func pivotCard(padding: CGFloat = 16) -> some View { modifier(PivotCardModifier(padding: padding)) }
+
+    /// Apply inside a button or link so the entire reserved area receives taps.
+    func pivotTouchTarget() -> some View {
+        frame(minWidth: PivotLayout.target, minHeight: PivotLayout.target)
+            .contentShape(Rectangle())
+    }
+
+    func pivotFloatingControl(in shape: some InsettableShape) -> some View {
+        modifier(PivotFloatingControl(shape: shape))
+    }
+
+    func parkDashboardHeaderRow() -> some View {
+        // Keep the inset inside the cell so its corner mask clears the refresh rim.
+        self.padding(.top, 8)
+            .listRowInsets(EdgeInsets())
+            .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
+    }
+
+    func parkDashboardListStyle() -> some View {
+        self.listStyle(.insetGrouped)
+            .contentMargins(.horizontal, PivotLayout.gutter, for: .scrollContent)
+            .contentMargins(.top, 0, for: .scrollContent)
+            .listSectionSpacing(PivotLayout.sectionSpacing)
+            .scrollContentBackground(.hidden)
+            .background(Color.pivotBackground)
+    }
+}
+
+struct PivotTextButtonStyle: ButtonStyle {
+    @Environment(\.pivotAccent) private var accent
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .foregroundStyle(configuration.role == .destructive ? Color.pivotDestructive : accent)
+            .fixedSize(horizontal: false, vertical: true)
+            .pivotTouchTarget()
+            .opacity(isEnabled ? (configuration.isPressed ? 0.6 : 1) : 0.5)
+    }
+}
+
+/// Keep the disclosure's toggle inside its header. The default List disclosure
+/// hit region can also receive taps intended for controls in expanded content.
+struct PivotDisclosureStyle: DisclosureGroupStyle {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    var identifier = ""
+    var chevronSize: CGFloat = 13
+
+    func makeBody(configuration: Configuration) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Button {
+                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.18)) { configuration.isExpanded.toggle() }
+            } label: {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    configuration.label
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Image(systemName: configuration.isExpanded ? "chevron.down" : "chevron.right")
+                        .font(.system(size: chevronSize, weight: .semibold)).foregroundStyle(.tint)
+                        .accessibilityHidden(true)
+                }
+                .frame(minHeight: 44, alignment: .leading)
+                .fixedSize(horizontal: false, vertical: true)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityIdentifier(identifier)
+            .accessibilityValue(configuration.isExpanded ? "Expanded" : "Collapsed")
+            if configuration.isExpanded { configuration.content }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+    }
 }
 
 struct PivotStatusDot: View {

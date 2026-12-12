@@ -20,6 +20,11 @@ requested = os.environ.get('PIVOT_SIMULATOR_NAME', '').strip()
 available_runtimes = sorted(
     (r for r in runtimes if r.get('isAvailable') and '.iOS-' in r['identifier']),
     key=lambda r: tuple(int(part) for part in r['version'].split('.')), reverse=True)
+if os.environ.get('PIVOT_TEST_SCOPE') == 'ios17-check':
+    # This check must never silently switch to a newer OS.
+    available_runtimes = [r for r in available_runtimes if r['version'] == '17.5']
+    if not available_runtimes:
+        raise SystemExit('The compatibility check requires the iOS 17.5 simulator runtime')
 selected = None
 for runtime in available_runtimes:
     for device in devices.get(runtime['identifier'], []):
@@ -140,8 +145,28 @@ case "${PIVOT_TEST_SCOPE:-all}" in
       -only-testing:PIVOTUITests/PIVOTUITests/testRefreshButtonRetainsPlanRimAndGlyphAcrossTabs
       -only-testing:PIVOTUITests/PIVOTUITests/testRefreshButtonRetainsPlanRimAndGlyphAtLargestText
     ) ;;
+  ios17-check)
+    test_options+=(
+      -only-testing:PIVOTUITests/PIVOTUITests/testDashboardLargeTextRideActionScrollsWithinMapSheet
+      -only-testing:PIVOTUITests/PIVOTUITests/testDashboardReviewLight
+      -only-testing:PIVOTUITests/PIVOTUITests/testDashboardReviewDark
+      -only-testing:PIVOTUITests/PIVOTUITests/testDashboardReviewLargeType
+      -only-testing:PIVOTUITests/PIVOTUITests/testDashboardWaitSearchAndClearTargets
+      -only-testing:PIVOTUITests/PIVOTUITests/testDashboardAnnouncementAndShowPlanning
+      -only-testing:PIVOTUITests/PIVOTUITests/testDashboardStaleShowRemainsReadableWithoutCountdown
+      -only-testing:PIVOTUITests/PIVOTUITests/testDashboardSheetPreservesSelectionZoomAndAttribution
+    ) ;;
   layout-review)
     test_options+=(
+      -only-testing:PIVOTTests/PIVOTTests/testWaitRowsDistinguishARealClosureFromMissingData
+      -only-testing:PIVOTTests/PIVOTTests/testShowLineupFollowsActiveAndNextPerformancesAcrossBoundaries
+      -only-testing:PIVOTTests/PIVOTTests/testShowLineupDoesNotInventARunningTimeWhenOnlyTheStartIsKnown
+      -only-testing:PIVOTTests/PIVOTTests/testShowLineupWithholdsCountdownAndPlanningForUnverifiedTimes
+      -only-testing:PIVOTTests/PIVOTTests/testShowLineupResolvesConflictingStartsOnceAndRespectsCapacity
+      -only-testing:PIVOTTests/PIVOTTests/testShowLineupRequiresAnActiveNightForAnAfterMidnightStart
+      -only-testing:PIVOTUITests/PIVOTUITests/testDashboardReviewLight
+      -only-testing:PIVOTUITests/PIVOTUITests/testDashboardReviewDark
+      -only-testing:PIVOTUITests/PIVOTUITests/testDashboardReviewLargeType
       -only-testing:PIVOTUITests/PIVOTUITests/testShowsExpandedPerformanceFitsAtLargestTextSize
       -only-testing:PIVOTUITests/PIVOTUITests/testNativeSurfacesPreserveHoursShowsAlertsAndPlanProgress
       -only-testing:PIVOTUITests/PIVOTUITests/testNativeMapFillsWindowAndSupportsPinchPanZoomWithoutCameraReset
@@ -348,9 +373,23 @@ case "${PIVOT_TEST_SCOPE:-all}" in
       -only-testing:PIVOTUITests/PIVOTUITests/testNativeDarkAndLargeTextSurfacesRemainReachable
     ) ;;
   large-text)
-    test_options+=(-only-testing:PIVOTUITests/PIVOTUITests/testNativeDarkAndLargeTextSurfacesRemainReachable) ;;
+    test_options+=(
+      -only-testing:PIVOTUITests/PIVOTUITests/testNativeDarkAndLargeTextSurfacesRemainReachable
+      -only-testing:PIVOTUITests/PIVOTUITests/testCompactParkBannerEPCOTKeepsAccessibilityScheduleAndActions
+      -only-testing:PIVOTUITests/PIVOTUITests/testCompactParkBannerEPCOTKeepsLargestScheduleAndActions
+      -only-testing:PIVOTUITests/PIVOTUITests/testDashboardWaitSearchAndClearTargets
+      -only-testing:PIVOTUITests/PIVOTUITests/testDashboardAccessibilityAudit
+      -only-testing:PIVOTUITests/PIVOTUITests/testDashboardDarkAccessibilityAudit
+      -only-testing:PIVOTUITests/PIVOTUITests/testDashboardMapAccessibilityAudit
+      -only-testing:PIVOTUITests/PIVOTUITests/testDashboardDarkMapAccessibilityAudit
+      -only-testing:PIVOTUITests/PIVOTUITests/testDashboardLargestMapTargetsAndFilters
+      -only-testing:PIVOTUITests/PIVOTUITests/testDashboardAnnouncementAndShowPlanning
+      -only-testing:PIVOTUITests/PIVOTUITests/testDashboardStaleShowRemainsReadableWithoutCountdown
+      -only-testing:PIVOTUITests/PIVOTUITests/testDashboardSheetPreservesSelectionZoomAndAttribution
+    ) ;;
   map-gestures)
     test_options+=(
+      -only-testing:PIVOTUITests/PIVOTUITests/testDashboardLargeTextRideActionScrollsWithinMapSheet
       -only-testing:PIVOTUITests/PIVOTUITests/testMapSearchAndCategoryWorkWithBundledLocations
       -only-testing:PIVOTUITests/PIVOTUITests/testMapCategoryChangesAndInterruptedSearchRemainUsable
       -only-testing:PIVOTUITests/PIVOTUITests/testNativeMapFillsWindowAndSupportsPinchPanZoomWithoutCameraReset
@@ -378,7 +417,7 @@ case "${PIVOT_TEST_SCOPE:-all}" in
       -test-iterations 3
     ) ;;
   *)
-    echo 'Unsupported PIVOT_TEST_SCOPE; use all, artwork-downloads, ride-search-timing, ride-search-control, map-recovery, release-recovery, map-search, history-details, chart-recovery, artwork-delivery, artwork-credits, park-banner, layout-review, map-attribution, wait-history, lowest-waits, reopening, reopening-accessibility, reference-ui, native-design, large-text, map-gestures, map-gesture-diagnostic, map-tab-diagnostic, plan-forecast-diagnostic, plan-next-stop, map-refresh, or park-picker.' >&2
+    echo 'Unsupported PIVOT_TEST_SCOPE; use all, artwork-downloads, ride-search-timing, ride-search-control, map-recovery, release-recovery, map-search, history-details, chart-recovery, artwork-delivery, artwork-credits, park-banner, refresh-visual, layout-review, ios17-check, map-attribution, wait-history, lowest-waits, reopening, reopening-accessibility, reference-ui, native-design, large-text, map-gestures, map-gesture-diagnostic, map-tab-diagnostic, plan-forecast-diagnostic, plan-next-stop, map-refresh, or park-picker.' >&2
     exit 1 ;;
 esac
 python3 - <<'PY'

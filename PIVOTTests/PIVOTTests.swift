@@ -6,6 +6,25 @@ import UIKit
 @testable import PIVOT
 
 final class PIVOTTests: XCTestCase {
+    func testWaitRowsDistinguishARealClosureFromMissingData() {
+        func label(_ status: RideStatus, wait: Int? = nil, failed: Bool = false) -> String? {
+            let ride = makeRide(status: status, waitTime: wait)
+            let value = RideWaitPresentation.resolve(rideID: ride.id, parkID: 6,
+                snapshot: makeSnapshot(sourceOffset: 0, ride: ride), refreshFailed: failed, at: start)
+            return value.rowStatus(for: status, parkActive: true)
+        }
+        for status in [RideStatus.down, .scheduled, .parkInactive] {
+            XCTAssertEqual(label(status, wait: 45), "Closed")
+            XCTAssertEqual(label(status, wait: 45, failed: true), "Data unavailable")
+        }
+        for status in [RideStatus.open, .stale, .unknown("No status")] {
+            XCTAssertEqual(label(status), "Data unavailable")
+        }
+        XCTAssertEqual(label(.open, wait: -1), "Data unavailable")
+        XCTAssertNil(label(.open, wait: 0))
+        XCTAssertNil(label(.open, wait: 105))
+    }
+
     func testRideSearchWaitsFollowLatestSnapshotAndOperatingStates() {
         func present(_ ride: LiveRide) -> RideWaitPresentation {
             RideWaitPresentation.resolve(rideID: ride.id, parkID: 6,
@@ -2046,6 +2065,200 @@ final class PIVOTTests: XCTestCase {
         XCTAssertTrue(bourne.dailyScheduleText.contains("12:00"))
         XCTAssertTrue(bourne.dailyScheduleText.contains("1:00"))
         XCTAssertEqual(bourne.dailyScheduleText.filter { $0 == "·" }.count, 2)
+    }
+
+    func testShowLineupFollowsActiveAndNextPerformancesAcrossBoundaries() throws {
+        let now = Self.isoDate("2026-08-03T15:00:00.000Z")
+        func show(_ id: String, _ starts: [Int]) -> LiveShow {
+            let slots = starts.map { offset -> LiveShowtime in
+                let start = now.addingTimeInterval(TimeInterval(offset))
+                return LiveShowtime(type: "Performance Time", startTime: start,
+                                    endTime: start.addingTimeInterval(300))
+            }
+            return LiveShow(id: id, name: id, status: nil, showtimes: slots,
+                nextShowAt: slots.last?.startTime, nextShowEndAt: nil, nextShowType: nil, sourceUpdatedAt: now)
+        }
+        let park = FloridaPark.universalStudiosFlorida
+        var snapshot = try makeShowSnapshot(shows: [], sourceWarning: nil)
+        snapshot.shows = [
+            show("Later", [3601]), show("Next", [3600]), show("Now", [600, -60, -900, 600]),
+            show("Second", [61]), show("First", [52]), show("Untimed", []), show("Ended", [-300])
+        ]
+        func listings(after seconds: TimeInterval) -> [ShowLineup.Listing] {
+            ShowLineup(snapshot: snapshot, park: park, refreshFailed: false, at: now.addingTimeInterval(seconds)).listings
+        }
+        let rows = listings(after: 0)
+        let active = try XCTUnwrap(rows.first { $0.period == .now })
+        XCTAssertEqual(active.id, "Now")
+        XCTAssertEqual(active.countdown, "in 10 min")
+        XCTAssertEqual(active.earlier.count, 1)
+        XCTAssertEqual(active.remaining.count, 1, "Duplicate slots must not create duplicate actions")
+        XCTAssertTrue(active.canPlan(try XCTUnwrap(active.next)))
+        XCTAssertFalse(active.canPlan(try XCTUnwrap(active.active)))
+        XCTAssertEqual(rows.filter { $0.period == .next }.map(\.id), ["First", "Second", "Next"])
+        XCTAssertEqual(rows.filter { $0.period == .next }.compactMap(\.countdownMinutes), [1, 2, 60])
+        XCTAssertEqual(rows.first { $0.period == .later }?.countdown, "in 1 hr 1 min")
+        XCTAssertEqual(rows.first { $0.period == .later }?.spokenCountdown, "In 1 hour and 1 minute")
+        XCTAssertEqual(rows.first { $0.id == "Next" }?.spokenCountdown, "In 1 hour")
+        XCTAssertEqual(rows.first { $0.id == "First" }?.spokenCountdown, "In 1 minute")
+        XCTAssertEqual(rows.first { $0.id == "Ended" }?.status, "Finished for today")
+        XCTAssertNil(rows.first { $0.id == "Untimed" }?.countdown)
+        let started = try XCTUnwrap(listings(after: 52).first { $0.id == "First" })
+        XCTAssertEqual(started.period, .now)
+        XCTAssertNil(started.countdown)
+        XCTAssertTrue(started.remaining.isEmpty)
+        XCTAssertEqual(listings(after: 240).first { $0.id == "Now" }?.period, .next)
+        XCTAssertEqual(listings(after: 240).first { $0.id == "Now" }?.countdownMinutes, 6)
+        XCTAssertEqual(listings(after: 600).first { $0.id == "Now" }?.period, .now)
+    }
+
+    func testShowLineupDoesNotInventARunningTimeWhenOnlyTheStartIsKnown() throws {
+        let park = FloridaPark.universalStudiosFlorida
+        let now = Self.isoDate("2026-08-03T15:00:00.000Z")
+        var snapshot = try makeShowSnapshot(shows: [], sourceWarning: nil)
+        let start = now.addingTimeInterval(60)
+        for end in [nil, Optional(start)] {
+            let slot = LiveShowtime(type: "Character Appearance", startTime: start, endTime: end)
+            let later = LiveShowtime(type: "Performance Time", startTime: start.addingTimeInterval(3600), endTime: nil)
+            snapshot.shows = [LiveShow(id: "entry", name: "Entry", status: "OPERATING",
+                showtimes: [slot, later], nextShowAt: start, nextShowEndAt: end,
+                nextShowType: slot.type, sourceUpdatedAt: now)]
+            func listing(_ seconds: TimeInterval) throws -> ShowLineup.Listing {
+                try XCTUnwrap(ShowLineup(snapshot: snapshot, park: park, refreshFailed: false,
+                                         at: start.addingTimeInterval(seconds)).listings.first)
+            }
+            XCTAssertNil(slot.publishedEnd)
+            XCTAssertEqual(try listing(-1).countdown, "in 1 min")
+            XCTAssertTrue(try listing(-1).canPlan(slot))
+            for second in [0.0, 59.0] {
+                let row = try listing(second)
+                XCTAssertEqual(row.period, .now)
+                XCTAssertEqual(row.status, "Starting now")
+                XCTAssertEqual(row.next?.id, later.id)
+                XCTAssertFalse(row.canPlan(slot))
+                XCTAssertTrue(row.canPlan(later))
+            }
+            let row = try listing(60)
+            XCTAssertEqual(row.period, .next)
+            XCTAssertNil(row.active)
+            XCTAssertEqual(row.earlier.map(\.id), [slot.id])
+            XCTAssertEqual(row.countdownMinutes, 59)
+        }
+    }
+
+    func testShowLineupWithholdsCountdownAndPlanningForUnverifiedTimes() throws {
+        let park = FloridaPark.universalStudiosFlorida
+        let now = Self.isoDate("2026-08-03T15:00:00.000Z")
+        var snapshot = try makeShowSnapshot(shows: [Self.bourneShowJSON], sourceWarning: nil)
+        let source = try XCTUnwrap(snapshot.showsSource)
+        let original = try XCTUnwrap(snapshot.showList.first)
+        func row(failed: Bool = false, age: TimeInterval = 0) throws -> ShowLineup.Listing {
+            try XCTUnwrap(ShowLineup(snapshot: snapshot, park: park, refreshFailed: failed,
+                                     at: now.addingTimeInterval(age)).listings.first)
+        }
+        func verifyHidden(_ row: ShowLineup.Listing, file: StaticString = #filePath, line: UInt = #line) {
+            XCTAssertNil(row.period, file: file, line: line)
+            XCTAssertNil(row.countdown, file: file, line: line)
+            XCTAssertNil(row.spokenCountdown, file: file, line: line)
+            XCTAssertFalse(row.remaining.contains(where: row.canPlan), file: file, line: line)
+        }
+        XCTAssertEqual(try row().countdownMinutes, 15)
+        XCTAssertEqual(try row(age: 899).countdownMinutes, 1)
+        verifyHidden(try row(failed: true))
+        verifyHidden(try row(age: 900))
+        verifyHidden(try row(age: -1))
+        XCTAssertTrue(ShowLineup(snapshot: snapshot, park: .epcot, refreshFailed: false, at: now).listings.isEmpty)
+        for invalid in ["missing", "stale", "warning", "wrong day", "future"] {
+            snapshot.showsSource = ShowScheduleSource(name: source.name, label: source.label, url: source.url,
+                fetchedAt: invalid == "missing" ? nil : source.fetchedAt,
+                sourceUpdatedAt: invalid == "future" ? now.addingTimeInterval(600) : source.sourceUpdatedAt,
+                scheduleDate: invalid == "wrong day" ? "2026-08-02" : source.scheduleDate,
+                stale: invalid == "stale", warning: invalid == "warning" ? "Refresh failed" : nil, updateCadenceMinutes: 5)
+            verifyHidden(try row())
+        }
+        snapshot.showsSource = source
+        for kind in ["At capacity", "Operating", "Unverified", "Cancelled", "Unknown"] {
+            let time = LiveShowtime(type: kind, startTime: now.addingTimeInterval(120), endTime: now.addingTimeInterval(900))
+            snapshot.shows = [LiveShow(id: original.id, name: original.name, status: nil, showtimes: [time],
+                                       nextShowAt: time.startTime, nextShowEndAt: nil, nextShowType: kind, sourceUpdatedAt: now)]
+            verifyHidden(try row())
+        }
+        snapshot.shows = [LiveShow(id: original.id, name: original.name, status: "CANCELLED",
+                                  showtimes: original.showtimes, nextShowAt: original.nextShowAt,
+                                  nextShowEndAt: nil, nextShowType: nil, sourceUpdatedAt: now)]
+        verifyHidden(try row())
+        snapshot.shows = [LiveShow(id: original.id, name: original.name, status: nil,
+                                  showtimes: [], nextShowAt: original.nextShowAt,
+                                  nextShowEndAt: nil, nextShowType: nil, sourceUpdatedAt: now)]
+        let hint = try row()
+        verifyHidden(hint)
+        XCTAssertEqual(hint.status, "Time unverified")
+        XCTAssertEqual(hint.next?.startTime, try XCTUnwrap(original.nextShowAt))
+        XCTAssertEqual(hint.listedStart, original.nextShowAt)
+        XCTAssertFalse(hint.verified)
+        snapshot.shows = [LiveShow(id: original.id, name: original.name, status: nil,
+                                  showtimes: [], nextShowAt: now.addingTimeInterval(86_400),
+                                  nextShowEndAt: nil, nextShowType: nil, sourceUpdatedAt: now)]
+        XCTAssertNil(try row().next)
+    }
+
+    func testShowLineupResolvesConflictingStartsOnceAndRespectsCapacity() throws {
+        let park = FloridaPark.universalStudiosFlorida
+        let now = Self.isoDate("2026-08-03T15:00:00.000Z")
+        let start = now.addingTimeInterval(300)
+        let end = start.addingTimeInterval(1200)
+        let show = LiveShowtime(type: "Performance", startTime: start, endTime: end)
+        let other = LiveShowtime(type: "Showtime", startTime: start, endTime: end.addingTimeInterval(60))
+        let full = LiveShowtime(type: "At capacity", startTime: start, endTime: nil)
+        var snapshot = try makeShowSnapshot(shows: [], sourceWarning: nil)
+        func listing(_ times: [LiveShowtime], at date: Date) throws -> ShowLineup.Listing {
+            snapshot.shows = [LiveShow(id: "entry", name: "Entry", status: nil,
+                                       showtimes: times, nextShowAt: start, nextShowEndAt: end,
+                                       nextShowType: nil, sourceUpdatedAt: now)]
+            return try XCTUnwrap(ShowLineup(snapshot: snapshot, park: park, refreshFailed: false,
+                                            at: date).listings.first)
+        }
+        let row = try listing([show, other], at: now)
+        XCTAssertEqual(row.countdownMinutes, 5)
+        XCTAssertEqual(row.remaining.filter(row.canPlan).count, 1)
+        XCTAssertNil(row.next?.publishedEnd)
+        XCTAssertNil(try listing([show, other], at: start.addingTimeInterval(60)).active)
+        for times in [[full, show], [show, full]] {
+            let blocked = try listing(times, at: now)
+            XCTAssertEqual(blocked.remaining.count, 1)
+            XCTAssertNil(blocked.countdown)
+            XCTAssertNil(blocked.listedStart)
+            XCTAssertFalse(blocked.canPlan(show))
+            XCTAssertTrue(blocked.status?.contains("At capacity") == true)
+        }
+    }
+
+    func testShowLineupRequiresAnActiveNightForAnAfterMidnightStart() throws {
+        let park = FloridaPark.universalStudiosFlorida
+        // Midnight in Orlando, still part of the previous evening's event.
+        let now = Self.isoDate("2026-10-11T04:00:00.000Z")
+        let night = HorrorNight(date: "2026-10-10", modeStartsAt: now.addingTimeInterval(-25_200),
+                                openingTime: now.addingTimeInterval(-21_600), closingTime: now.addingTimeInterval(7200))
+        var snapshot = try makeShowSnapshot(shows: [], sourceWarning: nil)
+        snapshot.showsSource = ShowScheduleSource(name: "Event", label: "Event", url: "https://example.invalid",
+            fetchedAt: now, sourceUpdatedAt: now, scheduleDate: night.date, stale: false, warning: nil, updateCadenceMinutes: 5)
+        let start = LiveShowtime(type: "Performance", startTime: now.addingTimeInterval(240), endTime: nil)
+        func listing(_ slot: LiveShowtime) throws -> ShowLineup.Listing {
+            snapshot.shows = [LiveShow(id: "night", name: "Night show", status: "SCHEDULED",
+                showtimes: [slot], nextShowAt: slot.startTime, nextShowEndAt: nil,
+                nextShowType: slot.type, sourceUpdatedAt: now)]
+            return try XCTUnwrap(ShowLineup(snapshot: snapshot, park: park, refreshFailed: false, at: now).listings.first)
+        }
+        XCTAssertNil(try listing(start).countdown)
+        snapshot.halloweenHorrorNights = HorrorNightSnapshot(night: night, scheduleCheckedAt: now, fetchedAt: now, houses: [])
+        let verified = try listing(start)
+        XCTAssertEqual(verified.period, .next)
+        XCTAssertEqual(verified.countdownMinutes, 4)
+        XCTAssertTrue(verified.canPlan(start))
+        let outside = LiveShowtime(type: "Performance", startTime: night.closingTime, endTime: nil)
+        let unverified = try listing(outside)
+        XCTAssertNil(unverified.countdown)
+        XCTAssertFalse(unverified.canPlan(outside))
     }
 
     func testShowSchedulePresentationDistinguishesUpcomingFinishedEmptyAndUnavailable() throws {

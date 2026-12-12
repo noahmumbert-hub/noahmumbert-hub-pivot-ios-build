@@ -14,12 +14,22 @@ struct RootView: View {
     @EnvironmentObject private var store: DashboardStore
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
 
+    @StateObject private var dayExperience = makeDayStore()
+
+    private static func makeDayStore() -> NativeDayExperienceStore {
 #if DEBUG
-    @StateObject private var dayExperience = PlanTestScenario.current?.makeStore() ?? NativeDayExperienceStore()
-#else
-    @StateObject private var dayExperience = NativeDayExperienceStore()
+        if let scenario = PlanTestScenario.current { return scenario.makeStore() }
+        // One review journey can save a performance. Keep the next launch
+        // independent, even if the previous test stopped before removing it.
+        if ProcessInfo.processInfo.arguments.contains("--dashboard-review") {
+            let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+            return NativeDayExperienceStore(directory: directory)
+        }
 #endif
+        return NativeDayExperienceStore()
+    }
 
     @State private var showParkPicker = false
     @State private var showAlertSettings = false
@@ -28,8 +38,6 @@ struct RootView: View {
     @AppStorage(RideSort.storageKey) private var rideSort: RideSort = .shortest
     @State private var rideQuery = ""
     @State private var selectedDockSection: DashboardSection = .waits
-    @State private var expandedShowIDs: Set<String> = []
-    @State private var showsHasRetainedWarning = false
 
     var body: some View {
         TabView(selection: $selectedDockSection) {
@@ -56,6 +64,18 @@ struct RootView: View {
         }
         .tint(accent)
         .pivotFixedNativeTabBar()
+        .overlay(alignment: .top) {
+            // A hidden navigation bar lets scrolled text pass behind the
+            // clock. Protect that strip without moving the header or the map.
+            if selectedDockSection != .map {
+                GeometryReader { geometry in
+                    let inset = geometry.safeAreaInsets.top
+                    Color.pivotBackground.frame(height: inset).offset(y: -inset)
+                }
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+            }
+        }
         .sensoryFeedback(.selection, trigger: selectedDockSection)
         .sheet(isPresented: $showSettings) { PivotSettingsView() }
         .sheet(isPresented: $showParkPicker) {
@@ -103,7 +123,7 @@ struct RootView: View {
                             Text("Wait times").font(.title2.bold())
                             Text("Choose your park to see current rides and waits.")
                                 .foregroundStyle(.secondary)
-                        }.padding(.horizontal, 14).padding(.top, 8)
+                        }.padding(.horizontal, PivotLayout.gutter).padding(.top, 8)
                     }.background(Color.pivotBackground)
                         .refreshable { await store.refreshNow() }
                 }
@@ -131,11 +151,7 @@ struct RootView: View {
             ParkMapView(park: store.selectedPark, snapshot: store.snapshot,
                         onChoosePark: { showParkPicker = true }, refreshFailed: store.errorMessage != nil,
                         isRefreshing: store.isRefreshing, onRefresh: { await store.refreshNow() },
-                        parkControls: AnyView(HStack(spacing: 8) {
-                            mapParkSwitch
-                            Spacer(minLength: 0)
-                            alertButton.background(.regularMaterial, in: Circle())
-                        }))
+                        parkControls: AnyView(mapParkSwitch))
                 .id(store.selectedPark?.id)
                 .toolbarBackground(.hidden, for: .tabBar)
                 .toolbar(.hidden, for: .navigationBar)
@@ -144,69 +160,25 @@ struct RootView: View {
 
     private var showsTab: some View {
         NavigationStack {
-            List {
-                Section {
-                    topChrome.parkDashboardHeaderRow()
-                }
-                if showsHasRetainedWarning, store.feedHealth().retainedGuidance != nil {
-                    Section { RetainedSnapshotNotice() }
-                }
-                if store.selectedPark != nil {
-                    Section {
-                        if let shows = store.snapshot?.showList, !shows.isEmpty {
-                            ForEach(shows) { show in
-                                showScheduleRow(show, referenceDate: Date(), compact: true)
-                                    .listRowInsets(EdgeInsets())
-                            }
-                        } else {
-                            VStack(alignment: .leading, spacing: 6) {
-                                Text(store.snapshot?.showSchedulePresentation().headline ?? "Updating today’s schedule").font(.headline)
-                                Text(store.snapshot?.showSchedulePresentation().detail ?? "Checking the daily entertainment provider.").foregroundStyle(.secondary)
-                            }
-                        }
-                    } header: {
-                        Text("Today’s shows").font(.title2.bold()).foregroundStyle(.primary)
-                            .textCase(nil).accessibilityAddTraits(.isHeader)
-                            .accessibilityIdentifier("shows-heading")
-                    }
-                    Section { Text(showScheduleSourceText(store.snapshot)).font(.caption).foregroundStyle(.secondary) }
-                } else {
-                    Section("Today’s shows") { Button("Choose a park for showtimes") { showParkPicker = true } }
-                }
-            }
-            .parkDashboardListStyle()
-            .toolbar(.hidden, for: .navigationBar)
-            .refreshable { await store.refreshNow() }
-            .onChange(of: store.selectedPark?.id) { _, _ in expandedShowIDs.removeAll() }
-            .onChange(of: store.snapshot?.showList.map(\.id)) { _, ids in expandedShowIDs.formIntersection(ids ?? []) }
-            .task(id: selectedDockSection) {
-                guard selectedDockSection == .shows else { return }
-                // Only a health-state boundary changes the List structure. Time can
-                // expire a saved schedule without leaving an empty native section.
-                while !Task.isCancelled {
-                    let retained = store.feedHealth().retainedGuidance != nil
-                    if showsHasRetainedWarning != retained { showsHasRetainedWarning = retained }
-                    do { try await Task.sleep(nanoseconds: 1_000_000_000) } catch { break }
-                }
-            }
+            ShowScheduleView(header: topChrome, dayExperience: dayExperience,
+                             onChoosePark: { showParkPicker = true })
+                .toolbar(.hidden, for: .navigationBar)
         }
     }
 
     private var moreTab: some View {
         NavigationStack {
-            Form {
+            List {
+                Section { topChrome.parkDashboardHeaderRow() }
                 Section {
-                    VStack(alignment: .leading, spacing: 16) {
-                        topChrome
-                        Text("More").font(.largeTitle.bold())
-                    }.padding(.bottom, 16).listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
-                }
-                Section {
+                    PivotSectionTitle("More")
                     Button { showSettings = true } label: { Label("Settings", systemImage: "gearshape") }
                     Button { showParkPicker = true } label: { Label("Park & location", systemImage: "mappin.and.ellipse") }
                     Button { showAlertSettings = true } label: { Label("Ride alerts & Live Activity", systemImage: "bell") }
-                } header: { Text("PIVOT") } footer: { Text("Manage your park, alerts, and app.") }
-                Section("Park information") {
+                }
+                .listRowBackground(Color.pivotSurface)
+                Section {
+                    PivotSectionTitle("Park information")
                     NavigationLink {
                         ScrollView { parkHoursCard.padding(16) }
                             .navigationTitle("Park hours & early entry").navigationBarTitleDisplayMode(.inline)
@@ -216,20 +188,24 @@ struct RootView: View {
                         ScrollView { dataMethod.padding(16) }.navigationTitle("Data & methods").navigationBarTitleDisplayMode(.inline)
                     } label: { Label("Data & methods", systemImage: "info.circle") }
                 }
-                Section("Current source") {
-                    Text(store.feedHealth().status).foregroundStyle(.secondary)
+                .listRowBackground(Color.pivotSurface)
+                Section {
+                    PivotSectionTitle("Current source")
+                    ActiveScreenTimeline(every: 15) { date in
+                        Text(store.feedHealth(at: date).status).font(.subheadline).foregroundStyle(Color.pivotMuted)
+                    }
                     Button("Refresh ride data now") { Task { await store.refreshNow() } }
                         .disabled(store.selectedPark == nil || store.isRefreshing)
                 }
-                Section { attributionFooter }
+                .listRowBackground(Color.pivotSurface)
+                Section { attributionFooter }.listRowBackground(Color.clear)
             }
-            .scrollContentBackground(.hidden)
-            .background(Color.pivotBackground)
-            .contentMargins(.top, 8, for: .scrollContent)
+            .parkDashboardListStyle()
             .navigationTitle("More")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar(.hidden, for: .navigationBar)
         }
+        .environment(\.pivotScreenIsActive, selectedDockSection == .data)
     }
 
     private var closuresScreen: some View {
@@ -259,10 +235,11 @@ struct RootView: View {
     private func dashboardTab(_ section: DashboardSection) -> some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
-                    topChrome
-                    RetainedSnapshotNotice()
-                    Text("Your day").font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
+                VStack(alignment: .leading, spacing: PivotLayout.sectionSpacing) {
+                    VStack(spacing: 0) {
+                        topChrome
+                        RetainedSnapshotNotice(topSpacing: PivotLayout.sectionSpacing)
+                    }
                     if store.selectedPark?.id == 65, store.snapshot?.parkId == 65,
                        let event = store.snapshot?.halloweenHorrorNights {
                         horrorNightSection(event, showHouses: false)
@@ -272,7 +249,7 @@ struct RootView: View {
                         onChoosePark: { showParkPicker = true }
                     )
                     attributionFooter
-                }.padding(.horizontal, 14).padding(.top, 8).padding(.bottom, 18)
+                }.padding(.horizontal, PivotLayout.gutter).padding(.top, 8).padding(.bottom, 18)
             }
             .clipped()
             .scrollDismissesKeyboard(.interactively)
@@ -490,24 +467,28 @@ struct RootView: View {
                     .foregroundStyle(accent)
                     .frame(width: 28)
                     .accessibilityHidden(true)
-                Text(store.selectedPark?.name ?? "Choose your park")
-                    .font(.headline)
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.7)
+                let title = store.selectedPark?.name ?? "Choose your park"
+                Group {
+                    if typeSize >= .accessibility3 {
+                        ViewThatFits(in: .horizontal) {
+                            Text(title).fixedSize()
+                            Text("Park").fixedSize()
+                        }
+                    } else {
+                        Text(title).lineLimit(2).minimumScaleFactor(0.7)
+                    }
+                }
+                .font(.headline)
                 Image(systemName: "chevron.down")
-                    .font(.caption.weight(.semibold))
+                    .font(.system(size: 12, weight: .semibold))
                     .accessibilityHidden(true)
             }
             .padding(.horizontal, 12)
             .frame(minHeight: 44)
-            .background(.regularMaterial, in: Capsule())
+            .pivotFloatingControl(in: Capsule())
             .contentShape(RoundedRectangle(cornerRadius: 14))
         }
         .buttonStyle(.plain)
-        // The embedded map must retain room for its search, zoom and Browse
-        // controls even at the largest accessibility text setting. The picker
-        // and accessibility label still expose the full park name.
-        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         .accessibilityLabel("Change park. Current park: \(store.selectedPark?.name ?? "none")")
     }
 
@@ -812,174 +793,6 @@ struct RootView: View {
         .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 
-    private var showsCard: some View {
-        let snapshot = store.snapshot
-        let shows = snapshot?.showList ?? []
-        let presentation = snapshot?.showSchedulePresentation()
-
-        return VStack(alignment: .leading, spacing: 12) {
-            if shows.isEmpty {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(presentation?.headline ?? "Updating today’s schedule")
-                        .font(.headline).foregroundStyle(.primary)
-                    Text(presentation?.detail ?? "Checking the daily entertainment provider.")
-                        .font(.subheadline).foregroundStyle(Color.pivotMuted)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .pivotCard(padding: 16)
-            } else {
-                HStack {
-                    Text("Today’s shows").font(.subheadline.weight(.semibold))
-                    Spacer()
-                    Text("\(shows.count) listed").font(.caption).foregroundStyle(Color.pivotMuted)
-                }
-                ForEach(shows) { show in
-                    showScheduleRow(show, referenceDate: Date())
-                        .background(Color.pivotSurface, in: RoundedRectangle(cornerRadius: 12))
-                }
-            }
-            Text(showScheduleSourceText(snapshot))
-                .font(.caption)
-                .foregroundStyle(Color.pivotMuted)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, 2)
-        }
-        .onChange(of: store.selectedPark?.rawValue) { _, _ in expandedShowIDs.removeAll() }
-        .onChange(of: shows.map(\.id)) { _, showIDs in
-            expandedShowIDs.formIntersection(showIDs)
-        }
-    }
-    @ViewBuilder
-    private func showScheduleRow(_ show: LiveShow, referenceDate: Date, compact: Bool = false) -> some View {
-        let isExpanded = expandedShowIDs.contains(show.id)
-        let rowPresentation = ShowScheduleRowFormatter.presentation(
-            for: show,
-            referenceDate: referenceDate
-        )
-        let countLabel = rowPresentation.countLabel
-        let statusLabel = rowPresentation.statusLabel
-
-        VStack(alignment: .leading, spacing: 0) {
-            Button {
-                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.18)) {
-                    if isExpanded { expandedShowIDs.remove(show.id) }
-                    else { expandedShowIDs.insert(show.id) }
-                }
-            } label: {
-                HStack(spacing: 10) {
-                    Image(systemName: "sparkles")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(accent)
-                        .frame(width: 36, height: 36)
-                        .background(accent.opacity(0.14))
-                        .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
-
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(show.name)
-                            .font(.body.weight(.semibold))
-                            .foregroundStyle(.primary)
-                            .fixedSize(horizontal: false, vertical: true)
-                        Text(statusLabel)
-                            .font(.caption)
-                            .foregroundStyle(.primary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-
-                    Spacer(minLength: 4)
-                    Image(systemName: "chevron.down")
-                        .font(.caption.weight(.bold))
-                        .foregroundStyle(isExpanded ? accent : Color.secondary)
-                        .rotationEffect(isExpanded ? .degrees(180) : .zero)
-                        .animation(reduceMotion ? nil : .easeInOut(duration: 0.18), value: isExpanded)
-                        .accessibilityHidden(true)
-                }
-                .padding(.horizontal, compact ? 12 : 16)
-                .padding(.vertical, compact ? 6 : 16)
-                .frame(minHeight: compact ? 44 : 58)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("show-disclosure-\(show.id)")
-            .accessibilityLabel("\(show.name). \(statusLabel). \(countLabel)")
-            .accessibilityValue(isExpanded ? "Expanded" : "Collapsed")
-            .accessibilityHint(isExpanded ? "Double tap to hide showtimes" : "Double tap to show all showtimes")
-
-            if isExpanded {
-                if show.sortedShowtimes.isEmpty {
-                    Text("No timed performances in today’s published schedule")
-                        .font(.caption)
-                        .foregroundStyle(.primary)
-                        .padding(.leading, 16)
-                        .padding(.trailing, 14)
-                        .padding(.bottom, 13)
-                } else {
-                    ShowTimeFlowLayout(spacing: 7) {
-                        ForEach(show.sortedShowtimes) { showtime in
-                            Button {
-                                guard let park = store.selectedPark else { return }
-                                do {
-                                    try dayExperience.addShow(show, showtime: showtime, park: park, now: Date())
-                                    store.toastMessage = "\(show.name) added to Plan. No reservation made."
-                                } catch {
-                                    store.toastMessage = error.localizedDescription
-                                }
-                            } label: {
-                                VStack(alignment: .leading, spacing: 3) {
-                                    Text(ShowScheduleRowFormatter.pillLabel(for: showtime))
-                                    Text(showtime.endTime == nil || showtime.endTime == showtime.startTime ? "+ Plan · reserve 30 min" : "+ Add to Plan")
-                                        .font(.caption2)
-                                }
-                            }
-                                .buttonStyle(.plain)
-                                .disabled(showtime.startTime <= referenceDate)
-                                .font(.caption.weight(.semibold).monospacedDigit())
-                                .foregroundStyle(.primary)
-                                .fixedSize(horizontal: false, vertical: true)
-                                .padding(.horizontal, 9)
-                                .padding(.vertical, 6)
-                                .background(Color.pivotSurfaceRaised)
-                                .overlay {
-                                    Capsule()
-                                        .stroke(Color.pivotBorder, lineWidth: 1)
-                                }
-                                .clipShape(Capsule())
-                                .accessibilityIdentifier("showtime-\(show.id)-\(showtime.id)")
-                                .accessibilityLabel(ShowScheduleRowFormatter.accessibilityLabel(for: showtime))
-                        }
-                    }
-                    .padding(.leading, 16)
-                    .padding(.trailing, 14)
-                    .padding(.bottom, 13)
-                    .accessibilityElement(children: .contain)
-                    .accessibilityLabel("\(show.name) showtimes")
-                }
-            }
-        }
-        .accessibilityElement(children: .contain)
-    }
-
-    private func showScheduleEyebrow(for state: ShowScheduleState?) -> String {
-        let parkName = (store.selectedPark?.name ?? "SELECTED PARK").uppercased()
-        switch state {
-        case .upcoming:
-            return "NEXT SHOW AT \(parkName)"
-        case .finishedForToday, .noScheduledPerformances:
-            return "TODAY AT \(parkName)"
-        case .providerUnavailable:
-            return "SCHEDULE STATUS"
-        case nil:
-            return "CHECKING \(parkName)"
-        }
-    }
-
-    private func showScheduleSourceText(_ snapshot: LiveParkSnapshot?) -> String {
-        guard let snapshot else {
-            return "Daily entertainment schedule · checking for updates"
-        }
-        let staleLabel = snapshot.showScheduleIsStale ? " · saved schedule" : ""
-        return "\(snapshot.showScheduleSourceLabel) · updated \(ParkTimeFormatter.dateTime(snapshot.showScheduleSourceUpdatedAt))\(staleLabel)"
-    }
-
     private var dataMethod: some View {
         DisclosureGroup {
             VStack(alignment: .leading, spacing: 13) {
@@ -1069,19 +882,17 @@ struct RootView: View {
 
     private func toastView(_ message: String) -> some View {
         HStack(spacing: 10) {
-            Image(systemName: "bell.badge.fill")
+            Image(systemName: "info.circle.fill")
                 .foregroundStyle(Color.pivotMint)
+                .accessibilityHidden(true)
             Text(message)
                 .font(.subheadline.weight(.semibold))
+                .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
         }
         .padding(14)
-        .background(.ultraThinMaterial)
-        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .stroke(Color.pivotBorder, lineWidth: 1)
-        }
+        .pivotFloatingControl(in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .allowsHitTesting(false)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isStaticText)
     }
@@ -1788,77 +1599,6 @@ private struct FavoriteRidePickerSheet: View {
         case .parkInactive: "Park not active"
         case .stale: "Status unavailable"
         case .unknown: "Status unavailable"
-        }
-    }
-}
-
-private struct ShowTimeFlowLayout: Layout {
-    let spacing: CGFloat
-
-    private func fittedSize(_ subview: LayoutSubview, availableWidth: CGFloat) -> CGSize {
-        let ideal = subview.sizeThatFits(.unspecified)
-        guard ideal.width > availableWidth else { return ideal }
-        return subview.sizeThatFits(ProposedViewSize(width: availableWidth, height: nil))
-    }
-
-    func sizeThatFits(
-        proposal: ProposedViewSize,
-        subviews: Subviews,
-        cache: inout ()
-    ) -> CGSize {
-        let maximumWidth = proposal.width ?? .infinity
-        var rowWidth: CGFloat = 0
-        var rowHeight: CGFloat = 0
-        var totalHeight: CGFloat = 0
-        var contentWidth: CGFloat = 0
-
-        for subview in subviews {
-            let size = fittedSize(subview, availableWidth: maximumWidth)
-            let nextWidth = rowWidth == 0 ? size.width : rowWidth + spacing + size.width
-            if nextWidth > maximumWidth, rowWidth > 0 {
-                totalHeight += rowHeight + spacing
-                contentWidth = max(contentWidth, rowWidth)
-                rowWidth = size.width
-                rowHeight = size.height
-            } else {
-                rowWidth = nextWidth
-                rowHeight = max(rowHeight, size.height)
-            }
-        }
-
-        contentWidth = max(contentWidth, rowWidth)
-        totalHeight += rowHeight
-        return CGSize(
-            width: proposal.width ?? contentWidth,
-            height: totalHeight
-        )
-    }
-
-    func placeSubviews(
-        in bounds: CGRect,
-        proposal: ProposedViewSize,
-        subviews: Subviews,
-        cache: inout ()
-    ) {
-        var x = bounds.minX
-        var y = bounds.minY
-        var rowHeight: CGFloat = 0
-
-        for subview in subviews {
-            let size = fittedSize(subview, availableWidth: bounds.width)
-            if x > bounds.minX, x + size.width > bounds.maxX {
-                x = bounds.minX
-                y += rowHeight + spacing
-                rowHeight = 0
-            }
-
-            subview.place(
-                at: CGPoint(x: x, y: y),
-                anchor: .topLeading,
-                proposal: ProposedViewSize(size)
-            )
-            x += size.width + spacing
-            rowHeight = max(rowHeight, size.height)
         }
     }
 }

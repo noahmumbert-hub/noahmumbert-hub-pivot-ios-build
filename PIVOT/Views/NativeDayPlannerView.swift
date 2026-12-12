@@ -3,6 +3,7 @@ import SwiftUI
 /// Replaces the old private DayPlannerView within the existing Plan tab.
 struct NativeDayPlannerView: View {
     @Environment(\.pivotAccent) private var accent
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.pivotScreenIsActive) private var isActive
     @EnvironmentObject private var dashboard: DashboardStore
     private var park: FloridaPark? { dashboard.selectedPark }
@@ -21,15 +22,24 @@ struct NativeDayPlannerView: View {
     @State private var removePack = false
     @State private var message: String?
 
+    private var actionLayout: AnyLayout {
+        typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+            : AnyLayout(HStackLayout(spacing: 8))
+    }
+
     var body: some View {
         TimelineView(.periodic(from: .now, by: 15)) { context in
-            VStack(alignment: .leading, spacing: 18) {
+            VStack(alignment: .leading, spacing: PivotLayout.sectionSpacing) {
                 if let park {
                     content(park: park, now: context.date)
                 } else {
                     Button(action: onChoosePark) {
-                        Label("Choose a park to build your day", systemImage: "map")
-                            .frame(maxWidth: .infinity, minHeight: 44).pivotCard()
+                        VStack(alignment: .leading, spacing: 8) {
+                            PivotSectionTitle("Your day")
+                            Label("Choose a park to build your day", systemImage: "map")
+                        }
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).pivotCard()
                     }.buttonStyle(.plain)
                 }
             }
@@ -55,7 +65,7 @@ struct NativeDayPlannerView: View {
         let displayed = route ?? session?.route
         let pack = experience.pack(for: park)
 
-        VStack(alignment: .leading, spacing: 18) {
+        VStack(alignment: .leading, spacing: PivotLayout.sectionSpacing) {
             if let session, let review {
                 changes(session, review: review, day: day, park: park, feed: feed)
             }
@@ -63,36 +73,43 @@ struct NativeDayPlannerView: View {
                 Text(message).font(.callout).foregroundStyle(accent).accessibilityAddTraits(.updatesFrequently)
             }
             if let warning = experience.storageMessage {
-                Label(warning, systemImage: "exclamationmark.triangle").font(.callout).foregroundStyle(.orange)
+                Label(warning, systemImage: "exclamationmark.triangle").font(.callout).foregroundStyle(Color.pivotWarning)
             }
-            VStack(spacing: 0) {
-                HStack {
+            VStack(alignment: .leading, spacing: 4) {
+                PivotSectionTitle("Your day")
+                let layout = typeSize.isAccessibilitySize
+                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+                    : AnyLayout(HStackLayout(spacing: 8))
+                layout {
                     Label("\(favorites.count) favorite rides", systemImage: "star").font(.subheadline.bold())
-                    Spacer()
-                    Button(favorites.isEmpty ? "Choose" : "Edit") { showFavorites = true }
-                        .disabled(current == nil && pack == nil && favorites.isEmpty)
-                        .accessibilityIdentifier("native-day-favorites")
+                    if !typeSize.isAccessibilitySize { Spacer() }
+                    Button { showFavorites = true } label: {
+                        Text(favorites.isEmpty ? "Choose" : "Edit").pivotTouchTarget()
+                    }
+                    .disabled(current == nil && pack == nil && favorites.isEmpty)
+                    .accessibilityIdentifier("native-day-favorites")
                 }.frame(minHeight: 44)
                 Divider()
                 DisclosureGroup {
                     VStack(alignment: .leading, spacing: 12) {
-                        Button("Edit visit times") { showWindow = true }.frame(minHeight: 44)
+                        Button("Edit visit times") { showWindow = true }.buttonStyle(PivotTextButtonStyle())
                         startPicker(park: park, rides: current?.rides ?? [], day: day, now: now)
                         Text("Times use \(park.timeZone.identifier). Manual starting point; land centers and walking times are approximate.")
                             .font(.caption).foregroundStyle(Color.pivotMuted)
                     }.padding(.top, 8)
                 } label: {
-                    HStack {
+                    layout {
                         Text("Visit & starting point")
-                        Spacer()
+                        if !typeSize.isAccessibilitySize { Spacer() }
                         Text("\(time(window.start, park))–\(time(window.end, park))")
                             .font(.caption).foregroundStyle(Color.pivotMuted)
-                    }.font(.subheadline).frame(minHeight: 44)
+                    }.font(.subheadline).fixedSize(horizontal: false, vertical: true).frame(minHeight: 44)
                 }
-            }.tint(accent).pivotCard(padding: 14)
+                Divider()
+                constraintEditor(park: park, rides: feed.isLive ? feed.rides : current?.rides ?? [], day: day, window: window,
+                                 favorites: favorites, now: now, route: feed.isLive ? displayed : nil)
+            }.tint(accent).pivotCard(padding: PivotLayout.gutter)
 
-            constraintEditor(park: park, rides: feed.isLive ? feed.rides : current?.rides ?? [], day: day, window: window,
-                             favorites: favorites, now: now, route: feed.isLive ? displayed : nil)
             if let displayed {
                 routeCard(displayed, park: park, day: day, feed: feed, favorites: favorites, timed: route != nil)
             } else {
@@ -105,23 +122,36 @@ struct NativeDayPlannerView: View {
                 ForEach(route.commitments) { stop in
                     ForEach(stop.warnings, id: \.self) { warning in
                         Label("\(stop.commitment.title): \(warning)", systemImage: "exclamationmark.triangle")
-                            .font(.caption).foregroundStyle(.orange)
+                            .font(.caption).foregroundStyle(Color.pivotWarning)
                     }
                 }
             }
-            DisclosureGroup("Fixed stops · \(day.commitments.count)") {
-                commitments(park: park, day: day, route: route, window: window, now: now).padding(.top, 8)
+            VStack(alignment: .leading, spacing: 4) {
+                DisclosureGroup("Fixed stops · \(day.commitments.count)") {
+                    commitments(park: park, day: day, route: route, window: window, now: now).padding(.top, 8)
+                }
+                Divider()
+                DisclosureGroup((day.mustDoIDs ?? []).isEmpty ? "All favorites & progress" : "Favorites, must-dos & progress") {
+                    progress(park: park, rides: current?.rides ?? [], savedRides: pack?.rides ?? [], favorites: favorites.union(day.mustDoIDs ?? []), day: day, now: now).padding(.top, 8)
+                }
+                Divider()
+                DisclosureGroup("Crowds & predicted waits") {
+                    VStack(spacing: 8) {
+                        NativeParkCrowdOverview()
+                        Divider()
+                        NativePlanWaitForecasts()
+                    }.padding(.vertical, 8)
+                }
+                Divider()
+                DisclosureGroup("Offline day pack") {
+                    offlineCard(park: park, snapshot: current, route: route, pack: pack, sourceIsLive: feed.isLive, now: now).padding(.top, 8)
+                }
             }
-            DisclosureGroup((day.mustDoIDs ?? []).isEmpty ? "All favorites & progress" : "Favorites, must-dos & progress") {
-                progress(park: park, rides: current?.rides ?? [], savedRides: pack?.rides ?? [], favorites: favorites.union(day.mustDoIDs ?? []), day: day, now: now).padding(.top, 8)
-            }
-            DisclosureGroup("Crowds & predicted waits") {
-                VStack(spacing: 14) { NativeParkCrowdOverview(); NativePlanWaitForecasts() }.padding(.top, 8)
-            }
-            DisclosureGroup("Offline day pack") {
-                offlineCard(park: park, snapshot: current, route: route, pack: pack, sourceIsLive: feed.isLive, now: now).padding(.top, 8)
-            }
+            .padding(.horizontal, PivotLayout.gutter)
+            .padding(.vertical, 6)
+            .pivotCard(padding: 0)
         }
+        .disclosureGroupStyle(PivotDisclosureStyle())
         .onChange(of: session) { _, _ in constraintPreview = nil }
         .onChange(of: favorites) { _, _ in constraintPreview = nil }
         .onChange(of: draft, initial: true) { _, first in
@@ -291,7 +321,7 @@ struct NativeDayPlannerView: View {
                         perform { try experience.clearRoutePreferences(park: park, now: now) }
                     }
                 }
-            }.padding(.top, 8)
+            }.buttonStyle(PivotTextButtonStyle()).padding(.top, 8)
         }
     }
 
@@ -327,33 +357,35 @@ struct NativeDayPlannerView: View {
     private func commitments(park: FloridaPark, day: NativeDayState, route: NativeDayRoute?,
                              window: (start: Date, end: Date), now: Date) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack {
+            actionLayout {
                 Text("Keep time for").font(.headline)
-                Spacer()
-                Button("Add stop") { showCommitment = true }.accessibilityIdentifier("native-day-add-stop")
+                if !typeSize.isAccessibilitySize { Spacer() }
+                Button { showCommitment = true } label: {
+                    Text("Add stop").pivotTouchTarget()
+                }.accessibilityIdentifier("native-day-add-stop")
             }
             Text("Add shows from Shows, or reserve lunch and manual return windows. Nothing is booked.")
                 .font(.caption).foregroundStyle(Color.pivotMuted)
             if day.commitments.isEmpty { Text("No fixed stops yet").font(.subheadline).foregroundStyle(Color.pivotMuted) }
             ForEach(day.commitments.sorted { $0.startAt < $1.startAt }) { item in
                 VStack(alignment: .leading, spacing: 6) {
-                    HStack(alignment: .top) {
+                    actionLayout {
                         Text(item.title).font(.subheadline.bold())
-                        Spacer()
+                        if !typeSize.isAccessibilitySize { Spacer() }
                         Button("Remove", role: .destructive) {
                             perform { try experience.removeCommitment(id: item.id, park: park, now: now) }
-                        }.font(.caption).frame(minHeight: 44).accessibilityLabel("Remove \(item.title)")
+                        }.font(.caption).buttonStyle(PivotTextButtonStyle()).accessibilityLabel("Remove \(item.title)")
                     }
                     Text("\(time(item.startAt, park))–\(time(item.endAt, park)) · \(item.bufferMinutes) min early")
                         .font(.caption).foregroundStyle(Color.pivotMuted)
                     if let scheduled = route?.commitments.first(where: { $0.id == item.id }) {
                         Text("Leave by \(time(scheduled.leaveBy, park)) · reserve \(scheduled.transferMinutes) min walking")
                             .font(.caption)
-                        ForEach(scheduled.warnings, id: \.self) { Text($0).font(.caption).foregroundStyle(.orange) }
+                        ForEach(scheduled.warnings, id: \.self) { Text($0).font(.caption).foregroundStyle(Color.pivotWarning) }
                     } else if item.endAt <= now {
                         Text("This stop has ended").font(.caption).foregroundStyle(Color.pivotMuted)
                     } else if item.startAt >= window.end || item.endAt <= window.start {
-                        Text("Outside your visit window").font(.caption).foregroundStyle(.orange)
+                        Text("Outside your visit window").font(.caption).foregroundStyle(Color.pivotWarning)
                     } else {
                         Text("Walking and timing check needs a fresh park update").font(.caption).foregroundStyle(Color.pivotMuted)
                     }
@@ -362,7 +394,7 @@ struct NativeDayPlannerView: View {
                 }
                 if item.id != day.commitments.sorted(by: { $0.startAt < $1.startAt }).last?.id { Divider() }
             }
-        }.pivotCard()
+        }.padding(.bottom, 8)
     }
 
     private func progress(park: FloridaPark, rides: [LiveRide], savedRides: [NativeOfflineRide], favorites: Set<Int>,
@@ -382,11 +414,11 @@ struct NativeDayPlannerView: View {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(names[id] ?? "Saved favorite #\(id)").font(.subheadline.bold())
                     if day.mustDoIDs?.contains(id) == true { mustDoLabel }
-                    HStack {
+                    actionLayout {
                         if let state = day.progress[id] {
                             Label(state == .done ? "Done" : "Skipped", systemImage: state == .done ? "checkmark.circle.fill" : "forward.end")
                                 .font(.caption).foregroundStyle(accent)
-                            Spacer()
+                            if !typeSize.isAccessibilitySize { Spacer() }
                             Button("Undo") { perform { try experience.setProgress(nil, rideID: id, park: park, now: now) } }
                                 .accessibilityLabel("Undo \(names[id] ?? "favorite")")
                                 .accessibilityIdentifier("progress-undo-\(id)")
@@ -394,16 +426,16 @@ struct NativeDayPlannerView: View {
                             Button("Done") { perform { try experience.setProgress(.done, rideID: id, park: park, now: now) } }
                                 .accessibilityLabel("Mark \(names[id] ?? "favorite") done")
                                 .accessibilityIdentifier("progress-done-\(id)")
-                            Spacer()
+                            if !typeSize.isAccessibilitySize { Spacer() }
                             Button("Skip today") { perform { try experience.setProgress(.skip, rideID: id, park: park, now: now) } }
                                 .accessibilityLabel("Skip \(names[id] ?? "favorite") today")
                                 .accessibilityIdentifier("progress-skip-\(id)")
                         }
-                    }.buttonStyle(.bordered).controlSize(.regular)
+                    }.buttonStyle(.bordered).controlSize(.large)
                 }.padding(.vertical, 4)
                 if id != ids.last { Divider() }
             }
-        }.pivotCard()
+        }.padding(.bottom, 8)
     }
 
     private var mustDoLabel: some View {
@@ -417,7 +449,7 @@ struct NativeDayPlannerView: View {
         let selected = favorites.union(day.mustDoIDs ?? [])
         let remaining = route.stops.filter { selected.contains($0.id) && day.progress[$0.id] == nil }
         return VStack(alignment: .leading, spacing: 14) {
-            Text("Remaining route").font(.title2.bold())
+            PivotSectionTitle("Remaining route")
             if timed {
                 Text("\(remaining.count) rides · about \(route.plannedMinutes) min · \(route.walkMinutes) min walking")
                     .font(.subheadline).foregroundStyle(accent)
@@ -430,20 +462,20 @@ struct NativeDayPlannerView: View {
                 Text("Saved order · \(time(route.generatedAt, park)) · Timing unverified")
                     .font(.subheadline).foregroundStyle(.secondary)
             }
-            if now >= (day.visitEnd ?? route.endAt) { Text("Your visit window has ended. Edit it to plan more rides.").font(.callout).foregroundStyle(.orange) }
+            if now >= (day.visitEnd ?? route.endAt) { Text("Your visit window has ended. Edit it to plan more rides.").font(.callout).foregroundStyle(Color.pivotWarning) }
             else if route.remainingRideCount == 0 { Text("No remaining favorites. Add rides or undo a completed/skipped ride to plan again.").font(.callout) }
             if timed && !route.cutRideIDs.isEmpty {
                 Text("Off this route: \(route.cutRideIDs.map { names[$0] ?? "#\($0)" }.joined(separator: ", "))")
-                    .font(.callout).foregroundStyle(.orange)
+                    .font(.callout).foregroundStyle(Color.pivotWarning)
                 Text("Open Plan with constraints to preview a new order.").font(.footnote).foregroundStyle(.secondary)
             }
             if timed && !route.unavailableRideIDs.isEmpty {
                 Text("Currently unavailable or missing a posted wait: \(route.unavailableRideIDs.map { names[$0] ?? "#\($0)" }.joined(separator: ", "))")
-                    .font(.callout).foregroundStyle(.orange)
+                    .font(.callout).foregroundStyle(Color.pivotWarning)
             }
             if timed && !route.missingRideIDs.isEmpty {
                 Text("\(route.missingRideIDs.count) saved favorite(s) aren’t in this feed. They remain saved and are not counted as finished.")
-                    .font(.caption).foregroundStyle(.orange)
+                    .font(.caption).foregroundStyle(Color.pivotWarning)
             }
             ForEach(Array(remaining.enumerated()), id: \.element.id) { index, stop in
                 VStack(alignment: .leading, spacing: 4) {
@@ -466,13 +498,13 @@ struct NativeDayPlannerView: View {
                         Text("Saved wait \(stop.expectedWaitMinutes) min · \(stop.walkMinutes) min walk")
                             .font(.caption).foregroundStyle(.secondary).accessibilityIdentifier("plan-saved-\(stop.id)")
                     }
-                    HStack {
+                    actionLayout {
                         Button("Done") { perform { try experience.setProgress(.done, rideID: stop.rideID, park: park, now: now) } }
                             .accessibilityLabel("Mark \(stop.rideName) done")
-                        Spacer()
+                        if !typeSize.isAccessibilitySize { Spacer() }
                         Button("Skip today") { perform { try experience.setProgress(.skip, rideID: stop.rideID, park: park, now: now) } }
                             .accessibilityLabel("Skip \(stop.rideName) today")
-                    }.buttonStyle(.bordered).controlSize(.regular).padding(.top, 6)
+                    }.buttonStyle(.bordered).controlSize(.large).padding(.top, 6)
                 }
                 if stop.id != remaining.last?.id { Divider() }
             }
@@ -495,25 +527,25 @@ struct NativeDayPlannerView: View {
                     try experience.savePack(snapshot: snapshot, park: park, route: route, sourceIsLive: sourceIsLive, now: now)
                     message = "Day pack saved on this device. It opens without a connection."
                 }
-            }.buttonStyle(.borderedProminent).disabled(!sourceIsLive || snapshot == nil)
+            }.buttonStyle(.borderedProminent).controlSize(.large).disabled(!sourceIsLive || snapshot == nil)
                 .accessibilityIdentifier("native-day-save-pack")
             if let pack {
                 Text("Saved \(ParkTimeFormatter.dateTime(pack.savedAt, timeZone: park.timeZone)) · visit \(pack.localDay)")
                     .font(.caption).foregroundStyle(Color.pivotMuted)
                 Text("Saved waits are never live. Schedules and operating conditions may change. No offline reopening forecasts.")
-                    .font(.caption).foregroundStyle(.orange)
-                Button("Open saved day pack") { showPack = true }.buttonStyle(.bordered)
+                    .font(.caption).foregroundStyle(Color.pivotWarning)
+                Button("Open saved day pack") { showPack = true }.buttonStyle(.bordered).controlSize(.large)
                     .accessibilityIdentifier("native-day-open-pack")
-                Button("Remove saved pack", role: .destructive) { removePack = true }.font(.caption).frame(minHeight: 44)
+                Button("Remove saved pack", role: .destructive) { removePack = true }.font(.caption).buttonStyle(PivotTextButtonStyle())
             } else {
                 Text("Save while connected before your visit. Up to 2 MB per park, 24 MB total; saved packs are not automatically replaced.")
                     .font(.caption).foregroundStyle(Color.pivotMuted)
                 if experience.hasPackFile(for: park) {
                     Button("Remove unreadable saved pack", role: .destructive) { removePack = true }
-                        .font(.caption).frame(minHeight: 44)
+                        .font(.caption).buttonStyle(PivotTextButtonStyle())
                 }
             }
-        }.pivotCard()
+        }.padding(.bottom, 8)
     }
 
     private func time(_ value: Date, _ park: FloridaPark) -> String { ParkTimeFormatter.time(value, timeZone: park.timeZone) }
@@ -615,7 +647,7 @@ private struct NativeVisitWindowEditor: View {
                 DatePicker("Departure", selection: $end)
                 Text("Times are in \(park.timeZone.identifier). Choose the following date explicitly for an overnight visit. Planning uses at most 14 hours per segment.")
                     .font(.caption)
-                if let error { Text(error).foregroundStyle(.orange) }
+                if let error { Text(error).foregroundStyle(Color.pivotWarning) }
             }.environment(\.timeZone, park.timeZone)
                 .navigationTitle("Visit window")
                 .toolbar {
@@ -675,7 +707,7 @@ private struct NativeCommitmentEditor: View {
                 } footer: {
                     Text("A return window reserves the entire interval. Shorten it to the time you intend to use. Times use \(park.timeZone.identifier); select the next date for an overnight stop. Nothing is booked.")
                 }
-                if let error { Text(error).foregroundStyle(.orange) }
+                if let error { Text(error).foregroundStyle(Color.pivotWarning) }
             }.environment(\.timeZone, park.timeZone)
                 .navigationTitle("Keep time for")
                 .toolbar {
@@ -709,14 +741,14 @@ struct NativeOfflineDayPackView: View {
                         Text(pack.parkName).font(.title.bold())
                         Text("Saved day pack · visit \(pack.localDay)").font(.headline)
                         if let park = FloridaPark(rawValue: pack.parkID), NativeDayPlanning.localDay(park: park, at: Date()) != pack.localDay {
-                            Text("This pack is from a different park day. Check its dates before using the saved route or showtimes.").foregroundStyle(.orange)
+                            Text("This pack is from a different park day. Check its dates before using the saved route or showtimes.").foregroundStyle(Color.pivotWarning)
                         }
                         Text("Saved \(ParkTimeFormatter.dateTime(pack.savedAt, timeZone: zone))")
                         Text("Park data fetched \(ParkTimeFormatter.dateTime(pack.fetchedAt, timeZone: zone))")
                         Text("Wait source updated \(ParkTimeFormatter.dateTime(pack.sourceUpdatedAt, timeZone: zone))")
                         Text("Show source updated \(ParkTimeFormatter.dateTime(pack.showSourceUpdatedAt, timeZone: zone))")
                         Text("Saved waits are never live. This snapshot does not update automatically and contains no reopening forecasts. Verify schedules and operating conditions in the park.")
-                            .foregroundStyle(.orange)
+                            .foregroundStyle(Color.pivotWarning)
                     }.font(.caption).pivotCard()
                     if let hours = pack.hours, let regular = hours.regular {
                         Text("Saved park hours · \(hours.date): \(time(regular.openingTime))–\(time(regular.closingTime))")
@@ -759,7 +791,7 @@ struct NativeOfflineDayPackView: View {
                     Text("\(time(item.startAt))–\(time(item.endAt)) · \(item.bufferMinutes) min early").font(.caption)
                     if let stop = pack.route?.commitments.first(where: { $0.id == item.id }) {
                         Text("Saved leave-by \(time(stop.leaveBy)) · \(stop.transferMinutes) min walk").font(.caption)
-                        ForEach(stop.warnings, id: \.self) { Text($0).font(.caption).foregroundStyle(.orange) }
+                        ForEach(stop.warnings, id: \.self) { Text($0).font(.caption).foregroundStyle(Color.pivotWarning) }
                     }
                     if let note = item.note { Text(note).font(.caption).foregroundStyle(Color.pivotMuted) }
                 }
@@ -779,7 +811,7 @@ struct NativeOfflineDayPackView: View {
                 DisclosureGroup {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Saved status: \(ride.savedStatus) · saved wait: \(ride.savedWaitMinutes.map { "\($0) min" } ?? "not available")")
-                            .font(.caption).foregroundStyle(.orange)
+                            .font(.caption).foregroundStyle(Color.pivotWarning)
                         Text("Source observation: \(ParkTimeFormatter.dateTime(ride.sourceUpdatedAt, timeZone: zone))").font(.caption)
                         if let details = ride.details {
                             Text("Reference reviewed \(details.reviewedAt)").font(.caption).foregroundStyle(Color.pivotMuted)

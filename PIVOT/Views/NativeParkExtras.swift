@@ -591,39 +591,6 @@ enum WaitHistoryPresentation {
     }
 }
 
-/// Keep the disclosure's toggle inside its header. The default List disclosure
-/// hit region can also receive taps intended for controls in expanded content.
-private struct WaitHistoryDisclosureStyle: DisclosureGroupStyle {
-    let identifier: String
-    let chevronSize: CGFloat
-
-    func makeBody(configuration: Configuration) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Button {
-                withAnimation { configuration.isExpanded.toggle() }
-            } label: {
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    configuration.label
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Image(systemName: configuration.isExpanded ? "chevron.down" : "chevron.right")
-                        .font(.system(size: chevronSize, weight: .semibold)).foregroundStyle(.tint)
-                        .accessibilityHidden(true)
-                }
-                .frame(minHeight: 44, alignment: .leading)
-                .fixedSize(horizontal: false, vertical: true)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .fixedSize(horizontal: false, vertical: true)
-            .accessibilityIdentifier(identifier)
-            .accessibilityValue(configuration.isExpanded ? "Expanded" : "Collapsed")
-            if configuration.isExpanded { configuration.content }
-        }
-        .fixedSize(horizontal: false, vertical: true)
-    }
-}
-
 /// Insert as a disclosure below a row's main button, and as its own detail card.
 /// Every dot retains its observed time and value. Samples use equal horizontal
 /// spacing so clustered polling times never obscure labels; no values are interpolated.
@@ -676,7 +643,7 @@ struct NativeWaitHistoryView: View {
                             } label: {
                                 Text("Sample times").frame(minHeight: 44, alignment: .leading)
                             }.font(.caption)
-                                .disclosureGroupStyle(WaitHistoryDisclosureStyle(
+                                .disclosureGroupStyle(PivotDisclosureStyle(
                                     identifier: "wait-history-sample-toggle-\(ride.id)", chevronSize: min(disclosureChevronSize, 20)))
                         }
                         Divider()
@@ -697,7 +664,7 @@ struct NativeWaitHistoryView: View {
                     .frame(minHeight: 44, alignment: .leading)
             }
             .tint(accent)
-            .disclosureGroupStyle(WaitHistoryDisclosureStyle(
+            .disclosureGroupStyle(PivotDisclosureStyle(
                 identifier: "wait-history-toggle-\(ride.id)", chevronSize: min(disclosureChevronSize, 20)))
         }
         .accessibilityElement(children: .contain)
