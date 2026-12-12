@@ -664,6 +664,7 @@ struct NativeWaitHistoryView: View {
     var body: some View {
         TimelineView(.periodic(from: .now, by: 60)) { context in
             let samples = WaitHistoryPresentation.samples(ride.waitHistory, at: context.date)
+            let historyLabel = "Recent observed waits · \(samples.count) \(samples.count == 1 ? "sample" : "samples")"
             DisclosureGroup(isExpanded: $expanded) {
                 // A collapsed ride must not construct a chart or resolve its forecast.
                 if expanded {
@@ -703,13 +704,14 @@ struct NativeWaitHistoryView: View {
                 }
             } label: {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    if initiallyExpanded {
+                    if initiallyExpanded && !type.isAccessibilitySize {
                         PivotSectionTitle("Recent waits")
+                            .accessibilityLabel(historyLabel)
                     } else {
                         Image(systemName: "chart.bar.fill")
                             .font(.system(size: min(disclosureIconSize, 24), weight: .medium))
                             .accessibilityHidden(true)
-                        Text("Recent observed waits · \(samples.count) \(samples.count == 1 ? "sample" : "samples")")
+                        Text(historyLabel)
                             .lineLimit(nil).fixedSize(horizontal: false, vertical: true)
                             .accessibilityIdentifier("wait-history-title-\(ride.id)")
                     }

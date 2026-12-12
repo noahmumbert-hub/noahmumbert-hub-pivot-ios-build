@@ -2136,19 +2136,20 @@ final class PIVOTUITests: XCTestCase {
                 return
             }
             if area.contains(frame) && element.isHittable { return }
-            // A full-window flick overshot these short rights links in run178.
-            // Move at most120pt toward the measured target, holding at the end
-            // so the next poll observes its resting position, not a fly-by.
+            // Cross long sections in measured steps. Close to the target, a
+            // shorter drag and a pause keep small links in the visible area.
             let offset = frame.midY - area.midY
             guard abs(offset) >= 1, frame.height <= area.height else {
                 XCTFail("The complete artwork text must fit inside the foreground detail viewport", file: file, line: line)
                 return
             }
-            let movement = min(120, min(area.height * 0.25, max(20, abs(offset)))) * (offset < 0 ? -1 : 1)
+            let distant = abs(offset) > area.height * 0.78
+            let distance = distant ? area.height * 0.60 : min(120, min(area.height * 0.25, max(20, abs(offset))))
+            let movement = distance * (offset < 0 ? -1 : 1)
             let start = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(
                 dx: area.midX - window.minX, dy: area.midY + movement / 2 - window.minY))
             let end = start.withOffset(CGVector(dx: 0, dy: -movement))
-            start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
+            start.press(forDuration: 0.05, thenDragTo: end, withVelocity: distant ? .default : .slow, thenHoldForDuration: 0.2)
         }
         guard let settled = waitForSettledFrames([scroll, element], file: file, line: line) else { return }
         assertContained(settled[1], in: visibleBody(settled[0]), "Complete artwork text must remain clear of navigation and screen edges", file: file, line: line)
