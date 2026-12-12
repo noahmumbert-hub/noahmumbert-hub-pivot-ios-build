@@ -122,6 +122,7 @@ case "${PIVOT_TEST_SCOPE:-all}" in
     ) ;;
   ride-design)
     test_options+=(
+      -only-testing:PIVOTUITests/PIVOTUITests/testInactiveParkAllowsBrowsingWithoutAnnouncingLiveWaits
       -only-testing:PIVOTTests/PIVOTTests/testRideDetailSeparatesRequirementsAndPreservesLongAndUnfamiliarValues
       -only-testing:PIVOTUITests/PIVOTUITests/testRideDetailSeparatesLiveWaitFactsAndRiderRequirements
       -only-testing:PIVOTUITests/PIVOTUITests/testRideFactsReflowAtLargestText
@@ -263,6 +264,9 @@ case "${PIVOT_TEST_SCOPE:-all}" in
     ) ;;
   park-picker)
     test_options+=(
+      -only-testing:PIVOTTests/PIVOTTests/testShowLineupFollowsActiveAndNextPerformancesAcrossBoundaries
+      -only-testing:PIVOTTests/PIVOTTests/testShowLineupWithholdsCountdownAndPlanningForUnverifiedTimes
+      -only-testing:PIVOTUITests/PIVOTUITests/testDashboardUsesTheNativeTabBarAndDestinations
       -only-testing:PIVOTTests/PIVOTTests/testParkGalleryHasEveryParkOnceWithItsOwnLocalCoverAndCredits
       -only-testing:PIVOTTests/PIVOTTests/testParkSearchFindsCityOperatorAndNamesWithPunctuation
       -only-testing:PIVOTUITests/PIVOTUITests/testExpandedParkCanBeFoundAndSelected

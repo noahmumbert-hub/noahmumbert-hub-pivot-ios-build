@@ -133,7 +133,7 @@ def main():
                    "size": info["size"], "minOSVersion": info["minimumOSVersion"]}
         app = {"name": "PIVOT", "bundleIdentifier": BUNDLE_ID, "developerName": "Noah Mumbert",
                "subtitle": "Theme park companion", "localizedDescription": "Park wait times, ride status, weather observations, planning, shows and Live Activities.",
-               "iconURL": f"{RAW}/{asset_commit}/icon.png", "tintColor": "70DFC0",
+               "iconURL": f"{RAW}/{asset_commit}/icon.png", "tintColor": "78E3BF",
                "version": version["version"], "versionDate": date, "versionDescription": notes,
                "downloadURL": version["downloadURL"], "size": version["size"],
                "versions": [version, *old_versions], "appPermissions": {"entitlements": [], "privacy": privacy}}
@@ -141,26 +141,26 @@ def main():
         source = {"name": "PIVOT", "identifier": "com.noahmumbert.PIVOT.Source", "sourceURL": SOURCE_URL,
                   "subtitle": "PIVOT for SideStore", "description": description, "localizedDescription": description,
                   "website": f"https://github.com/{REPOSITORY}", "websiteURL": f"https://github.com/{REPOSITORY}",
-                  "iconURL": app["iconURL"], "tintColor": "70DFC0", "apps": [app], "news": []}
+                  "iconURL": app["iconURL"], "tintColor": "78E3BF", "apps": [app], "news": []}
         stage("source.json", (json.dumps(source, ensure_ascii=False, indent=2) + "\n").encode())
         stage("README.md", f"""# PIVOT SideStore updates
 
-Add this source in SideStore → Sources → +:
+In SideStore, open Sources, tap **+** and add this URL.
 
 {SOURCE_URL}
 
-Current update: **{info['version']} / build {info['build']}**, iOS {info['minimumOSVersion']}+.
+**{info['version']} / build {info['build']}**, iOS {info['minimumOSVersion']}+.
 
 {notes}
 
-IPA SHA-256: `{info['sha256']}`. [Tested build](https://github.com/{REPOSITORY}/actions/runs/{info['run']}).
+SHA-256 `{info['sha256']}`. [Tested build](https://github.com/{REPOSITORY}/actions/runs/{info['run']}).
 The unsigned IPA preserves `com.noahmumbert.PIVOT` and its Live Activity extension.
-Install as an update using the same signing identity; keep the existing app installed to retain saved data.
+Install as an update using the same signing identity. Keep the existing app installed to retain saved data.
 Native unit and simulator UI tests passed for this build. Physical SideStore installation remains untested.
-This update contains native changes; installing it does not deploy backend fixes.
+Backend updates are released separately.
 
 This branch hosts downloads permanently, independently of expiring Actions artifacts.
-The source URL remains constant; IPA URLs are pinned to immutable Git commits.
+The source URL stays the same. Each IPA URL points to an immutable Git commit.
 The old 1.13.0 file is retained for history but is not listed in the source.
 
 ## Publish a future update

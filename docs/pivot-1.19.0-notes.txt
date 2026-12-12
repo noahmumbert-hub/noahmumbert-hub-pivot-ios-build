@@ -1,0 +1,5 @@
+Find parks by photo or search for a city. Waits, Plan, Shows and Map now share the same layout and controls.
+
+Open a ride to see its current wait, recent wait history, ride stats and rider requirements. Tap the artwork to zoom, star a favorite for Plan or share the ride with a friend.
+
+Update in place to keep your saved plans, favorites and downloaded artwork.

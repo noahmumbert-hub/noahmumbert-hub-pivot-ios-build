@@ -37,6 +37,7 @@ struct RootView: View {
     @State private var rideFilter: RideListFilter = .all
     @AppStorage(RideSort.storageKey) private var rideSort: RideSort = .shortest
     @State private var rideQuery = ""
+    @State private var radarQuery = ""
     @State private var selectedDockSection: DashboardSection = .waits
 
     var body: some View {
@@ -78,6 +79,11 @@ struct RootView: View {
             }
         }
         .sensoryFeedback(.selection, trigger: selectedDockSection)
+        .onChange(of: store.selectedPark?.id) { _, _ in
+            rideQuery = ""
+            radarQuery = ""
+            rideFilter = .all
+        }
         .sheet(isPresented: $showSettings) { PivotSettingsView() }
         .sheet(isPresented: $showParkPicker) {
             ParkPickerView()
@@ -181,12 +187,12 @@ struct RootView: View {
                 Section {
                     PivotSectionTitle("Park information")
                     NavigationLink {
-                        ScrollView { parkHoursCard.padding(16) }
+                        ScrollView { parkHoursCard.padding(PivotLayout.gutter) }.background(Color.pivotBackground)
                             .navigationTitle("Park hours & early entry").navigationBarTitleDisplayMode(.inline)
                     } label: { Label("Park hours & early entry", systemImage: "calendar.badge.clock") }
                     NavigationLink { closuresScreen } label: { Label("Closures & park weather", systemImage: "cloud.sun") }
                     NavigationLink {
-                        ScrollView { dataMethod.padding(16) }.navigationTitle("Data & methods").navigationBarTitleDisplayMode(.inline)
+                        ScrollView { dataMethod.padding(PivotLayout.gutter) }.background(Color.pivotBackground).navigationTitle("Data & methods").navigationBarTitleDisplayMode(.inline)
                     } label: { Label("Data & methods", systemImage: "info.circle") }
                 }
                 .listRowBackground(Color.pivotSurface)
@@ -270,25 +276,11 @@ struct RootView: View {
 
     private func rideList(radarOnly: Bool) -> some View {
         RideListView(
-            query: $rideQuery,
+            query: radarOnly ? $radarQuery : $rideQuery,
             filter: $rideFilter,
             sort: $rideSort,
             radarOnly: radarOnly
         )
-    }
-
-    private func tabIntro(eyebrow: String, title: String, detail: String) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(title)
-                .font(.largeTitle.weight(.bold))
-                .tracking(-1.2)
-            Text(detail)
-                .font(.subheadline)
-                .foregroundStyle(Color.pivotMuted)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.top, 4)
     }
 
     private func horrorNightSection(_ event: HorrorNightSnapshot, showHouses: Bool) -> some View {
@@ -336,62 +328,6 @@ struct RootView: View {
     private var radarSelectionTitle: String {
         guard let id = store.pinnedRadarRideID else { return "Automatic · highest recent demand" }
         return store.reviewedRides.first(where: { $0.id == id })?.name ?? "Pinned ride unavailable"
-    }
-
-    private var moreActions: some View {
-        VStack(spacing: 0) {
-            Button { showSettings = true } label: {
-                settingsRow("Settings", detail: "Accent color & app version", icon: "gearshape")
-            }
-            Divider().overlay(Color.pivotBorder).padding(.leading, 52)
-            Button { showParkPicker = true } label: {
-                settingsRow("Park & location", detail: store.selectedPark?.name ?? "Choose a park", icon: "location")
-            }
-            Divider().overlay(Color.pivotBorder).padding(.leading, 52)
-            Button { showAlertSettings = true } label: {
-                settingsRow("Ride alerts & Live Activity", detail: store.alertsEnabled ? "Ride alerts on" : "Manage notifications", icon: "bell")
-            }
-        }
-        .buttonStyle(.plain)
-        .pivotCard(padding: 4)
-    }
-
-    private func settingsRow(_ title: String, detail: String, icon: String) -> some View {
-        HStack(spacing: 14) {
-            Image(systemName: icon).font(.title3).foregroundStyle(accent).frame(width: 28)
-            VStack(alignment: .leading, spacing: 4) {
-                Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
-                Text(detail).font(.caption).foregroundStyle(Color.pivotMuted)
-            }
-            Spacer(minLength: 4)
-            Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(Color.pivotMuted)
-        }
-        .padding(14)
-        .frame(minHeight: 70)
-        .contentShape(Rectangle())
-    }
-
-    private func chooseParkCard(title: String, detail: String) -> some View {
-        Button { showParkPicker = true } label: {
-            HStack(spacing: 14) {
-                Image(systemName: "mappin.and.ellipse")
-                    .font(.title2)
-                    .foregroundStyle(accent)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(title)
-                        .font(.headline)
-                        .foregroundStyle(.primary)
-                    Text(detail)
-                        .font(.subheadline)
-                        .foregroundStyle(Color.pivotMuted)
-                }
-                Spacer()
-                Image(systemName: "arrow.right")
-                    .foregroundStyle(Color.pivotMuted)
-            }
-            .pivotCard()
-        }
-        .buttonStyle(.plain)
     }
 
     private var attributionFooter: some View {
@@ -497,38 +433,6 @@ struct RootView: View {
                        hours: store.selectedPark.flatMap { store.parkHours(for: $0) },
                        isLocating: store.locationStatus == .searching,
                        onChoosePark: { showParkPicker = true })
-    }
-
-    private func parkHoursLine(_ hours: ParkHoursSnapshot) -> String {
-        guard let regular = hours.regular else { return "Park hours updating" }
-        return "Park hours · " + ParkTimeFormatter.time(regular.openingTime) + "–" + ParkTimeFormatter.time(regular.closingTime)
-    }
-
-    private func earlyEntryLine(_ hours: ParkHoursSnapshot) -> String {
-        guard let earlyEntry = hours.earlyEntry else { return "Early entry · Not posted" }
-        return earlyEntry.label + " · " + ParkTimeFormatter.time(earlyEntry.openingTime) + "–" + ParkTimeFormatter.time(earlyEntry.closingTime)
-    }
-
-    private var intro: some View {
-        VStack(alignment: .leading, spacing: 9) {
-            Text(store.selectedPark == nil ? "NO PARK SELECTED" : ParkTimeFormatter.parkDate())
-                .font(.caption.weight(.bold))
-                .tracking(2)
-                .foregroundStyle(Color.pivotMuted)
-            Text(store.selectedPark == nil ? "Choose your park." : "Know what’s next.")
-                .font(.system(size: 38, weight: .regular, design: .rounded))
-                .minimumScaleFactor(0.8)
-            Text(
-                store.selectedPark == nil
-                    ? "Wait times, Reopen Radar, and ride alerts stay paused until you select a park."
-                    : "Live ride waits and careful reopening guidance for supported parks."
-            )
-            .font(.title3)
-            .foregroundStyle(Color.pivotMuted)
-            .fixedSize(horizontal: false, vertical: true)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.vertical, 14)
     }
 
     private var sourceStrip: some View {
@@ -710,92 +614,63 @@ struct RootView: View {
 
     @ViewBuilder
     private var parkHoursCard: some View {
-        if let park = store.selectedPark, let hours = store.parkHours(for: park) {
-            VStack(alignment: .leading, spacing: 13) {
-                HStack(alignment: .firstTextBaseline) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("PARK SCHEDULE")
-                            .font(.caption.weight(.bold))
-                            .tracking(1.8)
-                            .foregroundStyle(Color.pivotMuted)
-                        Text("Park hours")
-                            .font(.title3.weight(.semibold))
+        if let park = store.selectedPark {
+            if let hours = store.parkHours(for: park) {
+                VStack(alignment: .leading, spacing: 14) {
+                    PivotSectionTitle("Park hours")
+                    Text(park.name).font(.headline)
+                    Text("\(hours.date) · Park local time").font(.subheadline).foregroundStyle(Color.pivotMuted)
+                    Divider()
+                    periodRow("Park open", period: hours.regular, fallback: "Hours updating", park: park)
+                    Divider()
+                    periodRow(hours.earlyEntry?.label ?? "Early entry", period: hours.earlyEntry,
+                              fallback: "Not posted", park: park)
+                    Divider()
+                    if hours.stale {
+                        Label("Saved schedule · refresh pending", systemImage: "clock.arrow.circlepath")
+                            .font(.footnote).foregroundStyle(Color.pivotWarning)
                     }
-                    Spacer()
-                    Text(hours.date)
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(Color.pivotMuted)
+                    if let warning = hours.warning {
+                        Text(warning).font(.footnote).foregroundStyle(Color.pivotWarning)
+                    }
+                    Text("Checked \(ParkTimeFormatter.dateTime(hours.fetchedAt, timeZone: park.timeZone))")
+                        .font(.footnote).foregroundStyle(Color.pivotMuted)
+                    if let url = URL(string: hours.source.url) {
+                        Link(destination: url) {
+                            Label("Schedule on ThemeParks.wiki", systemImage: "arrow.up.right")
+                                .font(.subheadline.weight(.semibold)).pivotTouchTarget()
+                        }
+                    }
                 }
-
-                HStack(spacing: 10) {
-                    parkHoursPeriodCard(
-                        title: "Park open",
-                        period: hours.regular,
-                        fallback: "Hours updating"
-                    )
-                    parkHoursPeriodCard(
-                        title: hours.earlyEntry?.label ?? "Early entry",
-                        period: hours.earlyEntry,
-                        fallback: "Not posted"
-                    )
+                .frame(maxWidth: .infinity, alignment: .leading).pivotCard()
+            } else {
+                ContentUnavailableView {
+                    Label("Waiting for park hours", systemImage: "clock")
+                } description: {
+                    Text("A schedule for \(park.name) hasn’t arrived yet.")
+                } actions: {
+                    Button("Check again") { store.loadParkHours(for: [park]) }
                 }
-
-                Text(
-                    (hours.stale
-                        ? "Most recent saved schedule · daily refresh pending"
-                        : "ThemeParks.wiki schedule · refreshes at park local midnight")
-                    + " · fetched " + ParkTimeFormatter.dateTime(hours.fetchedAt)
-                )
-                .font(.caption2)
-                .foregroundStyle(hours.stale ? Color.orange : Color.pivotMuted)
-                .fixedSize(horizontal: false, vertical: true)
-
-                if let warning = hours.warning {
-                    Text(warning)
-                        .font(.caption2)
-                        .foregroundStyle(Color.orange)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-
-                Link("Schedule source: ThemeParks.wiki ↗", destination: URL(string: hours.source.url)!)
-                    .font(.caption2.weight(.semibold))
-                    .foregroundStyle(accent)
             }
-            .pivotCard(padding: 16)
+        } else {
+            Button { showParkPicker = true } label: {
+                Label("Choose a park to see hours", systemImage: "calendar").pivotTouchTarget()
+            }
         }
     }
 
-    private func parkHoursPeriodCard(
-        title: String,
-        period: ParkHoursPeriod?,
-        fallback: String
-    ) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(title)
-                .font(.caption2.weight(.bold))
-                .tracking(0.8)
-                .foregroundStyle(Color.pivotMuted)
-                .lineLimit(1)
-            if let period {
-                Text("\(ParkTimeFormatter.time(period.openingTime))–\(ParkTimeFormatter.time(period.closingTime))")
-                    .font(.subheadline.weight(.semibold))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.75)
-            } else {
-                Text(fallback)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.primary)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(12)
-        .background(Color.pivotSurfaceRaised.opacity(0.75))
-        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+    private func periodRow(_ title: String, period: ParkHoursPeriod?, fallback: String, park: FloridaPark) -> some View {
+        let value = period.map {
+            ParkTimeFormatter.time($0.openingTime, timeZone: park.timeZone) + " – "
+            + ParkTimeFormatter.time($0.closingTime, timeZone: park.timeZone)
+        } ?? fallback
+        return dataRow(title, value)
     }
 
     private var dataMethod: some View {
-        DisclosureGroup {
-            VStack(alignment: .leading, spacing: 13) {
+        VStack(alignment: .leading, spacing: PivotLayout.sectionSpacing) {
+            VStack(alignment: .leading, spacing: 12) {
+                PivotSectionTitle("Park data")
                 dataRow("ThemeParks.wiki updated", ParkTimeFormatter.dateTime(store.snapshot?.themeParksWikiUpdatedAt))
                 dataRow("PIVOT fetched", ParkTimeFormatter.dateTime(store.snapshot?.fetchedAt))
                 dataRow("PIVOT auto-check", "Every 5 seconds while open")
@@ -811,40 +686,72 @@ struct RootView: View {
                 dataRow("NOAA radar frame", ParkTimeFormatter.dateTime(store.snapshot?.weather.radar?.sourceUpdatedAt))
                 dataRow("Weather location", weatherLocationDescription)
                 dataRow("Park timezone", store.snapshot?.park.timezone ?? "Choose a park")
-
-                Divider().overlay(Color.pivotBorder)
-
-                Text("How reopening forecasts work")
-                    .font(.headline)
-                Text("Plan starts with your selected rides and must-dos. Marking a ride done uses it as your next starting point. Meals, shows and return windows reserve walking and arrival time. Plan compares a closure or a posted wait increase of at least 15 minutes with your saved order. Review a swap before tapping to change the route. Undo restores your order. Park data can change, so check the signs and published showtimes. A day pack is a separate offline copy.")
-                Text("Shows and entertainment are a separate daily schedule stream. PIVOT displays every published performance time for the selected park, preserves the full schedule after times pass, and clearly distinguishes a completed day, no scheduled performances, and a provider outage. Showtimes are not ride waits and never enter Reopen Radar.")
-                Text("Park hours and early entry come from each selected park’s dated ThemeParks.wiki schedule. Every park has its own local-date cache, so schedules and operating boundaries cannot leak between properties or time zones. A prior schedule is labeled stale if the provider is temporarily unavailable.")
-                Text("PIVOT covers \(FloridaPark.allCases.count) reviewed parks across Disney, Universal, United Parks, the legacy Cedar Fair portfolio, and the legacy Six Flags portfolio. The list contains reviewed ride attractions and ride-like queued experiences; stage shows, meet-and-greets, play areas, walkthroughs, duplicate queues, and unreviewed entries are excluded.")
-                Text("ThemeParks.wiki supplies PIVOT’s posted waits and operating status for each reviewed ride. PIVOT checks the selected park every 5 seconds while the app is active, but the provider updates on its own schedule. Reviewed operator refurbishment schedules, including expected reopen dates when published, override stale live statuses and are excluded from unexpected-downtime learning.")
-                Text("Weather-delay estimates use only fresh NOAA lightning-density frames for the selected park. Each frame covers 15 minutes, not an exact strike time. The conditional reopening range assumes no further lightning within the modeled five-mile zone and adds restart time. Radar, closure waves, and GLM do not create weather labels. Stale data is not a safety all-clear. Raw closure history is retained, while sufficiently supported per-ride outliers are excluded from normal reopening estimates.")
-                Text("If a weather-exposed ride closes before a later lightning period, PIVOT keeps the ride-history forecast unchanged through its latest window. Lightning constrains a follow-up only after that window fully ends, a newer source update still confirms the ride down, and the selected park’s five-mile clear clock remains incomplete. If lightning clears first, the normal ride follow-up stays in control. At a later weather handoff, the ride portion is right-censored and only the weather-recovery tail is scored, preventing storm-held time from inflating breakdown history.")
-                Text("PIVOT learns from eligible closures it observes. Confirmed reopenings become completed episodes; active or interrupted episodes remain right-censored instead of being treated as reopenings. Same-ride history leads when available, followed by park, destination, operator-and-climate cohort, and the PIVOT network baseline. Active forecasts never train themselves.")
-                Text("Each issued forecast is anchored to the observed outage and stays fixed instead of sliding forward with the clock. Operational windows are capped at 40–60 minutes by evidence depth; active weather windows at 60 minutes and verified-clearance restart windows at 30. If a ride remains confirmed closed after its window ends, PIVOT records the miss and issues a new conditional follow-up window. A new positive in-zone lightning frame can reset a weather window once, and complete frames reaching 30 clear minutes can issue one clearance-confirmed revision. Earlier windows remain retained for audit and are scored only against the part of the episode they modeled.")
-                Text("Rope Drop News rolling reliability can add a very low-weight, shape-preserving cold-start adjustment for a matched ride. It is aggregate-only—not event-level—and contributes zero closures or park days to PIVOT’s evidence counts.")
-                Text("Ride alerts are stored only on this device and follow the selected park. Choosing No park pauses requests, alerts, and the Live Activity. iOS suspends PIVOT’s 5-second checks after the app leaves the foreground, so the Live Activity marks itself stale rather than implying background freshness.")
-                Text("Forecasts are independent PIVOT estimates, not park-supplied reopening times, and cannot guarantee when a ride will resume.")
-
-                Link("Powered by ThemeParks.wiki ↗", destination: URL(string: "https://www.themeparks.wiki/")!)
-                Link("Universal Orlando refurbishment schedules ↗", destination: URL(string: "https://www.universalorlando.com/web/en/us/things-to-do/rides-attractions/jurassic-park-river-adventure")!)
-                Link("Data from Rope Drop News, CC BY 4.0 ↗", destination: URL(string: "https://ropedropnews.com/developers")!)
-                Link("NOAA / National Weather Service ↗", destination: URL(string: "https://www.weather.gov/")!)
-                Link("NOAA nowCOAST lightning density and radar ↗", destination: URL(string: "https://nowcoast.noaa.gov/")!)
             }
             .font(.subheadline)
-            .foregroundStyle(Color.pivotMuted)
-            .padding(.top, 14)
-        } label: {
-            Label("Data source & estimation method", systemImage: "cylinder.split.1x2")
-                .font(.headline)
-                .foregroundStyle(.primary)
-        }
-        .tint(accent)
-        .pivotCard()
+            .pivotCard()
+            VStack(alignment: .leading, spacing: 6) {
+                PivotSectionTitle("How PIVOT works")
+                Divider()
+                DisclosureGroup("Planning and schedules") {
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text("Plan starts with your selected rides and must-dos. Marking a ride done uses it as your next starting point. Meals, shows and return windows reserve walking and arrival time. Plan compares a closure or a posted wait increase of at least 15 minutes with your saved order. Review a swap before tapping to change the route. Undo restores your order. Park data can change, so check the signs and published showtimes. A day pack is a separate offline copy.")
+                        Text("Shows and entertainment are a separate daily schedule stream. PIVOT displays every published performance time for the selected park, preserves the full schedule after times pass, and clearly distinguishes a completed day, no scheduled performances, and a provider outage. Showtimes are not ride waits and never enter Reopen Radar.")
+                        Text("Park hours and early entry come from each selected park’s dated ThemeParks.wiki schedule. Every park has its own local-date cache, so schedules and operating boundaries cannot leak between properties or time zones. A prior schedule is labeled stale if the provider is temporarily unavailable.")
+                    }
+                    .font(.subheadline).foregroundStyle(Color.pivotMuted)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.vertical, 6)
+                }
+                Divider()
+                DisclosureGroup("Ride updates") {
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text("PIVOT covers \(FloridaPark.allCases.count) reviewed parks across Disney, Universal, United Parks, the legacy Cedar Fair portfolio, and the legacy Six Flags portfolio. The list contains reviewed ride attractions and ride-like queued experiences; stage shows, meet-and-greets, play areas, walkthroughs, duplicate queues, and unreviewed entries are excluded.")
+                        Text("ThemeParks.wiki supplies PIVOT’s posted waits and operating status for each reviewed ride. PIVOT checks the selected park every 5 seconds while the app is active, but the provider updates on its own schedule. Reviewed operator refurbishment schedules, including expected reopen dates when published, override stale live statuses and are excluded from unexpected-downtime learning.")
+                    }
+                    .font(.subheadline).foregroundStyle(Color.pivotMuted)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.vertical, 6)
+                }
+                Divider()
+                DisclosureGroup("Reopening forecasts") {
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text("Forecasts are independent PIVOT estimates, not park-supplied reopening times, and cannot guarantee when a ride will resume.")
+                        Text("Weather-delay estimates use only fresh NOAA lightning-density frames for the selected park. Each frame covers 15 minutes, not an exact strike time. The conditional reopening range assumes no further lightning within the modeled five-mile zone and adds restart time. Radar, closure waves, and GLM do not create weather labels. Stale data is not a safety all-clear. Raw closure history is retained, while sufficiently supported per-ride outliers are excluded from normal reopening estimates.")
+                        Text("If a weather-exposed ride closes before a later lightning period, PIVOT keeps the ride-history forecast unchanged through its latest window. Lightning constrains a follow-up only after that window fully ends, a newer source update still confirms the ride down, and the selected park’s five-mile clear clock remains incomplete. If lightning clears first, the normal ride follow-up stays in control. At a later weather handoff, the ride portion is right-censored and only the weather-recovery tail is scored, preventing storm-held time from inflating breakdown history.")
+                        Text("PIVOT learns from eligible closures it observes. Confirmed reopenings become completed episodes; active or interrupted episodes remain right-censored instead of being treated as reopenings. Same-ride history leads when available, followed by park, destination, operator-and-climate cohort, and the PIVOT network baseline. Active forecasts never train themselves.")
+                        Text("Each issued forecast is anchored to the observed outage and stays fixed instead of sliding forward with the clock. Operational windows are capped at 40–60 minutes by evidence depth; active weather windows at 60 minutes and verified-clearance restart windows at 30. If a ride remains confirmed closed after its window ends, PIVOT records the miss and issues a new conditional follow-up window. A new positive in-zone lightning frame can reset a weather window once, and complete frames reaching 30 clear minutes can issue one clearance-confirmed revision. Earlier windows remain retained for audit and are scored only against the part of the episode they modeled.")
+                        Text("Rope Drop News rolling reliability can add a very low-weight, shape-preserving cold-start adjustment for a matched ride. It is aggregate-only—not event-level—and contributes zero closures or park days to PIVOT’s evidence counts.")
+                    }
+                    .font(.subheadline).foregroundStyle(Color.pivotMuted)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.vertical, 6)
+                }
+                Divider()
+                DisclosureGroup("Ride alerts and Live Activity") {
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text("Ride alerts are stored only on this device and follow the selected park. Choosing No park pauses requests, alerts, and the Live Activity. iOS suspends PIVOT’s 5-second checks after the app leaves the foreground, so the Live Activity marks itself stale rather than implying background freshness.")
+                    }
+                    .font(.subheadline).foregroundStyle(Color.pivotMuted)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.vertical, 6)
+                }
+                Divider()
+                DisclosureGroup("Sources") {
+                    VStack(alignment: .leading, spacing: 12) {
+                        Link("Powered by ThemeParks.wiki ↗", destination: URL(string: "https://www.themeparks.wiki/")!).pivotTouchTarget()
+                        Link("Universal Orlando refurbishment schedules ↗", destination: URL(string: "https://www.universalorlando.com/web/en/us/things-to-do/rides-attractions/jurassic-park-river-adventure")!).pivotTouchTarget()
+                        Link("Data from Rope Drop News, CC BY 4.0 ↗", destination: URL(string: "https://ropedropnews.com/developers")!).pivotTouchTarget()
+                        Link("NOAA / National Weather Service ↗", destination: URL(string: "https://www.weather.gov/")!).pivotTouchTarget()
+                        Link("NOAA nowCOAST lightning density and radar ↗", destination: URL(string: "https://nowcoast.noaa.gov/")!).pivotTouchTarget()
+                    }
+                    .font(.subheadline).foregroundStyle(Color.pivotMuted)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.vertical, 6)
+                }
+            }
+            .disclosureGroupStyle(PivotDisclosureStyle())
+            .pivotCard()
+        }.tint(accent)
     }
 
     private var themeSourceHealth: String {
@@ -871,13 +778,17 @@ struct RootView: View {
     }
 
     private func dataRow(_ title: String, _ value: String) -> some View {
-        HStack(alignment: .firstTextBaseline) {
+        let layout = typeSize >= .xxLarge
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 12))
+        return layout {
             Text(title).foregroundStyle(Color.pivotMuted)
-            Spacer()
-            Text(value)
-                .foregroundStyle(.primary)
-                .multilineTextAlignment(.trailing)
+            if typeSize < .xxLarge { Spacer(minLength: 0) }
+            Text(value).fontWeight(.medium)
+                .multilineTextAlignment(typeSize >= .xxLarge ? .leading : .trailing)
         }
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func toastView(_ message: String) -> some View {
@@ -895,711 +806,6 @@ struct RootView: View {
         .allowsHitTesting(false)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isStaticText)
-    }
-}
-
-private struct DayPlannerView: View {
-    @Environment(\.pivotAccent) private var accent
-    let park: FloridaPark?
-    let snapshot: LiveParkSnapshot?
-    let isRefreshing: Bool
-    let onChoosePark: () -> Void
-
-    @State private var startAt = Date()
-    @State private var endAt = Date().addingTimeInterval(8 * 60 * 60)
-    @State private var favoriteRideIDs: Set<Int> = []
-    @State private var showFavoritePicker = false
-    @State private var clockNow = Date()
-
-    private var plan: DayPlan? {
-        guard let park, let snapshot, endAt > startAt else { return nil }
-        let entrance = ParkEntranceLocations.coordinates[park].map {
-            AttractionLocation(latitude: $0.latitude, longitude: $0.longitude)
-        }
-        return DayPlanner.build(
-            rides: snapshot.rides,
-            requestedRideIDs: favoriteRideIDs,
-            startAt: startAt,
-            endAt: endAt,
-            now: clockNow,
-            startLocation: entrance
-        )
-    }
-
-    private var favoriteRides: [LiveRide] {
-        (snapshot?.rides ?? [])
-            .filter { favoriteRideIDs.contains($0.id) && $0.radarEligible }
-            .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Your day")
-                    .font(.largeTitle.weight(.bold))
-                    .tracking(-1.2)
-                    .accessibilityIdentifier("Today planner title")
-                Text("Pick your rides and visit window. We’ll plan the route.")
-                    .font(.subheadline)
-                    .foregroundStyle(Color.pivotMuted)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.top, 4)
-
-            if park == nil {
-                Button(action: onChoosePark) {
-                    HStack(spacing: 14) {
-                        Image(systemName: "map")
-                            .font(.title2)
-                            .foregroundStyle(accent)
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text("Choose a park to build your day")
-                                .font(.headline)
-                                .foregroundStyle(.primary)
-                            Text("Your route updates automatically as conditions change.")
-                                .font(.subheadline)
-                                .foregroundStyle(Color.pivotMuted)
-                        }
-                        Spacer()
-                        Image(systemName: "arrow.right")
-                            .foregroundStyle(Color.pivotMuted)
-                    }
-                    .pivotCard()
-                }
-                .buttonStyle(.plain)
-            } else {
-                favoriteSelection
-                visitWindow
-
-                if favoriteRideIDs.isEmpty {
-                    plannerState(
-                        icon: "star",
-                        title: "Choose your favorite rides",
-                        detail: "Your route stays empty until you choose the rides you reasonably want to do."
-                    )
-                } else if snapshot == nil {
-                    plannerState(
-                        icon: isRefreshing ? "arrow.triangle.2.circlepath" : "exclamationmark.triangle",
-                        title: isRefreshing ? "Building today’s route" : "The live route is unavailable",
-                        detail: isRefreshing ? "Checking current attraction availability and park geometry…" : "Pull to refresh or check the Waits tab for provider status."
-                    )
-                } else if endAt <= startAt {
-                    plannerState(
-                        icon: "clock.badge.exclamationmark",
-                        title: "Choose a longer visit window",
-                        detail: "Your departure must be after your arrival."
-                    )
-                } else if let plan {
-                    if !plan.cutRides.isEmpty || !plan.unavailableRides.isEmpty {
-                        feasibilityWarning(plan)
-                    }
-
-                    if plan.stops.isEmpty {
-                        plannerState(
-                            icon: "calendar.badge.exclamationmark",
-                            title: "No selected ride fits right now",
-                            detail: "Extend your visit, edit your favorites, or wait for an unavailable favorite to reopen."
-                        )
-                    } else {
-                        planSummary(plan)
-                        route(plan)
-                        Label {
-                            Text("Starts with the closest available favorite to the park entrance, then balances walking, live waits, recent demand, and current operating status.")
-                        } icon: {
-                            Image(systemName: "point.topleft.down.to.point.bottomright.curvepath")
-                        }
-                        .font(.caption)
-                        .foregroundStyle(Color.pivotMuted)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .pivotCard(padding: 14)
-                    }
-                    DisclosureGroup("All selected rides") {
-                        fullRideList(plan).padding(.top, 10)
-                    }
-                    .font(.subheadline.weight(.semibold))
-                    .tint(accent)
-                }
-            }
-        }
-        .task(id: park?.id) {
-            loadFavoriteRides()
-            configureDefaultWindow()
-        }
-        .task {
-            while !Task.isCancelled {
-                clockNow = Date()
-                try? await Task.sleep(nanoseconds: 15_000_000_000)
-            }
-        }
-        .onChange(of: snapshot?.parkHours?.date) { _, _ in
-            configureDefaultWindow()
-        }
-        .onChange(of: snapshot?.rides.map(\.id)) { _, _ in
-            pruneFavoriteRides()
-        }
-        .sheet(isPresented: $showFavoritePicker, onDismiss: saveFavoriteRides) {
-            FavoriteRidePickerSheet(
-                parkName: park?.name ?? "Selected park",
-                rides: snapshot?.rides.filter(\.radarEligible) ?? [],
-                selection: $favoriteRideIDs
-            )
-        }
-    }
-
-    private var favoriteSelection: some View {
-        Button {
-            showFavoritePicker = true
-        } label: {
-            HStack(spacing: 13) {
-                Image(systemName: favoriteRideIDs.isEmpty ? "star" : "star.fill")
-                    .font(.headline)
-                    .foregroundStyle(accent)
-                    .frame(width: 40, height: 40)
-                    .background(accent.opacity(0.12))
-                    .clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
-
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("1 · FAVORITE RIDES")
-                        .font(.caption2.weight(.bold))
-                        .tracking(1.1)
-                        .foregroundStyle(accent)
-                    Text(favoriteRideIDs.isEmpty ? "What do you want to ride?" : "\(favoriteRideIDs.count) ride\(favoriteRideIDs.count == 1 ? "" : "s") selected")
-                        .font(.headline)
-                        .foregroundStyle(.primary)
-                    Text(favoriteRides.isEmpty
-                         ? "PIVOT plans only the rides you choose."
-                         : favoriteRides.map(\.name).joined(separator: " · "))
-                        .font(.caption)
-                        .foregroundStyle(Color.pivotMuted)
-                        .lineLimit(2)
-                        .multilineTextAlignment(.leading)
-                }
-
-                Spacer(minLength: 4)
-                Text(favoriteRideIDs.isEmpty ? "Choose" : "Edit")
-                    .font(.caption.weight(.bold))
-                    .foregroundStyle(accent)
-            }
-            .pivotCard()
-        }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier("Choose favorite rides")
-    }
-
-    private var visitWindow: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack {
-                Label("2 · Visit window", systemImage: "clock.arrow.2.circlepath")
-                    .font(.headline)
-                Spacer()
-                Text(plan?.startsFromNow == true ? "\(compactDuration(plan?.availableMinutes ?? 0)) left" : visitLength)
-                    .font(.caption.weight(.bold))
-                    .foregroundStyle(Color.pivotMint)
-            }
-
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 12) {
-                    timeSelector(title: "Arrive", selection: startBinding)
-                    Image(systemName: "arrow.right")
-                        .font(.caption.weight(.bold))
-                        .foregroundStyle(Color.pivotMuted)
-                    timeSelector(title: "Leave", selection: endBinding)
-                }
-                VStack(spacing: 10) {
-                    timeSelector(title: "Arrive", selection: startBinding)
-                    timeSelector(title: "Leave", selection: endBinding)
-                }
-            }
-
-            if let plan, plan.startsFromNow {
-                Label {
-                    Text("**Starting now at \(ParkTimeFormatter.time(plan.effectiveStartAt, timeZone: park?.timeZone)).** Time already passed is removed automatically, and this route keeps moving with the clock.")
-                        .fixedSize(horizontal: false, vertical: true)
-                } icon: {
-                    Image(systemName: "clock.badge.checkmark")
-                        .foregroundStyle(Color.pivotMint)
-                }
-                .font(.caption2)
-                .foregroundStyle(Color.pivotMuted)
-                .padding(10)
-                .background(Color.pivotMint.opacity(0.07))
-                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-            } else {
-                Text("Times use \(park?.name ?? "the selected park") local time. If you are already there, PIVOT automatically starts from the current time.")
-                    .font(.caption2)
-                    .foregroundStyle(Color.pivotMuted)
-            }
-        }
-        .pivotCard()
-    }
-
-    private func timeSelector(title: String, selection: Binding<Date>) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(title.uppercased())
-                .font(.caption2.weight(.bold))
-                .tracking(1.2)
-                .foregroundStyle(Color.pivotMuted)
-            DatePicker("", selection: selection, displayedComponents: .hourAndMinute)
-                .labelsHidden()
-                .datePickerStyle(.compact)
-                .environment(\.timeZone, park?.timeZone ?? .current)
-                .tint(accent)
-                .accessibilityLabel(title)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(12)
-        .background(Color.pivotSurfaceRaised)
-        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .stroke(Color.pivotBorder, lineWidth: 1)
-        }
-    }
-
-    private func feasibilityWarning(_ plan: DayPlan) -> some View {
-        HStack(alignment: .top, spacing: 12) {
-            Image(systemName: "exclamationmark.circle.fill")
-                .font(.title3)
-                .foregroundStyle(Color.orange)
-
-            VStack(alignment: .leading, spacing: 8) {
-                Text(plan.cutRides.isEmpty ? "Some favorites cannot be scheduled right now" : "Your full ride list will not fit")
-                    .font(.headline)
-
-                if !plan.cutRides.isEmpty {
-                    let names = plan.cutRides.map(\.rideName).joined(separator: ", ")
-                    Text("To complete everything else before you leave, PIVOT recommends skipping **\(names)** based on current waits, walking detours, and the time remaining.\(plan.extraMinutesNeeded > 0 ? " To keep the entire list, plan on about \(compactDuration(plan.extraMinutesNeeded)) more." : "")")
-                        .font(.caption)
-                        .foregroundStyle(Color.pivotMuted)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-
-                if !plan.unavailableRides.isEmpty {
-                    let names = plan.unavailableRides.map(\.rideName).joined(separator: ", ")
-                    Text("**Currently unavailable:** \(names). PIVOT will add \(plan.unavailableRides.count == 1 ? "it" : "them") back automatically after a confirmed reopening.")
-                        .font(.caption)
-                        .foregroundStyle(Color.pivotMuted)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            Spacer(minLength: 0)
-        }
-        .pivotCard()
-    }
-
-    private func compactDuration(_ minutes: Int) -> String {
-        let rounded = max(0, Int(ceil(Double(minutes) / 5)) * 5)
-        let hours = rounded / 60
-        let remainder = rounded % 60
-        if hours > 0, remainder > 0 { return "\(hours)h \(remainder)m" }
-        if hours > 0 { return "\(hours)h" }
-        return "\(remainder)m"
-    }
-
-    private func fullRideList(_ plan: DayPlan) -> some View {
-        let planned = Dictionary(uniqueKeysWithValues: plan.stops.map { ($0.rideID, $0) })
-        let cut = Set(plan.cutRides.map(\.rideID))
-        let unavailable = Set(plan.unavailableRides.map(\.rideID))
-        let rides = favoriteRides.sorted { first, second in
-            if let firstStop = planned[first.id], let secondStop = planned[second.id] {
-                return firstStop.sequence < secondStop.sequence
-            }
-            if planned[first.id] != nil { return true }
-            if planned[second.id] != nil { return false }
-            if cut.contains(first.id) != cut.contains(second.id) { return cut.contains(first.id) }
-            return first.name.localizedStandardCompare(second.name) == .orderedAscending
-        }
-
-        return VStack(spacing: 0) {
-            HStack(alignment: .bottom) {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("ALL REQUESTED RIDES")
-                        .font(.caption2.weight(.bold))
-                        .tracking(1.1)
-                        .foregroundStyle(accent)
-                    Text("Your full ride list")
-                        .font(.headline)
-                }
-                Spacer()
-                Text("\(rides.count) total")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(Color.pivotMuted)
-            }
-            .padding(14)
-
-            Divider().overlay(Color.pivotBorder)
-
-            ForEach(Array(rides.enumerated()), id: \.element.id) { index, ride in
-                let stop = planned[ride.id]
-                let recommendation = stop.map {
-                    "Planned #\($0.sequence) · ride around \(ParkTimeFormatter.time($0.experienceAt, timeZone: park?.timeZone))"
-                } ?? (cut.contains(ride.id)
-                    ? "Recommended skip · lets the rest of the trip fit"
-                    : unavailable.contains(ride.id)
-                        ? "Unavailable now · PIVOT will recheck automatically"
-                        : "Rechecking this ride")
-
-                HStack(alignment: .top, spacing: 11) {
-                    Text(stop.map { "\($0.sequence)" } ?? (cut.contains(ride.id) ? "–" : "!"))
-                        .font(.caption.weight(.bold).monospacedDigit())
-                        .foregroundStyle(stop != nil ? Color.pivotBackground : Color.primary)
-                        .frame(width: 28, height: 28)
-                        .background(stop != nil ? Color.pivotMint : cut.contains(ride.id) ? Color.orange.opacity(0.7) : Color.pivotPink.opacity(0.7))
-                        .clipShape(Circle())
-
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(ride.name)
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(.primary)
-                            .fixedSize(horizontal: false, vertical: true)
-                        Text("\(ride.land) · \(recommendation)")
-                            .font(.caption2)
-                            .foregroundStyle(cut.contains(ride.id) ? Color.orange : Color.pivotMuted)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-
-                    Spacer(minLength: 4)
-                    Text(currentWaitLabel(for: ride))
-                        .font(.caption2.weight(.bold).monospacedDigit())
-                        .foregroundStyle(waitColor(for: ride))
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 5)
-                        .background(waitColor(for: ride).opacity(0.11))
-                        .clipShape(Capsule())
-                        .fixedSize()
-                }
-                .padding(13)
-
-                if index < rides.count - 1 {
-                    Divider().overlay(Color.pivotBorder).padding(.leading, 52)
-                }
-            }
-        }
-        .background(Color.pivotSurface.opacity(0.72))
-        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .stroke(Color.pivotBorder, lineWidth: 1)
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("Full requested ride list with waits and recommendations")
-    }
-
-    private func currentWaitLabel(for ride: LiveRide) -> String {
-        if ride.status == .open, ride.waitTime == 0 { return "Walk-on" }
-        if ride.status == .open, let wait = ride.waitTime { return "\(wait) min" }
-        if ride.status == .open { return "Updating" }
-        if ride.status == .down { return "Closed" }
-        if ride.status == .scheduled { return "Not operating" }
-        if ride.status == .parkInactive { return "Park closed" }
-        return "Updating"
-    }
-
-    private func waitColor(for ride: LiveRide) -> Color {
-        guard ride.status == .open, let wait = ride.waitTime else { return Color.pivotMuted }
-        if wait <= 20 { return Color.pivotMint }
-        if wait <= 50 { return Color.orange }
-        return Color.pivotPink
-    }
-
-    private func planSummary(_ plan: DayPlan) -> some View {
-        HStack(spacing: 10) {
-            summaryMetric(value: "\(plan.stops.count)", label: "favorites")
-            summaryMetric(value: "\(plan.totalWalkMinutes)", label: "walking min")
-            summaryMetric(value: String(format: "%.1f", plan.totalDistanceMiles), label: "route miles")
-        }
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(plan.stops.count) attractions, \(plan.totalWalkMinutes) walking minutes, \(String(format: "%.1f", plan.totalDistanceMiles)) route miles")
-    }
-
-    private func summaryMetric(value: String, label: String) -> some View {
-        VStack(spacing: 3) {
-            Text(value)
-                .font(.title2.weight(.bold).monospacedDigit())
-                .foregroundStyle(Color.pivotMint)
-            Text(label)
-                .font(.caption2)
-                .foregroundStyle(Color.pivotMuted)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 13)
-        .background(Color.pivotSurface.opacity(0.72))
-        .clipShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 15, style: .continuous)
-                .stroke(Color.pivotBorder, lineWidth: 1)
-        }
-    }
-
-    private func route(_ plan: DayPlan) -> some View {
-        VStack(spacing: 0) {
-            ForEach(plan.stops) { stop in
-                HStack(alignment: .top, spacing: 12) {
-                    Text("\(stop.sequence)")
-                        .font(.subheadline.weight(.bold).monospacedDigit())
-                        .foregroundStyle(Color.pivotBackground)
-                        .frame(width: 30, height: 30)
-                        .background(Color.pivotMint)
-                        .clipShape(Circle())
-
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("\(ParkTimeFormatter.time(stop.experienceAt, timeZone: park?.timeZone)) · \(stop.land)")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(Color.pivotMuted)
-                        Text(stop.rideName)
-                            .font(.headline)
-                            .foregroundStyle(.primary)
-                        Text(stop.expectedWaitMinutes == 0 ? "Walk-on" : "\(stop.expectedWaitMinutes) min wait")
-                            .font(.caption2.weight(.bold).monospacedDigit())
-                            .foregroundStyle(stop.expectedWaitMinutes <= 20 ? Color.pivotMint : stop.expectedWaitMinutes <= 50 ? Color.orange : Color.pivotPink)
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 4)
-                            .background((stop.expectedWaitMinutes <= 20 ? Color.pivotMint : stop.expectedWaitMinutes <= 50 ? Color.orange : Color.pivotPink).opacity(0.11))
-                            .clipShape(Capsule())
-                        let walkingOrigin = stop.sequence == 1 ? "park entrance" : "prior stop"
-                        Label("\(stop.walkMinutes) min walk · \(String(format: "%.2f", stop.distanceMiles)) mi from \(walkingOrigin)", systemImage: "figure.walk")
-                            .font(.caption2)
-                            .foregroundStyle(Color.pivotMuted)
-                    }
-
-                    Spacer(minLength: 8)
-                    Text(ParkTimeFormatter.time(stop.completeAt, timeZone: park?.timeZone))
-                        .font(.caption.weight(.bold).monospacedDigit())
-                        .foregroundStyle(.primary)
-                }
-                .padding(14)
-
-                if stop.id != plan.stops.last?.id {
-                    Divider()
-                        .overlay(Color.pivotBorder)
-                        .padding(.leading, 56)
-                }
-            }
-        }
-        .background(Color.pivotSurface.opacity(0.72))
-        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .stroke(Color.pivotBorder, lineWidth: 1)
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("Efficient route for \(park?.name ?? "the selected park")")
-    }
-
-    private func plannerState(icon: String, title: String, detail: String) -> some View {
-        HStack(spacing: 13) {
-            Image(systemName: icon)
-                .font(.title3)
-                .foregroundStyle(accent)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(title).font(.headline)
-                Text(detail).font(.caption).foregroundStyle(Color.pivotMuted)
-            }
-            Spacer(minLength: 0)
-        }
-        .pivotCard()
-    }
-
-    private var visitLength: String {
-        let minutes = max(0, Int(endAt.timeIntervalSince(startAt) / 60))
-        guard minutes > 0 else { return "Choose valid times" }
-        let hours = minutes / 60
-        let remainder = minutes % 60
-        if hours > 0, remainder > 0 { return "\(hours)h \(remainder)m" }
-        if hours > 0 { return "\(hours)h" }
-        return "\(remainder)m"
-    }
-
-    private var startBinding: Binding<Date> {
-        Binding(get: { startAt }, set: { value in
-            startAt = value
-            saveWindow()
-        })
-    }
-
-    private var endBinding: Binding<Date> {
-        Binding(get: { endAt }, set: { value in
-            endAt = value
-            saveWindow()
-        })
-    }
-
-    private func configureDefaultWindow() {
-        guard let park else { return }
-        let key = storageKey(for: park)
-        if let savedStart = UserDefaults.standard.object(forKey: key + ".start") as? Date,
-           let savedEnd = UserDefaults.standard.object(forKey: key + ".end") as? Date,
-           savedEnd > savedStart {
-            startAt = savedStart
-            endAt = savedEnd
-            return
-        }
-
-        let hours = snapshot?.parkHours
-        let opening = hours?.earlyEntry?.openingTime ?? hours?.regular?.openingTime
-        let closing = hours?.regular?.closingTime
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = park.timeZone
-        let fallbackStart = calendar.date(bySettingHour: 9, minute: 0, second: 0, of: Date()) ?? Date()
-        let fallbackEnd = calendar.date(bySettingHour: 20, minute: 0, second: 0, of: Date()) ?? fallbackStart.addingTimeInterval(11 * 60 * 60)
-        let start = opening ?? fallbackStart
-        let end = closing ?? fallbackEnd
-        let roundedNow = Date(timeIntervalSince1970: ceil(Date().timeIntervalSince1970 / 900) * 900)
-        startAt = roundedNow >= start && roundedNow < end ? roundedNow : start
-        endAt = end > startAt ? end : startAt.addingTimeInterval(60 * 60)
-        saveWindow()
-    }
-
-    private func saveWindow() {
-        guard let park else { return }
-        let key = storageKey(for: park)
-        UserDefaults.standard.set(startAt, forKey: key + ".start")
-        UserDefaults.standard.set(endAt, forKey: key + ".end")
-    }
-
-    private func loadFavoriteRides() {
-        guard let park else {
-            favoriteRideIDs = []
-            return
-        }
-        favoriteRideIDs = Set(UserDefaults.standard.array(forKey: favoriteStorageKey(for: park)) as? [Int] ?? [])
-        pruneFavoriteRides()
-    }
-
-    private func pruneFavoriteRides() {
-        guard snapshot != nil else { return }
-        let valid = Set((snapshot?.rides ?? []).filter(\.radarEligible).map(\.id))
-        let pruned = favoriteRideIDs.intersection(valid)
-        guard pruned != favoriteRideIDs else { return }
-        favoriteRideIDs = pruned
-        saveFavoriteRides()
-    }
-
-    private func saveFavoriteRides() {
-        guard let park else { return }
-        UserDefaults.standard.set(favoriteRideIDs.sorted(), forKey: favoriteStorageKey(for: park))
-    }
-
-    private func favoriteStorageKey(for park: FloridaPark) -> String {
-        "pivot.favoriteRides.\(park.id)"
-    }
-
-    private func storageKey(for park: FloridaPark) -> String {
-        let date = snapshot?.parkHours?.date ?? ParkTimeFormatter.parkDate(timeZone: park.timeZone)
-        return "pivot.dayPlan.\(park.id).\(date)"
-    }
-}
-
-private struct FavoriteRidePickerSheet: View {
-    @Environment(\.pivotAccent) private var accent
-    @Environment(\.dismiss) private var dismiss
-
-    let parkName: String
-    let rides: [LiveRide]
-    @Binding var selection: Set<Int>
-    @State private var query = ""
-
-    private var matchingRides: [LiveRide] {
-        rides
-            .filter { query.isEmpty || "\($0.name) \($0.land)".localizedCaseInsensitiveContains(query) }
-            .sorted {
-                let firstSelected = selection.contains($0.id)
-                let secondSelected = selection.contains($1.id)
-                if firstSelected != secondSelected { return firstSelected }
-                return $0.name.localizedStandardCompare($1.name) == .orderedAscending
-            }
-    }
-
-    var body: some View {
-        NavigationStack {
-            List {
-                Section {
-                    Label {
-                        Text("Pick the rides you reasonably want to do. PIVOT schedules only these choices and tells you if the full list will not fit.")
-                            .font(.caption)
-                            .foregroundStyle(Color.pivotMuted)
-                    } icon: {
-                        Image(systemName: "star.fill")
-                            .foregroundStyle(accent)
-                    }
-                }
-                .listRowBackground(Color.pivotSurface)
-
-                Section(parkName) {
-                    ForEach(matchingRides) { ride in
-                        Button {
-                            if selection.contains(ride.id) {
-                                selection.remove(ride.id)
-                            } else {
-                                selection.insert(ride.id)
-                            }
-                        } label: {
-                            HStack(spacing: 12) {
-                                Image(systemName: selection.contains(ride.id) ? "star.fill" : "star")
-                                    .foregroundStyle(accent)
-                                    .frame(width: 24)
-                                VStack(alignment: .leading, spacing: 3) {
-                                    Text(ride.name)
-                                        .font(.body.weight(.semibold))
-                                        .foregroundStyle(.primary)
-                                    Text("\(ride.land) · \(statusLabel(for: ride))")
-                                        .font(.caption)
-                                        .foregroundStyle(Color.pivotMuted)
-                                }
-                                Spacer(minLength: 8)
-                                if selection.contains(ride.id) {
-                                    Image(systemName: "checkmark.circle.fill")
-                                        .foregroundStyle(Color.pivotMint)
-                                }
-                            }
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityValue(selection.contains(ride.id) ? "Selected" : "Not selected")
-                    }
-                }
-                .listRowBackground(Color.pivotSurface)
-            }
-            .scrollContentBackground(.hidden)
-            .background(Color.pivotBackground)
-            .navigationTitle("Favorite rides")
-            .navigationBarTitleDisplayMode(.inline)
-            .searchable(text: $query, prompt: "Search rides")
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Clear") { selection.removeAll() }
-                        .disabled(selection.isEmpty)
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Build my day") { dismiss() }
-                        .fontWeight(.semibold)
-                }
-            }
-            .safeAreaInset(edge: .bottom) {
-                Text("\(selection.count) ride\(selection.count == 1 ? "" : "s") selected")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(Color.pivotMuted)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 10)
-                    .background(.ultraThinMaterial)
-            }
-        }
-
-        .presentationDetents([.large])
-    }
-
-    private func statusLabel(for ride: LiveRide) -> String {
-        switch ride.status {
-        case .open where ride.waitTime == 0: "Walk-on"
-        case .open where ride.waitTime != nil: "\(ride.waitTime ?? 0) min wait"
-        case .open: "Wait updating"
-        case .down: "Temporarily closed"
-        case .scheduled: "Not operating now"
-        case .parkInactive: "Park not active"
-        case .stale: "Status unavailable"
-        case .unknown: "Status unavailable"
-        }
     }
 }
 

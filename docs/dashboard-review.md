@@ -1,11 +1,13 @@
 # PIVOT dashboard review
 
-The branch starts at the 1.18.12 app source, `f599a6b`. The capture harness at `f45230b` uses the original screen layouts. Both the project and widget still target iOS 17.0.
+PIVOT 1.19.0 integrates the 1.18.12 dashboard review with the 1.18.14 Plan and Radar updates. The capture harness at `f45230b` uses the original screen layouts. Both the project and widget still target iOS 17.0.
 
 ## Interaction rules
 
+- Search for a park or city, browse the gallery, or switch to Park hours in the picker. Park photo credits are below the gallery.
 - Waits keeps the wait at the trailing edge. A live zero means walk-on. A confirmed closure reads Closed. Missing, stale and failed observations read Data unavailable. Open the Down filter, Radar or the ride to see reopening evidence.
-- Shows uses the selected park’s clock. Now includes confirmed performances underway. A start without a published duration stays in Now only for its start minute. Next covers starts within 60 minutes. Later covers remaining verified starts. Stale, ambiguous or untimed listings have no countdown. Adding a time rechecks its availability and saves a fixed stop to the park day. For an unknown duration, Plan reserves 30 minutes.
+- Ride details use the same view from Waits and Map. Tap the picture to zoom, star a favorite for Plan or share the ride link. Ride statistics and rider requirements are separate. At larger text sizes, history uses scrollable labeled readings.
+- Shows uses the selected park’s clock. Now includes confirmed performances underway. A start without a published duration stays in Now only for its start minute. Next covers starts within 60 minutes. Later covers remaining verified starts. Show schedules expire 15 minutes after the fetch. Stale, ambiguous or untimed listings have no countdown. Adding a time rechecks its availability and saves a fixed stop to the park day. For an unknown duration, Plan reserves 30 minutes.
 - Map has a single sheet above the native tab bar. Tap the filter, browse control or a map pin to open it. Drag the header down to peek or up to expand. Collapse preserves selection. The close control clears it. VoiceOver users can activate the named buttons without dragging. Show whole park restores the park fit.
 
 ## Repeat a comparison
@@ -14,6 +16,8 @@ Use the simulator-only diagnostic scopes in `scripts/test-native.sh`. For each p
 
 | Scope | Checks |
 | --- | --- |
+| `ride-design` | Ride status, statistics, restrictions, favorites, artwork and history |
+| `park-picker` | Park selection, search, photography and navigation |
 | `layout-review` | Dashboard captures, layout, selected ride updates, text wrapping, schedule and wait logic |
 | `refresh-visual` | Pixel checks of the refresh rim and arrow against Plan, idle and animating, at standard and largest text |
 | `large-text` | Accessibility audit, announcement labels, target sizes, planning, stale schedules and sheet gestures |

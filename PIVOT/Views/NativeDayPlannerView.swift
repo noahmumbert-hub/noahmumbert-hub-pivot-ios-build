@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// Replaces the old private DayPlannerView within the existing Plan tab.
 struct NativeDayPlannerView: View {
     @Environment(\.pivotAccent) private var accent
     @Environment(\.dynamicTypeSize) private var typeSize

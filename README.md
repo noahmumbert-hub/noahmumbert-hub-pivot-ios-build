@@ -1,6 +1,6 @@
 # PIVOT iOS builds
 
-**PIVOT 1.18.14** lets you review a ride closure or a jump in the posted wait before changing the next stop. See [how Plan checks a swap](docs/plan-next-stop.md) for timing, saved waits, Undo and the Simulator scenarios. The [SideStore source](https://raw.githubusercontent.com/noahmumbert-hub/noahmumbert-hub-pivot-ios-build/ipa-builds/source.json) lists the latest published build.
+**PIVOT 1.19.0** brings the photo park browser and redesigned ride pages to iPhone. See the [release notes](docs/pivot-1.19.0-notes.txt), [dashboard walkthrough](docs/dashboard-review.md) and [Plan checks](docs/plan-next-stop.md). The [SideStore source](https://raw.githubusercontent.com/noahmumbert-hub/noahmumbert-hub-pivot-ios-build/ipa-builds/source.json) lists the latest published build.
 
 Public iOS source and GitHub-hosted macOS builds for installing PIVOT through
 SideStore. The web application, backend implementation, and private repository
@@ -9,7 +9,7 @@ history are not included here. The app uses the existing PIVOT backend.
 ## Build an IPA
 
 1. Open **Actions → Build SideStore IPA → Run workflow**.
-2. Select the intended branch and wait for a successful run. The reopening-guidance update is on `feat/reopening-reliability`, continuing the Plan crowd/wait update, compact HHN UI and October 8 native audit fixes. See [validation and delivery notes](docs/reopening-reliability-update.md); `main` remains the older source until reviewed.
+2. Select `release/pivot-ios-1.19.0` and the `all` scope. Wait for all three iPhone checks and the archive to finish successfully.
 3. Download the **PIVOT-SideStore** artifact at the bottom of the run page.
 4. Extract the downloaded ZIP. It contains an `.ipa`, `SHA256SUMS`, and
    `build-info.json` identifying the source commit and app version.
@@ -30,7 +30,7 @@ public, although GitHub may require login to download Actions artifacts.
 ## Build from a cloud chat
 
 ```bash
-gh workflow run build-ipa.yml --repo noahmumbert-hub/noahmumbert-hub-pivot-ios-build --ref feat/reopening-reliability
+gh workflow run build-ipa.yml --repo noahmumbert-hub/noahmumbert-hub-pivot-ios-build --ref release/pivot-ios-1.19.0 -f scope=all
 gh run list --repo noahmumbert-hub/noahmumbert-hub-pivot-ios-build --workflow build-ipa.yml
 gh run download RUN_ID --repo noahmumbert-hub/noahmumbert-hub-pivot-ios-build --name ARTIFACT_NAME
 ```

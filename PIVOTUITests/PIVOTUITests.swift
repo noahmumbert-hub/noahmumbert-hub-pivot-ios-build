@@ -2074,6 +2074,22 @@ final class PIVOTUITests: XCTestCase {
         XCTAssertTrue(app.tabBars.buttons["Waits"].waitForExistence(timeout: 3))
     }
 
+    func testInactiveParkAllowsBrowsingWithoutAnnouncingLiveWaits() {
+        let app = rootFixture(["--reference-ui-park=6", "--reference-ui-ride=138", "--inactive-park-review", "--ui-dark"])
+        let badge = app.staticTexts["waits-feed-health"]
+        XCTAssertTrue(badge.waitForExistence(timeout: 5))
+        XCTAssertEqual(badge.label, "Inactive")
+        let row = app.buttons["ride-row-action-138"]
+        reveal(row, in: app)
+        XCTAssertTrue(row.label.contains("Park not active"))
+        XCTAssertFalse(row.label.contains("45 minute"))
+        screenshot("PIVOT inactive park", app: app)
+        row.tap()
+        let state = app.staticTexts["ride-live-status"]
+        XCTAssertTrue(state.waitForExistence(timeout: 5))
+        XCTAssertEqual(state.label, "Park not active")
+    }
+
     func testRideFactsReflowAtLargestText() {
         let app = rootFixture(["--reference-ui-park=6", "--reference-ui-ride=138",
                                "--ride-detail-review", "--ride-history-ui-test", "--ui-largest-type"])
@@ -4774,7 +4790,9 @@ final class PIVOTUITests: XCTestCase {
 
         data.tap()
         XCTAssertTrue(data.isSelected)
-        XCTAssertTrue(app.staticTexts["Manage your park, alerts, and app."].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["Settings"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["Park & location"].exists)
+        XCTAssertTrue(app.buttons["Ride alerts & Live Activity"].exists)
 
         for item in [today, waits, shows, map, data] {
             XCTAssertGreaterThanOrEqual(item.frame.width, 44)

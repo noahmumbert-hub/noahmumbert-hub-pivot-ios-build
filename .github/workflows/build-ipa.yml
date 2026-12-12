@@ -38,9 +38,9 @@ jobs:
   build:
     if: (github.ref != 'refs/heads/diagnostics/apple-native-redesign' || contains(github.event.head_commit.message, '[full-regression]') || inputs.scope == 'all' || inputs.scope == 'archive-diagnostic') && (github.event_name != 'workflow_dispatch' || inputs.scope == '' || inputs.scope == 'all' || inputs.scope == 'archive-diagnostic')
     runs-on: macos-15
-    # The full visual suite can approach two hours before evidence export.
+    # The full visual suite, including artwork and large text, can exceed two hours.
     # Allow archive/export/upload margin; XCTest case limits stay 180/240s.
-    timeout-minutes: 150
+    timeout-minutes: 210
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
       PIVOT_SIMULATOR_NAME: iPhone 16 Pro
@@ -119,7 +119,7 @@ jobs:
     if: (github.ref != 'refs/heads/diagnostics/apple-native-redesign' || contains(github.event.head_commit.message, '[full-regression]') || inputs.scope == 'all') && (github.event_name != 'workflow_dispatch' || inputs.scope == '' || inputs.scope == 'all')
     name: iPhone regression (${{ matrix.simulator }})
     runs-on: macos-15
-    timeout-minutes: 150
+    timeout-minutes: 210
     strategy:
       fail-fast: false
       matrix:
@@ -176,7 +176,7 @@ jobs:
     name: ${{ inputs.scope == 'full-diagnostic' && 'Single-device full regression diagnostic' || 'Focused UI diagnostics' }}
     if: (github.event_name == 'workflow_dispatch' && inputs.scope != '' && inputs.scope != 'all' && inputs.scope != 'archive-diagnostic') || (github.event_name == 'push' && github.ref == 'refs/heads/diagnostics/apple-native-redesign' && !contains(github.event.head_commit.message, '[full-regression]'))
     runs-on: macos-15
-    timeout-minutes: ${{ inputs.scope == 'full-diagnostic' && 150 || 45 }}
+    timeout-minutes: ${{ inputs.scope == 'full-diagnostic' && 210 || 45 }}
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
       PIVOT_SIMULATOR_NAME: ${{ inputs.scope == 'ios17-check' && 'iPhone SE (3rd generation)' || inputs.simulator || 'iPhone 16 Pro Max' }}

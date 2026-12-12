@@ -3,6 +3,10 @@ import Foundation
 /// Re-evaluate the full published schedule as the clock advances. The cached
 /// nextShowAt can refer to a performance that has since started or ended.
 struct ShowLineup {
+    // A posted show schedule stays usable for 15 minutes after a successful
+    // fetch. Ride telemetry has its own, shorter freshness limit.
+    private static let maximumScheduleAge: TimeInterval = 15 * 60
+
     enum Period: String, CaseIterable {
         case now = "Now"
         case next = "Next"
@@ -171,7 +175,7 @@ struct ShowLineup {
         }
         guard let fetchedAt else { return false }
         let age = now.timeIntervalSince(fetchedAt)
-        return age.isFinite && age >= 0 && age < DashboardFeedHealth.maximumAge
+        return age.isFinite && age >= 0 && age < maximumScheduleAge
     }
 }
 

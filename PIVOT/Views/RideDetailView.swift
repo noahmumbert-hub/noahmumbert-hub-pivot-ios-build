@@ -348,7 +348,7 @@ struct RideDetailContent: View {
                 ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
                 : AnyLayout(HStackLayout(spacing: 12))
             layout {
-                if current.waitMinutes != nil {
+                if current.isCurrent && current.waitMinutes != nil {
                     HStack(spacing: 6) {
                         Circle().frame(width: 7, height: 7).accessibilityHidden(true)
                         Text("Open")

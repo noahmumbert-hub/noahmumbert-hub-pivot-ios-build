@@ -298,7 +298,7 @@ struct ParkPickerView: View {
                 ParkCreditsLink().listRowBackground(Color.clear).foregroundStyle(Color.pivotMuted)
             }
         }
-        .parkDashboardListStyle()
+        .parkDashboardListStyle(topMargin: searching ? 12 : 0)
         .scrollDismissesKeyboard(.interactively)
     }
 

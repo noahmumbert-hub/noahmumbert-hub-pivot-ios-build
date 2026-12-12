@@ -201,10 +201,10 @@ extension View {
             .listRowSeparator(.hidden)
     }
 
-    func parkDashboardListStyle() -> some View {
+    func parkDashboardListStyle(topMargin: CGFloat = 0) -> some View {
         self.listStyle(.insetGrouped)
             .contentMargins(.horizontal, PivotLayout.gutter, for: .scrollContent)
-            .contentMargins(.top, 0, for: .scrollContent)
+            .contentMargins(.top, topMargin, for: .scrollContent)
             .listSectionSpacing(PivotLayout.sectionSpacing)
             .scrollContentBackground(.hidden)
             .background(Color.pivotBackground)

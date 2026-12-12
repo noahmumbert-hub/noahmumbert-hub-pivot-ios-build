@@ -300,6 +300,7 @@ enum ReferenceParkUITestFixture {
         let encoder = JSONEncoder(); encoder.dateEncodingStrategy = .secondsSince1970
         var payload = try! JSONSerialization.jsonObject(with: encoder.encode(NativeParkMapUITestScreen.rootSnapshot(at: now))) as! [String: Any]
         payload["parkId"] = park.id
+        if ProcessInfo.processInfo.arguments.contains("--inactive-park-review") { payload["parkActive"] = false }
         payload["park"] = ["name": park.name, "destination": park.destination, "operator": park.operatorName,
                            "country": park.country, "timezone": park.timeZoneIdentifier]
         var hours = payload["parkHours"] as! [String: Any]

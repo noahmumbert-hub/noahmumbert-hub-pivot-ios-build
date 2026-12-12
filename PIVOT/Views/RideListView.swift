@@ -70,7 +70,7 @@ struct RideListView: View {
 #endif
 
     private var rides: [LiveRide] {
-        store.visibleRides(query: query, filter: radarOnly ? .radar : filter, sort: sort)
+        store.visibleRides(query: query, filter: effectiveFilter, sort: sort)
     }
 
     var body: some View {
@@ -170,6 +170,10 @@ struct RideListView: View {
             } else {
                 ActiveScreenTimeline(every: 15) { date in
                     let health = store.feedHealth(at: date)
+                    let inactive = health.isLive && parkInactive
+                    let live = health.isLive && !inactive
+                    let checked = "Checked " + ParkTimeFormatter.age(store.snapshot?.fetchedAt, relativeTo: date)
+                    let summary = inactive ? "Waits resume when the park is active." : (live ? checked : health.status)
                     VStack(alignment: .leading, spacing: 3) {
                         let heading = dynamicTypeSize.isAccessibilitySize
                             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
@@ -178,18 +182,18 @@ struct RideListView: View {
                             PivotSectionTitle("Current rides")
                             if !dynamicTypeSize.isAccessibilitySize { Spacer(minLength: 0) }
                             HStack(spacing: 5) {
-                                PivotStatusDot(color: health.isLive ? .pivotMint : .secondary)
-                                Text(health.badgeLabel)
+                                PivotStatusDot(color: live ? .pivotMint : .secondary)
+                                Text(inactive ? "Inactive" : health.badgeLabel)
                                     .font(.caption.weight(.medium))
                                     .accessibilityIdentifier("waits-feed-health")
                             }
-                            .foregroundStyle(health.isLive ? Color.pivotMint : Color.pivotMuted)
+                            .foregroundStyle(live ? Color.pivotMint : Color.pivotMuted)
                         }
-                        Text(health.isLive ? "Checked " + ParkTimeFormatter.age(store.snapshot?.fetchedAt, relativeTo: date) : health.status)
+                        Text(summary)
                             .font(.caption2)
                             .foregroundStyle(Color.pivotMuted)
                             .fixedSize(horizontal: false, vertical: true)
-                            .accessibilityLabel(health.status)
+                            .accessibilityLabel(inactive ? summary : health.status)
                             .accessibilityIdentifier("waits-feed-freshness")
                     }
                 }
@@ -277,7 +281,7 @@ struct RideListView: View {
                 .accessibilityIdentifier("ride-sort-menu")
             }
 
-            if !radarOnly {
+            if !radarOnly && !parkInactive {
                 let choices = stackFilters ? AnyLayout(VStackLayout(spacing: 4)) : AnyLayout(HStackLayout(spacing: 4))
                 choices {
                     ForEach(RideListFilter.allCases) { option in
@@ -290,7 +294,8 @@ struct RideListView: View {
         }
     }
 
-    private var effectiveFilter: RideListFilter { radarOnly ? .radar : filter }
+    private var parkInactive: Bool { store.snapshot?.parkActive == false }
+    private var effectiveFilter: RideListFilter { radarOnly ? .radar : parkInactive ? .all : filter }
     private var stackFilters: Bool { dynamicTypeSize >= .accessibility3 }
 
     private func rideFilterButton(_ option: RideListFilter) -> some View {
@@ -461,6 +466,9 @@ private struct RideRowView: View {
             }
             .fixedSize(horizontal: true, vertical: true)
             .accessibilityHidden(true)
+        } else if current.isCurrent && store.snapshot?.parkActive == false {
+            Image(systemName: "chevron.right")
+                .font(.caption.bold()).foregroundStyle(Color.pivotMuted).accessibilityHidden(true)
         } else if let status = current.rowStatus(for: ride.status, parkActive: store.snapshot?.parkActive == true) {
             Text(status)
                 .font(.footnote.weight(.semibold))
