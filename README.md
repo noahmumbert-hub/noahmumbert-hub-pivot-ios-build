@@ -1,6 +1,8 @@
 # PIVOT iOS builds
 
-This branch prepares **1.18.6** with consistent PIVOT branding and park selection across the five tabs, including an accessible compact selector above Map. The circular header controls and logo have room to render completely. The **1.18.5** persistent-download design remains: all 1,082 accepted illustrations download as original bytes, leaving app-binary room for future updates and remaining available offline after saving. See [artwork implementation and storage budgets](docs/artwork-downloads-1.18.5.md). The existing SideStore feed currently delivers 1.18.5; this UI update is not yet published.
+This branch updates the **1.18.12** dashboard for review. Waits puts minutes in a trailing column, Shows groups verified performances by park time, and Map keeps filters and ride details in a single collapsible sheet. The shared PIVOT header, iOS 17 support, release photos and [artwork storage](docs/artwork-downloads-1.18.5.md) are preserved.
+
+See the [dashboard review guide](docs/dashboard-review.md) for simulator comparisons and accessibility checks. This branch has no associated release.
 
 Public iOS source and GitHub-hosted macOS builds for installing PIVOT through
 SideStore. The web application, backend implementation, and private repository
