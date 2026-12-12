@@ -1272,14 +1272,18 @@ struct NativeParkMapUITestScreen: View {
             ride["location"] = ["latitude": point.latitude, "longitude": point.longitude]
             return ride
         }
-        let now = date.timeIntervalSince1970
-        payload["shows"] = [["id": "apple-ui-show", "name": "Castle afternoon performance", "sourceUpdatedAt": now,
-            "nextShowAt": now + 7200, "showtimes": [["startTime": now + 7200, "endTime": now + 9000]]]]
-        payload["showsSourceUpdatedAt"] = now
+        // Keep the synthetic performance on the same park day as the Shows
+        // clock, even when a UI test starts in the last two hours of the day.
+        let showDate = ReferenceParkUITestFixture.reviewTime ?? date
+        let showTime = showDate.timeIntervalSince1970
+        payload["shows"] = [["id": "apple-ui-show", "name": "Castle afternoon performance", "sourceUpdatedAt": showTime,
+            "nextShowAt": showTime + 7200, "showtimes": [["startTime": showTime + 7200, "endTime": showTime + 9000]]]]
+        payload["showsSourceUpdatedAt"] = showTime
         payload["showsSource"] = ["name": "Fixture", "label": "Entertainment schedule",
-            "url": "https://example.invalid", "fetchedAt": now, "sourceUpdatedAt": now,
-            "scheduleDate": ParkHoursSnapshot.localDate(for: .magicKingdom, at: date),
+            "url": "https://example.invalid", "fetchedAt": showTime, "sourceUpdatedAt": showTime,
+            "scheduleDate": ParkHoursSnapshot.localDate(for: .magicKingdom, at: showDate),
             "stale": false, "updateCadenceMinutes": 5] as [String: Any]
+        let now = date.timeIntervalSince1970
         payload["parkHours"] = ["parkId": 6, "parkName": "Magic Kingdom Park", "timezone": "America/New_York",
             "date": ParkHoursSnapshot.localDate(for: .magicKingdom, at: date), "fetchedAt": now,
             "cacheAgeSeconds": 0, "cacheHit": false, "stale": false,

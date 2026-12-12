@@ -2771,7 +2771,7 @@ final class PIVOTUITests: XCTestCase {
     }
 
     func testNativeSurfacesPreserveHoursShowsAlertsAndPlanProgress() {
-        let app = rootFixture()
+        let app = rootFixture(["--dashboard-review"])
         let banner = app.descendants(matching: .any)["park-banner-layout-bounds-6"].firstMatch
         XCTAssertTrue(banner.waitForExistence(timeout: 5))
         let waitsFrame = banner.frame
@@ -2783,6 +2783,7 @@ final class PIVOTUITests: XCTestCase {
         let show = app.buttons["show-disclosure-apple-ui-show"]
         reveal(show, in: app)
         XCTAssertTrue(show.label.contains("Castle afternoon performance"), show.label)
+        XCTAssertTrue(show.label.contains("Next at 3:00"), show.label)
         XCTAssertEqual(show.value as? String, "Collapsed", app.debugDescription)
         XCTAssertGreaterThanOrEqual(show.frame.height, 44)
         screenshot("Shows schedule collapsed", app: app)
@@ -2830,7 +2831,7 @@ final class PIVOTUITests: XCTestCase {
     }
 
     func testShowsExpandedPerformanceFitsAtLargestTextSize() {
-        let app = rootFixture(["--ui-largest-type"])
+        let app = rootFixture(["--dashboard-review", "--ui-largest-type"])
         app.tabBars.buttons["Shows"].tap()
         let row = app.buttons["show-disclosure-apple-ui-show"]
         centerFullyVisible(row, in: app)
@@ -3460,9 +3461,11 @@ final class PIVOTUITests: XCTestCase {
                         print("DASHBOARD_REVIEW \(screen) Behind tab bar: \(target.label) \(rect)")
                         return true
                     }
-                    // Verify actual on-screen ink for a fully visible text
-                    // element. Keep the same 4.5 threshold even on large type.
-                    if target.elementType == .staticText, viewport.contains(rect), rect.minY >= contentTop,
+                    // Measure fully visible text to the status bar boundary.
+                    // The extra scroll-target padding in safeContentViewport
+                    // can exclude visible pixels. Keep 4.5 even on large type.
+                    if target.elementType == .staticText, window.contains(rect),
+                       rect.minY >= contentTop, rect.maxY <= viewport.maxY,
                        let ratio = self.renderedTextContrast(captured, frame: rect, window: window), ratio >= 4.5 {
                         print("DASHBOARD_REVIEW \(screen) \(target.label) measured contrast \(ratio) \(rect)")
                         return true
@@ -3904,12 +3907,15 @@ final class PIVOTUITests: XCTestCase {
         app.tabBars.buttons["More"].tap()
         capture("more", after: app.buttons["Change park. Current park: EPCOT"])
         app.tabBars.buttons["Map"].tap()
-        waitForCamera(app) { $0[2] > 0 && $0[2] < 20_000 }
-        // The camera can be in position before the map tiles and their credits.
+        // A cold iOS 17 accessibility tree can take longer to attach than
+        // MapKit takes to fit the park. First wait for the visible map UI.
+        let browse = app.buttons["Browse map places"]
+        XCTAssertTrue(browse.waitForExistence(timeout: 12))
         let legal = app.links["Legal"]
         XCTAssertTrue(legal.waitForExistence(timeout: 10))
-        waitForSettledFrames([legal, app.buttons["Browse map places"]])
-        capture("map", after: app.buttons["Browse map places"])
+        waitForSettledFrames([legal, browse])
+        waitForCamera(app) { $0[2] > 0 && $0[2] < 20_000 }
+        capture("map", after: browse)
         app.buttons["Filter map places"].tap()
         capture("map-filters", after: app.buttons["Rides"].firstMatch)
         app.buttons["Cancel map categories"].tap()
