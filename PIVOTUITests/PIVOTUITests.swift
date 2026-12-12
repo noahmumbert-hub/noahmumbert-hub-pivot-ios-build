@@ -4283,3 +4283,174 @@ final class PIVOTUITests: XCTestCase {
     }
 
 }
+
+// MARK: - The Plan tab through DashboardStore's normal manual refresh action
+
+extension PIVOTUITests {
+    private func planFixture(_ scenario: String, extra: [String] = []) -> XCUIApplication {
+        continueAfterFailure = false
+        let app = rootFixture(["--plan-scenario=\(scenario)"] + extra)
+        app.tabBars.buttons["Plan"].tap()
+        let first = app.staticTexts["plan-ride-138"]
+        XCTAssertTrue(first.waitForExistence(timeout: 8), app.debugDescription)
+        XCTAssertEqual(first.label, "1. Space Mountain")
+        XCTAssertFalse(app.staticTexts["plan-ride-248"].exists, "Done rides stay out of the remaining route")
+        XCTAssertFalse(app.buttons["plan-swap"].exists)
+        XCTAssertFalse(app.buttons["plan-undo"].exists)
+        XCTAssertTrue(app.staticTexts["plan-next-fixed"].label.contains("Castle show"))
+        let wait = app.staticTexts["plan-live-138"]
+        XCTAssertTrue(wait.label.contains("Live") && wait.label.contains("min posted wait"))
+        let refresh = app.buttons["Refresh ride data now"].firstMatch
+        XCTAssertTrue(refresh.isHittable)
+        planCapture("\(scenario) original order", app)
+        refresh.tap()
+        return app
+    }
+
+    private func planCapture(_ name: String, _ app: XCUIApplication) {
+        print("PLAN_CAPTURE \(Date().timeIntervalSince1970) \(name)")
+        screenshot("Plan \(name)", app: app)
+    }
+
+    func testPlanChoiceIsReachableWithLargeText() {
+        let app = planFixture("closure", extra: ["--ui-dark", "--ui-large-type"])
+        let keep = app.buttons["plan-keep"]
+        let swap = app.buttons["plan-swap"]
+        XCTAssertTrue(swap.waitForExistence(timeout: 5), app.debugDescription)
+        for id in ["plan-keep-cost", "plan-swap-cost"] {
+            let summary = app.descendants(matching: .any)[id].firstMatch
+            XCTAssertTrue(summary.exists)
+            XCTAssertTrue(summary.label.contains("min walk"))
+            XCTAssertGreaterThanOrEqual(summary.frame.minX, 0)
+            XCTAssertLessThanOrEqual(summary.frame.maxX, app.frame.maxX)
+        }
+        for control in [keep, swap] {
+            centerFullyVisible(control, in: app)
+            XCTAssertGreaterThanOrEqual(control.frame.height, 44)
+            XCTAssertTrue(control.isHittable)
+        }
+        XCTAssertFalse(keep.frame.intersects(swap.frame))
+        planCapture("large text actions", app)
+        swap.tap()
+        let undo = app.buttons["plan-undo"]
+        centerFullyVisible(undo, in: app)
+        XCTAssertTrue(undo.isHittable)
+        planCapture("large text undo", app)
+        undo.tap()
+        XCTAssertTrue(keep.waitForExistence(timeout: 5))
+        XCTAssertEqual(app.staticTexts["plan-ride-138"].label, "1. Space Mountain")
+    }
+
+    func testPlanClosureKeepSwapAndUndo() {
+        let app = planFixture("closure")
+        let swap = app.buttons["plan-swap"]
+        XCTAssertTrue(swap.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertEqual(app.staticTexts["plan-change"].label, "Ride closed")
+        XCTAssertEqual(app.staticTexts["plan-ride-138"].label, "1. Space Mountain")
+        XCTAssertFalse(app.buttons["plan-undo"].exists)
+        let keepCost = app.descendants(matching: .any)["plan-keep-cost"].firstMatch.label
+        let swapCost = app.descendants(matching: .any)["plan-swap-cost"].firstMatch.label
+        XCTAssertTrue(keepCost.contains("Closed") && keepCost.contains("Saved wait 10 min") && keepCost.contains("2 min walk"), keepCost)
+        XCTAssertTrue(swapCost.contains("Tomorrowland Speedway") && swapCost.contains("5 min posted wait")
+            && swapCost.contains("min walk to Castle show") && swapCost.contains("min to spare"), swapCost)
+        XCTAssertTrue(app.descendants(matching: .any)["plan-fixed"].firstMatch.label.contains("15 min early"))
+        centerFullyVisible(swap, in: app)
+        XCTAssertGreaterThanOrEqual(swap.frame.height, 44)
+        planCapture("closure comparison", app)
+        let keep = app.buttons["plan-keep"]
+        XCTAssertEqual(keep.label, "Keep my plan")
+        keep.tap()
+        let review = app.buttons["plan-review"]
+        centerFullyVisible(review, in: app)
+        XCTAssertEqual(app.staticTexts["plan-ride-138"].label, "1. Space Mountain")
+        XCTAssertFalse(swap.exists)
+        planCapture("closure kept", app)
+        review.tap()
+        centerFullyVisible(swap, in: app)
+        XCTAssertEqual(swap.label, "Swap next stop")
+        swap.tap()
+        let undo = app.buttons["plan-undo"]
+        XCTAssertTrue(undo.waitForExistence(timeout: 4))
+        centerFullyVisible(undo, in: app)
+        XCTAssertFalse(app.staticTexts["plan-ride-138"].exists)
+        XCTAssertTrue(app.staticTexts["plan-after-swap"].label.contains("Tomorrowland Speedway"))
+        XCTAssertEqual(app.staticTexts["plan-ride-143"].label, "1. Tomorrowland Speedway")
+        XCTAssertEqual(app.staticTexts["plan-ride-140"].label, "2. Haunted Mansion")
+        XCTAssertTrue(app.descendants(matching: .any)["plan-must-do-140"].firstMatch.exists)
+        XCTAssertTrue(app.staticTexts["plan-next-fixed"].label.contains("Castle show"))
+        planCapture("closure accepted", app)
+        undo.tap()
+        XCTAssertTrue(swap.waitForExistence(timeout: 4))
+        XCTAssertFalse(undo.exists)
+        XCTAssertEqual(app.staticTexts["plan-ride-138"].label, "1. Space Mountain")
+        XCTAssertEqual(app.staticTexts["plan-ride-143"].label, "2. Tomorrowland Speedway")
+        XCTAssertEqual(app.staticTexts["plan-ride-140"].label, "3. Haunted Mansion")
+        XCTAssertFalse(app.staticTexts["plan-ride-248"].exists)
+        centerFullyVisible(app.staticTexts["plan-saved-138"], in: app)
+        planCapture("closure undone", app)
+    }
+
+    func testPlanLongWalkProtectsShow() {
+        let app = planFixture("longWalk")
+        let reason = app.staticTexts["plan-no-swap"]
+        XCTAssertTrue(reason.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertEqual(app.staticTexts["plan-change"].label, "Wait up 30 min")
+        XCTAssertTrue(reason.label.contains("Pirates of the Caribbean") && reason.label.contains("9 min walk")
+            && reason.label.contains("walk to Castle show") && reason.label.contains("min after its") && reason.label.contains("15 min arrival buffer"), reason.label)
+        XCTAssertFalse(app.buttons["plan-swap"].exists)
+        XCTAssertFalse(app.buttons["plan-undo"].exists)
+        XCTAssertEqual(app.staticTexts["plan-ride-138"].label, "1. Space Mountain")
+        centerFullyVisible(app.buttons["plan-keep"], in: app)
+        planCapture("long walk rejected", app)
+    }
+
+    func testPlanWeakServiceKeepsSavedWait() {
+        let app = planFixture("weakService")
+        let notice = app.staticTexts["plan-unavailable"]
+        XCTAssertTrue(notice.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(notice.label.contains("No fresh wait"))
+        XCTAssertTrue(app.descendants(matching: .any)["retained-snapshot-notice"].firstMatch.exists)
+        XCTAssertFalse(app.buttons["plan-swap"].exists)
+        XCTAssertFalse(app.staticTexts["plan-live-138"].exists)
+        planCapture("weak service warning", app)
+        let saved = app.staticTexts["plan-saved-138"]
+        centerFullyVisible(saved, in: app)
+        XCTAssertTrue(saved.label.contains("Saved wait 10 min"))
+        XCTAssertEqual(app.staticTexts["plan-ride-138"].label, "1. Space Mountain")
+        planCapture("weak service saved order", app)
+        let retry = app.buttons["plan-refresh"]
+        centerFullyVisible(retry, in: app)
+        XCTAssertTrue(retry.isHittable)
+        retry.tap()
+        let current = app.staticTexts["plan-live-138"]
+        XCTAssertTrue(current.waitForExistence(timeout: 5), app.debugDescription)
+        centerFullyVisible(current, in: app)
+        XCTAssertFalse(notice.exists)
+        XCTAssertFalse(retry.exists)
+        XCTAssertFalse(saved.exists)
+        XCTAssertTrue(current.label.contains("Live") && current.label.contains("10 min posted wait"))
+        XCTAssertEqual(app.staticTexts["plan-ride-138"].label, "1. Space Mountain")
+        planCapture("service restored", app)
+    }
+
+    func testPlanWaitJumpPreservesPriorityAfterShow() {
+        let app = planFixture("waitJump")
+        let swap = app.buttons["plan-swap"]
+        XCTAssertTrue(swap.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertEqual(app.staticTexts["plan-change"].label, "Wait up 25 min")
+        let keep = app.descendants(matching: .any)["plan-keep-cost"].firstMatch.label
+        XCTAssertTrue(keep.contains("35 min posted wait") && keep.contains("min late"), keep)
+        let effect = app.staticTexts["plan-swap-effect"].label
+        XCTAssertTrue(effect.contains("Space Mountain moves to ride 2, after Castle show") && effect.contains("must-do"), effect)
+        centerFullyVisible(swap, in: app)
+        planCapture("jump comparison", app)
+        swap.tap()
+        XCTAssertTrue(app.buttons["plan-undo"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.staticTexts["plan-ride-143"].label, "1. Tomorrowland Speedway")
+        XCTAssertEqual(app.staticTexts["plan-ride-138"].label, "2. Space Mountain")
+        XCTAssertTrue(app.descendants(matching: .any)["plan-must-do-138"].firstMatch.exists)
+        XCTAssertTrue(app.staticTexts["plan-next-fixed"].label.contains("Castle show"))
+        centerFullyVisible(app.staticTexts["plan-live-138"], in: app)
+        planCapture("jump priority retained", app)
+    }
+}

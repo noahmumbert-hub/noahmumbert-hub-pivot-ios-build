@@ -359,6 +359,17 @@ case "${PIVOT_TEST_SCOPE:-all}" in
     ) ;;
   map-gesture-diagnostic)
     test_options+=(-only-testing:PIVOTUITests/PIVOTUITests/testNativeMapFillsWindowAndSupportsPinchPanZoomWithoutCameraReset) ;;
+  plan-next-stop)
+    test_options+=(
+      -only-testing:PIVOTUITests/PIVOTUITests/testPlanClosureKeepSwapAndUndo
+      -only-testing:PIVOTUITests/PIVOTUITests/testPlanChoiceIsReachableWithLargeText
+      -only-testing:PIVOTUITests/PIVOTUITests/testPlanWaitJumpPreservesPriorityAfterShow
+      -only-testing:PIVOTUITests/PIVOTUITests/testPlanLongWalkProtectsShow
+      -only-testing:PIVOTUITests/PIVOTUITests/testPlanWeakServiceKeepsSavedWait
+      -only-testing:PIVOTTests
+      -only-testing:PIVOTUITests/PIVOTUITests/testNativeSurfacesPreserveHoursShowsAlertsAndPlanProgress
+      -only-testing:PIVOTUITests/PIVOTUITests/testPlanOwnsCrowdAndPredictedWaitControls
+    ) ;;
   plan-forecast-diagnostic)
     test_options+=(-only-testing:PIVOTUITests/PIVOTUITests/testPlanOwnsCrowdAndPredictedWaitControls) ;;
   map-tab-diagnostic)
@@ -367,7 +378,7 @@ case "${PIVOT_TEST_SCOPE:-all}" in
       -test-iterations 3
     ) ;;
   *)
-    echo 'Unsupported PIVOT_TEST_SCOPE; use all, artwork-downloads, ride-search-timing, ride-search-control, map-recovery, release-recovery, map-search, history-details, chart-recovery, artwork-delivery, artwork-credits, park-banner, layout-review, map-attribution, wait-history, lowest-waits, reopening, reopening-accessibility, reference-ui, native-design, large-text, map-gestures, map-gesture-diagnostic, map-tab-diagnostic, plan-forecast-diagnostic, map-refresh, or park-picker.' >&2
+    echo 'Unsupported PIVOT_TEST_SCOPE; use all, artwork-downloads, ride-search-timing, ride-search-control, map-recovery, release-recovery, map-search, history-details, chart-recovery, artwork-delivery, artwork-credits, park-banner, layout-review, map-attribution, wait-history, lowest-waits, reopening, reopening-accessibility, reference-ui, native-design, large-text, map-gestures, map-gesture-diagnostic, map-tab-diagnostic, plan-forecast-diagnostic, plan-next-stop, map-refresh, or park-picker.' >&2
     exit 1 ;;
 esac
 python3 - <<'PY'
@@ -395,7 +406,22 @@ xcodebuild_args=(
 if [[ "${PIVOT_TEST_SCOPE:-all}" == "ride-search-control" ]]; then
   xcodebuild_args+=("SWIFT_ACTIVE_COMPILATION_CONDITIONS=DEBUG PIVOT_COLD_SEARCH_CONTROL")
 fi
-xcodebuild "${xcodebuild_args[@]}" test 2>&1 | tee build/native-tests.log || test_exit=$?
+# Record only a manually requested planner diagnostic on the selected simulator.
+test_command=(xcodebuild "${xcodebuild_args[@]}" test)
+if [[ "${PIVOT_TEST_SCOPE:-all}" == "plan-next-stop" ]]; then
+  test_command=(python3 scripts/record-plan-tests.py "$simulator_id" "${test_command[@]}")
+fi
+"${test_command[@]}" 2>&1 | tee build/native-tests.log || test_exit=$?
+if [[ "${PIVOT_TEST_SCOPE:-all}" == "plan-next-stop" && "$test_exit" -eq 0 ]]; then
+  # Xcode can ignore an unknown test selector when the other tests run.
+  for selector in "${test_options[@]}"; do
+    if [[ "$selector" == -only-testing:PIVOTUITests/* ]] &&
+       ! grep -Fq " ${selector##*/}]' passed" build/native-tests.log; then
+      echo "No passing result for ${selector##*/}" | tee -a build/native-tests.log
+      test_exit=1
+    fi
+  done
+fi
 if [[ "${PIVOT_TEST_SCOPE:-all}" == "ride-search-control" ]] &&
    ! grep -Fq 'RIDE_SEARCH_CONTROL_ACTION' build/native-tests.log; then
   echo 'Cold Ride search control did not execute; diagnostic result is invalid.' | tee -a build/native-tests.log

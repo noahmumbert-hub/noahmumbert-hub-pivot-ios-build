@@ -49,9 +49,11 @@ struct NativeDayState: Codable, Equatable, Sendable {
     var visitEnd: Date? = nil
     var mustDoIDs: [Int]? = nil
     var preferShortWalks: Bool? = nil
+    var lastCompletedID: Int? = nil
 
     var isValid: Bool {
         progress.count <= 1000 && progress.keys.allSatisfy { $0 >= 0 }
+        && (lastCompletedID.map { progress[$0] == .done } ?? true)
         && start.count <= 250 && commitments.count <= 30
         && commitments.allSatisfy(\.isValid)
         && Set(commitments.map(\.id)).count == commitments.count
@@ -193,6 +195,15 @@ enum NativeDayPlanning {
         return (entrance(for: park), value == "entrance" ? "Park entrance" : "Park entrance · saved start unavailable")
     }
 
+    static func origin(for day: NativeDayState, rides: [LiveRide], park: FloridaPark) -> (location: AttractionLocation?, label: String) {
+        guard let id = day.lastCompletedID else { return resolveStart(day.start, rides: rides, park: park) }
+        guard let last = rides.first(where: { $0.id == id && $0.radarEligible }), validLocation(last.location) else {
+            // A missing completed ride does not put the guest back at the entrance.
+            return (nil, "Last completed ride · location unknown")
+        }
+        return (last.location, last.name)
+    }
+
     static func defaultWindow(park: FloridaPark, hours: ParkHoursSnapshot?, at now: Date) -> (start: Date, end: Date) {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = park.timeZone
@@ -214,7 +225,7 @@ enum NativeDayPlanning {
         let rides = rides.filter { seen.insert($0.id).inserted }
         let priorities = Set(day.mustDoIDs ?? [])
         let remaining = favoriteIDs.union(priorities).filter { day.progress[$0] == nil }
-        let start = resolveStart(day.start, rides: rides, park: park)
+        let start = origin(for: day, rides: rides, park: park)
         let effectiveStart = max(startAt, min(now, endAt))
         let base = DayPlanner.build(rides: rides, requestedRideIDs: remaining, startAt: startAt,
                                     endAt: endAt, now: now, startLocation: start.location)
@@ -237,13 +248,11 @@ enum NativeDayPlanning {
             var leaveBy = endAt
             if let commitment {
                 let origins: [AttractionLocation?] = [location] + rides.filter { pending.contains($0.id) }.map(\.location)
-                transferMiles = origins.map { origin -> Double in
-                    guard validLocation(origin), validLocation(commitment.location),
-                          let from = origin, let to = commitment.location else { return 0.75 }
-                    return DayPlanner.distanceMiles(from: from, to: to) * 1.35
-                }.max() ?? 0.75
                 // No optimistic walking cap: distant commitments must remain visibly infeasible.
-                transferMinutes = max(1, Int(ceil(transferMiles / 3 * 60)))
+                let walk = origins.map { DayPlanner.walkingLeg(from: $0, to: commitment.location) }
+                    .max { $0.miles < $1.miles } ?? (0.75, 15)
+                transferMiles = walk.0
+                transferMinutes = walk.1
                 leaveBy = commitment.startAt.addingTimeInterval(-Double(transferMinutes + commitment.bufferMinutes) * 60)
             }
             if leaveBy > cursor && cursor < endAt {
@@ -358,6 +367,7 @@ struct NativeOfflineDayPack: Codable, Sendable {
 enum NativeDayExperienceError: LocalizedError {
     case invalidCommitment, overlap(String), tooManyCommitments, invalidWindow, unavailableSource
     case corruptFile, tooLarge, quota, storageUnavailable
+    case outdatedPlan
     var errorDescription: String? {
         switch self {
         case .invalidCommitment: return "Choose a name, valid times, and a duration no longer than 12 hours."
@@ -365,6 +375,7 @@ enum NativeDayExperienceError: LocalizedError {
         case .tooManyCommitments: return "You can save up to 30 fixed stops per park day."
         case .invalidWindow: return "Departure must be after arrival and within 24 hours."
         case .unavailableSource: return "Refresh this park successfully before saving or updating its offline pack."
+        case .outdatedPlan: return "The visit or live conditions changed. Check the latest comparison before swapping."
         case .corruptFile: return "Some saved day data could not be read. Other saved packs are still available. Refresh and save a new pack to replace the damaged one."
         case .tooLarge: return "This day pack is too large to save. The previous saved pack has been kept."
         case .quota: return "Offline storage is full. Remove an old park pack, then try again. The previous pack has been kept."
@@ -385,12 +396,15 @@ final class NativeDayExperienceStore: ObservableObject {
         let localDay: String
         var updatedAt: Date
         var state: NativeDayState
+        var plan: NativePlanSession?
     }
     private struct DayEnvelope: Codable {
         let version: Int
         let days: [String: StoredDay]
     }
     private var days: [String: StoredDay] = [:]
+    // A storage failure must not hand the next refresh a blank slate.
+    private var unsavedOrders: [Int: (day: String, plan: NativePlanSession)] = [:]
     private let defaults: UserDefaults
     private let directory: URL
     private let manager: FileManager
@@ -441,6 +455,7 @@ final class NativeDayExperienceStore: ObservableObject {
             guard windowIsRelevant || !pending.isEmpty else { return nil }
             var inherited = stored.state
             inherited.progress = [:]
+            inherited.lastCompletedID = nil
             inherited.commitments = pending
             // A pending stop can outlive an old window. Let today's default window
             // apply instead of reviving an already-ended or unrelated future visit.
@@ -477,6 +492,55 @@ final class NativeDayExperienceStore: ObservableObject {
         Set((defaults.array(forKey: favoriteKey(park)) as? [Int] ?? []).filter { $0 >= 0 }.prefix(1000))
     }
 
+    func plan(for park: FloridaPark, at now: Date) -> NativePlanSession? {
+        let key = NativeDayPlanning.dayKey(park: park, at: now)
+        let pending = unsavedOrders[park.id]
+        guard let plan = pending?.day == key ? pending?.plan : days[key]?.plan else { return nil }
+        let selected = favorites(for: park)
+        // A preference edit can remove a stop, but may not reorder the other rides.
+        // Newly selected favorites can join via an explicit preview or a swap.
+        if plan.favorites == selected { return plan }
+        guard !selected.union(state(for: park, at: now).mustDoIDs ?? []).isDisjoint(with: plan.route.stops.map(\.id)) else { return nil }
+        return NativePlanSession(favorites: selected, route: plan.route)
+    }
+
+    /// Capture the first visible itinerary once. A refresh must never substitute
+    /// a new optimizer result for a route the visitor is already following.
+    func remember(_ route: NativeDayRoute, day: NativeDayState, favorites: Set<Int>,
+                  park: FloridaPark, now: Date) throws {
+        guard !route.stops.isEmpty, route.isValid, plan(for: park, at: now) == nil,
+              state(for: park, at: now) == day, self.favorites(for: park) == favorites else { return }
+        let initial = NativePlanSession(favorites: favorites, route: route)
+        do {
+            try update(park, at: now, plan: .replace(initial)) { _ in }
+        } catch {
+            unsavedOrders[park.id] = (NativeDayPlanning.dayKey(park: park, at: now), initial)
+            revision += 1
+            throw error
+        }
+    }
+
+    func accept(_ choice: NativePlanChoice, in expected: NativePlanSession, feed: NativePlanFeed) throws {
+        let park = feed.park
+        let now = feed.now
+        let day = state(for: park, at: now)
+        guard plan(for: park, at: now) == expected,
+              let checked = NativePlanReview.evaluate(expected, day: day, feed: feed).choice,
+              choice.stillMatches(checked), let route = checked.proposedRoute else {
+            throw NativeDayExperienceError.outdatedPlan
+        }
+        let swapped = NativePlanSession(favorites: expected.favorites, route: route, undoRoute: expected.route)
+        try update(park, at: now, plan: .replace(swapped)) { _ in }
+    }
+
+    /// Undo restores only the old order. It never rewinds progress, the feed or a day pack.
+    func undoSwap(in expected: NativePlanSession, park: FloridaPark, now: Date) throws {
+        guard plan(for: park, at: now) == expected, let original = expected.undoRoute else {
+            throw NativeDayExperienceError.outdatedPlan
+        }
+        try update(park, at: now, plan: .replace(NativePlanSession(favorites: expected.favorites, route: original))) { _ in }
+    }
+
     func setFavorite(_ selected: Bool, rideID: Int, park: FloridaPark) {
         guard rideID >= 0 else { return }
         var values = favorites(for: park)
@@ -487,12 +551,16 @@ final class NativeDayExperienceStore: ObservableObject {
 
     func setProgress(_ progress: NativeRideProgress?, rideID: Int, park: FloridaPark, now: Date = Date()) throws {
         guard rideID >= 0 else { return }
-        try update(park, at: now) { $0.progress[rideID] = progress }
+        try update(park, at: now, plan: .preserve) {
+            $0.progress[rideID] = progress
+            if progress == .done { $0.lastCompletedID = rideID }
+            else if $0.lastCompletedID == rideID { $0.lastCompletedID = nil }
+        }
     }
 
     func setStart(_ value: String, park: FloridaPark, now: Date = Date()) throws {
         guard value.count <= 250 else { return }
-        try update(park, at: now) { $0.start = value }
+        try update(park, at: now) { $0.start = value; $0.lastCompletedID = nil }
     }
 
     func setVisitWindow(start: Date, end: Date, park: FloridaPark, now: Date = Date()) throws {
@@ -500,8 +568,11 @@ final class NativeDayExperienceStore: ObservableObject {
         try update(park, at: now) { $0.visitStart = start; $0.visitEnd = end }
     }
 
-    func applyConstraints(_ constraints: NativePlanConstraints, park: FloridaPark, now: Date) throws {
-        try update(park, at: now) { $0 = constraints.day }
+    func applyConstraints(_ constraints: NativePlanConstraints, park: FloridaPark, now: Date,
+                          previewedRoute: NativeDayRoute? = nil) throws {
+        // Only a visible, accepted preview authorizes replacing the whole order.
+        let edit = previewedRoute.map { PlanEdit.replace(NativePlanSession(favorites: favorites(for: park), route: $0)) }
+        try update(park, at: now, plan: edit ?? .amend) { $0 = constraints.day }
     }
 
     func clearRoutePreferences(park: FloridaPark, now: Date) throws {
@@ -570,17 +641,37 @@ final class NativeDayExperienceStore: ObservableObject {
     private var stateURL: URL { directory.appendingPathComponent("days-v1.json") }
     private func packURL(_ park: FloridaPark) -> URL { directory.appendingPathComponent("pack-v1-\(park.id).json") }
 
-    private func update(_ park: FloridaPark, at now: Date, change: (inout NativeDayState) -> Void) throws {
+    private enum PlanEdit { case amend, preserve, replace(NativePlanSession) }
+
+    private func update(_ park: FloridaPark, at now: Date, plan: PlanEdit = .amend,
+                        change: (inout NativeDayState) -> Void) throws {
         let key = NativeDayPlanning.dayKey(park: park, at: now)
         var next = state(for: park, at: now); change(&next)
         guard next.isValid else { throw NativeDayExperienceError.invalidCommitment }
         var updated = days
-        updated[key] = StoredDay(parkID: park.id, localDay: NativeDayPlanning.localDay(park: park, at: now), updatedAt: now, state: next)
+        let order: NativePlanSession?
+        switch plan {
+        case .amend:
+            // A manual start, visit time or fixed-stop edit changes feasibility, not ride order.
+            order = self.plan(for: park, at: now).map { NativePlanSession(favorites: $0.favorites, route: $0.route) }
+        case .preserve: order = self.plan(for: park, at: now)
+        case .replace(let session):
+            guard session.isValid else { throw NativeDayExperienceError.outdatedPlan }
+            order = session
+        }
+        // Keep only the current day’s working itinerary per park. The existing
+        // bounded history of visit constraints and progress is independent.
+        for (name, stored) in days where name != key && stored.parkID == park.id && stored.plan != nil {
+            updated[name]?.plan = nil
+        }
+        updated[key] = StoredDay(parkID: park.id, localDay: NativeDayPlanning.localDay(park: park, at: now),
+                                 updatedAt: now, state: next, plan: order)
         let recent = updated.sorted { $0.value.updatedAt == $1.value.updatedAt ? $0.key < $1.key : $0.value.updatedAt > $1.value.updatedAt }
             .prefix(Self.maximumStoredDays)
         updated = Dictionary(uniqueKeysWithValues: recent.map { ($0.key, $0.value) })
         do {
             try write(DayEnvelope(version: 1, days: updated), to: stateURL, limit: Self.maximumStateBytes)
+            unsavedOrders[park.id] = nil
             days = updated; revision += 1; storageMessage = nil
         } catch { throw publish(error) }
     }
@@ -619,7 +710,11 @@ final class NativeDayExperienceStore: ObservableObject {
                           FloridaPark(rawValue: day.parkID) != nil && key == "\(day.parkID):\(day.localDay)"
                           && NativeDayPlanning.validLocalDay(day.localDay) && day.updatedAt.timeIntervalSince1970.isFinite && day.state.isValid
                       }) else { throw NativeDayExperienceError.corruptFile }
-                days = envelope.days
+                days = envelope.days.mapValues { stored in
+                    var day = stored
+                    if day.plan?.isValid == false { day.plan = nil }
+                    return day
+                }
             } catch { storageMessage = NativeDayExperienceError.corruptFile.localizedDescription }
         }
         // Enumerate known parks, never arbitrary unbounded filenames or payload lengths.

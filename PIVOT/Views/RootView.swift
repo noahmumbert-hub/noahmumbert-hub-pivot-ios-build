@@ -15,7 +15,11 @@ struct RootView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+#if DEBUG
+    @StateObject private var dayExperience = PlanTestScenario.current?.makeStore() ?? NativeDayExperienceStore()
+#else
     @StateObject private var dayExperience = NativeDayExperienceStore()
+#endif
 
     @State private var showParkPicker = false
     @State private var showAlertSettings = false
@@ -264,16 +268,13 @@ struct RootView: View {
                         horrorNightSection(event, showHouses: false)
                     }
                     NativeDayPlannerView(
-                        park: store.selectedPark,
-                        snapshot: store.snapshot,
-                        isRefreshing: store.isRefreshing,
-                        feedIsLive: store.feedHealth().isLive,
                         experience: dayExperience,
                         onChoosePark: { showParkPicker = true }
                     )
                     attributionFooter
                 }.padding(.horizontal, 14).padding(.top, 8).padding(.bottom, 18)
             }
+            .clipped()
             .scrollDismissesKeyboard(.interactively)
             .refreshable { await store.refreshNow() }
             .background(Color.pivotBackground)
@@ -1002,7 +1003,7 @@ struct RootView: View {
 
                 Text("How reopening forecasts work")
                     .font(.headline)
-                Text("The Today planner schedules remaining favorites from your chosen starting point. Done and skipped rides remain in favorites, while fixed shows, meals and return windows reserve walking and arrival buffers. Explicit saved day packs keep reference information available offline, clearly labelled with their saved time. It never inserts unrelated filler rides. For selected favorites that are currently open and reporting a fresh standby wait, it combines that hidden queue cost with recent observed demand and exact attraction coordinates from ThemeParks.wiki to reduce time and walking inside the selected visit window. When the full list cannot fit, it names the favorites that must be removed; unavailable favorites are labeled separately and reconsidered after every live refresh. Coordinate distance receives a 1.35× park-path adjustment, so the result is planning guidance rather than turn-by-turn navigation. Raw queue numbers remain only in Waits.")
+                Text("Plan starts with your selected rides and must-dos. Marking a ride done uses it as your next starting point. Meals, shows and return windows reserve walking and arrival time. Plan compares a closure or a posted wait increase of at least 15 minutes with your saved order. Review a swap before tapping to change the route. Undo restores your order. Park data can change, so check the signs and published showtimes. A day pack is a separate offline copy.")
                 Text("Shows and entertainment are a separate daily schedule stream. PIVOT displays every published performance time for the selected park, preserves the full schedule after times pass, and clearly distinguishes a completed day, no scheduled performances, and a provider outage. Showtimes are not ride waits and never enter Reopen Radar.")
                 Text("Park hours and early entry come from each selected park’s dated ThemeParks.wiki schedule. Every park has its own local-date cache, so schedules and operating boundaries cannot leak between properties or time zones. A prior schedule is labeled stale if the provider is temporarily unavailable.")
                 Text("PIVOT covers \(FloridaPark.allCases.count) reviewed parks across Disney, Universal, United Parks, the legacy Cedar Fair portfolio, and the legacy Six Flags portfolio. The list contains reviewed ride attractions and ride-like queued experiences; stage shows, meet-and-greets, play areas, walkthroughs, duplicate queues, and unreviewed entries are excluded.")

@@ -1113,7 +1113,7 @@ enum DayPlanner {
         while !remaining.isEmpty {
             let candidates = remaining.values.map { ride -> (ride: LiveRide, walking: (miles: Double, minutes: Int), experience: Int, score: Double) in
                 let sameLand = currentLand != nil && currentLand == ride.land
-                let walking = walkingLeg(from: currentLocation, to: ride.location, sameLand: sameLand)
+                let walking = walkingLeg(from: currentLocation, to: ride.location)
                 let experience = experienceMinutes(for: ride.name)
                 return (
                     ride,
@@ -1175,11 +1175,7 @@ enum DayPlanner {
                     let nextLeg = route.legs[index + 1]
                     let previousRide = index > 0 ? route.legs[index - 1].ride : nil
                     let replacementOrigin = previousRide == nil ? startLocation : previousRide?.location
-                    let replacementWalk = walkingLeg(
-                        from: replacementOrigin,
-                        to: nextLeg.ride.location,
-                        sameLand: previousRide?.land == nextLeg.ride.land
-                    )
+                    let replacementWalk = walkingLeg(from: replacementOrigin, to: nextLeg.ride.location)
                     minutesSaved += nextLeg.walkMinutes - replacementWalk.minutes
                 }
 
@@ -1235,17 +1231,14 @@ enum DayPlanner {
         return (route, removed)
     }
 
-    private static func walkingLeg(
-        from: AttractionLocation?,
-        to: AttractionLocation?,
-        sameLand: Bool
-    ) -> (miles: Double, minutes: Int) {
-        guard let from, let to else {
-            return sameLand ? (0.08, 2) : (0.24, 7)
+    /// Apply one transfer policy to the original route, fixed stops and swaps.
+    /// A long leg must not be shortened to make it appear to fit before a show.
+    static func walkingLeg(from: AttractionLocation?, to: AttractionLocation?) -> (miles: Double, minutes: Int) {
+        guard let from, let to, NativeDayPlanning.validLocation(from), NativeDayPlanning.validLocation(to) else {
+            return (0.75, 15)
         }
         let miles = distanceMiles(from: from, to: to) * parkPathFactor
-        let minutes = max(1, min(24, Int(ceil(miles / walkingSpeedMPH * 60))))
-        return (miles, minutes)
+        return (miles, max(1, Int(ceil(miles / walkingSpeedMPH * 60))))
     }
 
     private static func recentDemandMinutes(for ride: LiveRide) -> Int {
@@ -1257,7 +1250,7 @@ enum DayPlanner {
             : values[middle]
     }
 
-    private static func experienceMinutes(for name: String) -> Int {
+    static func experienceMinutes(for name: String) -> Int {
         let normalized = name.lowercased()
         if ["railroad", "railway", "train", "monorail", "ferry", "transport", "express"].contains(where: normalized.contains) {
             return 18
