@@ -4,11 +4,13 @@ Add this source in SideStore → Sources → +:
 
 https://raw.githubusercontent.com/noahmumbert-hub/noahmumbert-hub-pivot-ios-build/ipa-builds/source.json
 
-Current update: **1.18.13 / build 100.410.1**, iOS 17.0+.
+Current update: **1.18.14 / build 100.411.1**, iOS 17.0+.
 
-Reopen Radar now explains when a ride lacks comparable closures or the feed is out of date. When a forecast is too uncertain, look for the last verified status and a nearby open ride with a fresh posted wait. Live guidance expires after five minutes. Missing ride reports and withdrawn closure notices no longer trigger reopening alerts on their own. Some details depend on the park data available.
+If a ride closes or its posted wait rises at least 15 minutes above your saved wait, Plan lets you compare waits, walking time and the impact on your next fixed stop. Choose Keep my plan or tap Swap next stop. Undo restores the previous order without losing new completions.
 
-IPA SHA-256: `30bcb4615c0cfd0d9a59eb21d98259c40c2edc975b625777063b58c95e41fb9d`. [Tested build](https://github.com/noahmumbert-hub/noahmumbert-hub-pivot-ios-build/actions/runs/48913929335).
+Plan protects your must-dos, lunch, shows, return windows and departure time. If no swap fits, it explains why. When service drops, saved waits are labeled and your ride order stays put.
+
+IPA SHA-256: `e35d4ff7a17063437a5afe9bc5e8e6a54209609e3806a1e6147814a3ff105a82`. [Tested build](https://github.com/noahmumbert-hub/noahmumbert-hub-pivot-ios-build/actions/runs/48914170653).
 The unsigned IPA preserves `com.noahmumbert.PIVOT` and its Live Activity extension.
 Install as an update using the same signing identity; keep the existing app installed to retain saved data.
 Native unit and simulator UI tests passed for this build. Physical SideStore installation remains untested.
