@@ -153,6 +153,8 @@ case "${PIVOT_TEST_SCOPE:-all}" in
     ) ;;
   refresh-visual)
     test_options+=(
+      -only-testing:PIVOTUITests/PIVOTUITests/testTopBrandAndParkSelectorAlignAcrossRepeatedTabNavigation
+      -only-testing:PIVOTUITests/PIVOTUITests/testTopBrandAndParkSelectorFitAtLargestTextSize
       -only-testing:PIVOTUITests/PIVOTUITests/testRefreshButtonRetainsPlanRimAndGlyphAcrossTabs
       -only-testing:PIVOTUITests/PIVOTUITests/testRefreshButtonRetainsPlanRimAndGlyphAtLargestText
     ) ;;

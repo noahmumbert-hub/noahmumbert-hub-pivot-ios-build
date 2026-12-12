@@ -4705,7 +4705,7 @@ final class PIVOTUITests: XCTestCase {
             let park = parkQuery.allElementsBoundByIndex.first { $0.isHittable }
             guard let header, let refresh, let park else {
                 screenshot("Missing top controls on \(tab)", app: app)
-                XCTFail("\(tab) must expose the PIVOT logo, refresh and selected park", file: file, line: line)
+                XCTFail("\(tab) must expose the PIVOT logo, refresh and selected park. Logo \(header != nil), refresh \(refresh != nil), park \(park != nil).", file: file, line: line)
                 return
             }
             let viewport = safeContentViewport(in: app)

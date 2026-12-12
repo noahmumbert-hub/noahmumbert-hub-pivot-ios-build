@@ -140,8 +140,12 @@ struct ParkBannerView: View {
                         .init(color: Color(red: 0.035, green: 0.08, blue: 0.12).opacity(typeSize.isAccessibilitySize ? 0.84 : 0.72), location: 0.52),
                         .init(color: .black.opacity(typeSize.isAccessibilitySize ? 0.68 : 0.37), location: 1)
                     ], startPoint: .leading, endPoint: .trailing)
-                }.frame(width: geometry.size.width, height: geometry.size.height).accessibilityHidden(true)
+                }.frame(width: geometry.size.width, height: geometry.size.height)
             }
+            // A fill crop can extend beyond the banner's painted bounds.
+            // Decorative pixels must never intercept the adjacent controls.
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
         }
         .overlay(alignment: .bottomTrailing) {
             if cover?.sourceURL != nil {

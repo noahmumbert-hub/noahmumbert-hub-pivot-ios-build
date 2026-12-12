@@ -349,6 +349,7 @@ struct RootView: View {
                     .tracking(1.6)
                     .fixedSize(horizontal: true, vertical: false)
             }
+            .contentShape(Rectangle())
             .accessibilityElement(children: .combine)
             .accessibilityLabel("PIVOT")
             .accessibilityIdentifier("PIVOT header")

@@ -80,6 +80,7 @@ private struct ParkGallery: View {
                                 }
                                 .clipped()
                         }
+                        .allowsHitTesting(false)
                         .accessibilityHidden(true)
                     }
                     .clipShape(shape)
@@ -173,7 +174,9 @@ struct ParkWelcomeView: View {
                             LinearGradient(colors: [.black.opacity(0.85), .black.opacity(0.46)],
                                            startPoint: .leading, endPoint: .trailing)
                         }.clipped()
-                }.accessibilityHidden(true)
+                }
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
             }
             .clipShape(RoundedRectangle(cornerRadius: PivotLayout.cornerRadius, style: .continuous))
 
