@@ -16,6 +16,8 @@ struct RootView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
 
+    @ScaledMetric(relativeTo: .title3) private var brandMarkHeight: CGFloat = 28
+
     @StateObject private var dayExperience = makeDayStore()
 
     private static func makeDayStore() -> NativeDayExperienceStore {
@@ -339,15 +341,17 @@ struct RootView: View {
     }
 
     private var header: some View {
-        HStack {
+        let mark = min(brandMarkHeight, 44)
+        return HStack {
             HStack(spacing: 8) {
                 Image("PivotMark")
-                    .resizable().scaledToFit().frame(width: 26, height: 28)
+                    .resizable().scaledToFit().frame(width: mark * 26 / 28, height: mark)
                     .foregroundStyle(accent).accessibilityHidden(true)
                 Text("PIVOT")
-                    .font(.system(size: 20, weight: .bold))
+                    .font(.title3.bold())
                     .tracking(1.6)
-                    .fixedSize(horizontal: true, vertical: false)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
             }
             .contentShape(Rectangle())
             .accessibilityElement(children: .combine)

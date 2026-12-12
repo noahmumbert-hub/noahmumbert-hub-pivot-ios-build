@@ -3592,13 +3592,16 @@ final class PIVOTUITests: XCTestCase {
                 return false
             }
             print("DASHBOARD_AUDIT_END \(screen)")
-            if recheckBottom, !mapOnly, !afterScroll {
+            if (recheckBottom || screen == "Waits"), !mapOnly, !afterScroll {
                 // A short, controlled drag keeps the affected rows on screen.
                 let origin = app.coordinate(withNormalizedOffset: .zero)
                     .withOffset(CGVector(dx: verticalPanX(in: viewport) - window.minX,
                                          dy: viewport.midY + 105 - window.minY))
                 origin.press(forDuration: 0.05, thenDragTo: origin.withOffset(CGVector(dx: 0, dy: -210)),
                              withVelocity: .slow, thenHoldForDuration: 0.2)
+                if screen == "Waits" {
+                    centerFullyVisible(app.buttons["ride-row-action-10916"], in: app)
+                }
                 try audit("\(screen) scrolled", afterScroll: true)
             }
         }
@@ -3635,7 +3638,11 @@ final class PIVOTUITests: XCTestCase {
             screenshot("Accessibility \(dark ? "dark" : "light") Largest map labels", app: app)
             return
         }
-        centerFullyVisible(app.buttons["ride-row-action-10916"], in: app)
+        // Audit the whole header before any drag. On SE, centering a ride
+        // first can put part of the hours under the system status bar.
+        let hours = app.staticTexts["park-hours-value"].firstMatch
+        waitForSettledFrames([hours, app.staticTexts["waits-feed-health"].firstMatch])
+        assertContained(hours.frame, in: safeContentViewport(in: app), "Audit the fully visible park schedule")
         XCTAssertEqual(app.staticTexts["waits-feed-health"].label, "Live")
         try audit("Waits")
         app.tabBars.buttons["Shows"].tap()
@@ -4721,6 +4728,9 @@ final class PIVOTUITests: XCTestCase {
             }
             let viewport = safeContentViewport(in: app)
             assertContained(header.frame, in: viewport, "\(tab) logo must not clip", file: file, line: line)
+            if !repeated {
+                XCTAssertGreaterThan(header.frame.height, 32, "\(tab) brand must scale up at AX5", file: file, line: line)
+            }
             assertContained(refresh.frame, in: viewport, "\(tab) refresh circle must not clip", file: file, line: line)
             assertContained(park.frame, in: viewport, "\(tab) park selector must not clip", file: file, line: line)
             assertParkBannerTouchTarget(refresh.frame, file: file, line: line)
