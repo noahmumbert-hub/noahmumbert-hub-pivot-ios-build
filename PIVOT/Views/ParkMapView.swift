@@ -1056,10 +1056,21 @@ private extension ParkMapView {
             show(.peek)
         } label: {
             HStack(spacing: 12) {
-                Image(systemName: value?.symbol ?? "map").frame(width: 26).foregroundStyle(accent)
+                // Decorative symbols stay within their columns when a category
+                // name wraps at accessibility sizes.
+                Image(systemName: value?.symbol ?? "map")
+                    .font(.system(size: 18, weight: .medium))
+                    .frame(width: 26).foregroundStyle(accent)
+                    .accessibilityHidden(true)
                 Text(title).foregroundStyle(.primary)
-                Spacer()
-                if chosen { Image(systemName: "checkmark").foregroundStyle(accent) }
+                    .fixedSize(horizontal: false, vertical: true)
+                    .multilineTextAlignment(.leading)
+                Spacer(minLength: 0)
+                if chosen {
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 17, weight: .semibold))
+                        .foregroundStyle(accent).accessibilityHidden(true)
+                }
             }
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
             .contentShape(Rectangle())
