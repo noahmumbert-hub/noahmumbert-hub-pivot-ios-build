@@ -324,6 +324,37 @@ final class NativeDayExperienceTests: XCTestCase {
         }
     }
 
+    @MainActor
+    func testBlumhouseRenamePreservesMapIdentityAndSavedPerformance() throws {
+        let park = FloridaPark.universalStudiosFlorida
+        let id = "1cf7e8a5-6611-44a9-acf1-fbff7a835056"
+        let catalog = try XCTUnwrap(ParkMapCatalog.load().parks[String(park.id)])
+        let matches = catalog.activePoints(for: park).filter { $0.id == id }
+        XCTAssertEqual(matches.count, 1)
+        let pin = try XCTUnwrap(matches.first)
+        XCTAssertEqual(pin.name, "Universal Horror Make-Up Show featuring Blumhouse")
+        XCTAssertEqual(pin.category, .show)
+        XCTAssertEqual(pin.latitude, 28.47684)
+        XCTAssertEqual(pin.longitude, -81.46732)
+
+        let slot = LiveShowtime(type: "Performance", startTime: now.addingTimeInterval(3600),
+                                endTime: now.addingTimeInterval(5100))
+        func listing(_ title: String) -> LiveShow {
+            LiveShow(id: id, name: title, status: nil, showtimes: [slot], nextShowAt: slot.startTime,
+                     nextShowEndAt: slot.endTime, nextShowType: slot.type, sourceUpdatedAt: now)
+        }
+        try withStore { store, directory, defaults in
+            try store.addShow(listing("Universal Orlando's Horror Make-Up Show™"), showtime: slot, park: park, now: now)
+            let reopened = NativeDayExperienceStore(directory: directory, defaults: defaults)
+            let previous = try XCTUnwrap(reopened.state(for: park, at: now).commitments.first)
+            XCTAssertEqual(previous.id, "show:\(pin.id):\(Int(slot.startTime.timeIntervalSince1970))")
+            XCTAssertEqual(previous.startAt, slot.startTime)
+            XCTAssertEqual(previous.endAt, slot.endTime)
+            XCTAssertThrowsError(try reopened.addShow(listing(pin.name), showtime: slot, park: park, now: now))
+            XCTAssertEqual(reopened.state(for: park, at: now).commitments, [previous])
+        }
+    }
+
     func testMagicMountainRetirementFiltersBundledMapEvenWithoutLiveData() throws {
         let park = FloridaPark.sixFlagsMagicMountain
         let bundled = try XCTUnwrap(ParkMapCatalog.load().parks[String(park.id)])
