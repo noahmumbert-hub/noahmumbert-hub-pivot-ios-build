@@ -1086,6 +1086,35 @@ private extension ParkMapView {
         return rides.first { $0.id == rideID }
     }
 
+    @ViewBuilder
+    func selectedWait(_ value: ParkMapRidePresentation) -> some View {
+        let caption = Text(value.waitMinutes == nil ? "Ride status" : "Current wait")
+            .font(.caption).foregroundStyle(Color.pivotMuted)
+        let reading = Text(value.title).font(.title2.bold()).monospacedDigit()
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityIdentifier("Selected ride wait")
+        let stacked = VStack(alignment: .leading, spacing: 2) {
+            caption
+            reading
+        }
+        if typeSize.isAccessibilitySize, value.waitMinutes != nil {
+            // The details button already moves below the wait at large sizes.
+            // Use that width for the minutes when both labels fit, leaving
+            // more room for a wrapped ride name on a compact screen.
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    caption.fixedSize()
+                    Spacer(minLength: 0)
+                    reading.fixedSize()
+                }
+                .padding(.vertical, 6)
+                stacked
+            }
+        } else {
+            stacked
+        }
+    }
+
     func selectedPlace(_ point: ParkMapPoint) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(alignment: .top) {
@@ -1102,15 +1131,11 @@ private extension ParkMapView {
             }
             if point.category == .ride {
                 let value = ridePresentation(point)
-                let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading)) : AnyLayout(HStackLayout())
+                let layout = typeSize.isAccessibilitySize
+                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
+                    : AnyLayout(HStackLayout())
                 layout {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(value.waitMinutes == nil ? "Ride status" : "Current wait")
-                            .font(.caption).foregroundStyle(Color.pivotMuted)
-                        Text(value.title).font(.title2.bold()).monospacedDigit()
-                            .fixedSize(horizontal: false, vertical: true)
-                            .accessibilityIdentifier("Selected ride wait")
-                    }
+                    selectedWait(value)
                     if !typeSize.isAccessibilitySize { Spacer() }
                     if selectedRide != nil {
                         Button { show(.details) } label: {

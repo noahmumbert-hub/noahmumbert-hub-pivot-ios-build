@@ -3710,7 +3710,7 @@ final class PIVOTUITests: XCTestCase {
         let legal = app.links["Legal"]
         XCTAssertTrue(sheet.waitForExistence(timeout: 8))
         XCTAssertTrue(legal.waitForExistence(timeout: 5))
-        func revealInSheet(_ action: XCUIElement) {
+        func revealInSheet(_ action: XCUIElement, isControl: Bool = true) {
             // At AX5 a full fling can skip the action and land on the feed
             // footer. Drag only the body and stop when the entire target fits.
             let body = sheet.scrollViews.firstMatch
@@ -3726,8 +3726,8 @@ final class PIVOTUITests: XCTestCase {
                            withVelocity: .slow, thenHoldForDuration: 0.2)
             }
             waitForSettledFrames([body, action])
-            assertContained(action.frame, in: body.frame, "Map action stays below the header and above the tab bar")
-            assertParkBannerTouchTarget(action.frame)
+            assertContained(action.frame, in: body.frame, "Map content stays below the header and above the tab bar")
+            if isControl { assertParkBannerTouchTarget(action.frame) }
             XCTAssertTrue(action.isHittable)
         }
         func checkMap() {
@@ -3774,6 +3774,11 @@ final class PIVOTUITests: XCTestCase {
         checkMap()
         checkSelectedMapPin(app)
         screenshot("Largest selected place name", app: app)
+        let wait = app.staticTexts["Selected ride wait"]
+        revealInSheet(wait, isControl: false)
+        XCTAssertEqual(wait.label, "45 min")
+        assertFullTextLayout(wait, style: .title2, category: .accessibilityExtraExtraExtraLarge)
+        screenshot("Largest selected ride wait", app: app)
         let detail = app.buttons["Ride details"]
         XCTAssertTrue(detail.waitForExistence(timeout: 5))
         revealInSheet(detail)
@@ -3916,7 +3921,13 @@ final class PIVOTUITests: XCTestCase {
         XCTAssertTrue(guardians.waitForExistence(timeout: 5))
         guardians.tap()
         checkSelectedMapPin(app)
-        capture("map-selected", after: app.staticTexts["Selected ride wait"])
+        let wait = app.staticTexts["Selected ride wait"]
+        let body = app.descendants(matching: .any)["Map bottom sheet"].firstMatch.scrollViews.firstMatch
+        waitForSettledFrames([body, wait])
+        XCTAssertEqual(wait.label, "45 min")
+        assertContained(wait.frame, in: body.frame, "The selected wait must fit on first presentation")
+        print("DASHBOARD_MAP_WAIT mode=\(mode) reading=\(wait.frame) body=\(body.frame)")
+        capture("map-selected", after: wait)
     }
 
     func testHHNFavoritesCompletionUndoAndRelaunch() {
