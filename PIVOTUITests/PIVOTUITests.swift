@@ -3703,6 +3703,60 @@ final class PIVOTUITests: XCTestCase {
         }
     }
 
+    private func revealInSheet(_ action: XCUIElement, in sheet: XCUIElement, isControl: Bool = true) {
+        // At large text sizes a fling can skip the action and land on the feed
+        // footer. Drag only the body and stop when the entire target fits.
+        let body = sheet.scrollViews.firstMatch
+        XCTAssertTrue(body.waitForExistence(timeout: 5))
+        for _ in 0..<12 {
+            let area = body.frame
+            let row = action.frame
+            if area.insetBy(dx: -1, dy: -1).contains(row), action.isHittable { break }
+            let offset = row.maxY > area.maxY ? row.maxY - area.maxY + 8 : row.minY - area.minY - 8
+            let amount = min(max(20, abs(offset)), area.height * 0.6) * (offset < 0 ? -1 : 1)
+            let from = body.coordinate(withNormalizedOffset: CGVector(dx: 0.25, dy: amount > 0 ? 0.8 : 0.2))
+            from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: -amount)),
+                       withVelocity: .slow, thenHoldForDuration: 0.2)
+        }
+        waitForSettledFrames([body, action])
+        assertContained(action.frame, in: body.frame, "Map content stays below the header and above the tab bar")
+        if isControl { assertParkBannerTouchTarget(action.frame) }
+        XCTAssertTrue(action.isHittable)
+    }
+
+    func testDashboardLargeTextRideActionScrollsWithinMapSheet() {
+        let app = rootFixture(["--reference-ui-park=5", "--dashboard-review", "--ui-large-type"],
+                              artworkMode: "offline")
+        app.tabBars.buttons["Map"].tap()
+        selectRootMapRide("Guardians", app: app)
+        checkSelectedMapPin(app)
+        let sheet = app.descendants(matching: .any)["Map bottom sheet"].firstMatch
+        let body = sheet.scrollViews.firstMatch
+        let wait = app.staticTexts["Selected ride wait"]
+        let action = app.buttons["Ride details"]
+        XCTAssertTrue(action.waitForExistence(timeout: 5))
+        waitForSettledFrames([body, wait, action])
+        assertContained(wait.frame, in: body.frame, "Show the full wait before scrolling")
+        let start = action.frame
+        let viewport = body.frame
+        revealInSheet(action, in: sheet)
+        assertContained(body.frame, in: viewport, "Scroll only the content of the selection")
+        print("DASHBOARD_MAP_ACTION before=\(start) after=\(action.frame) body=\(viewport)")
+        checkSelectedMapPin(app)
+        screenshot("Large text map ride action", app: app)
+        action.tap()
+        XCTAssertTrue(app.scrollViews["ride-information-content"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "Map bottom sheet").count, 1)
+        XCTAssertTrue(app.tabBars.buttons["Map"].isSelected)
+        let back = app.buttons["Back to selected place"]
+        XCTAssertTrue(back.waitForExistence(timeout: 5))
+        assertParkBannerTouchTarget(back.frame)
+        back.tap()
+        XCTAssertTrue(wait.waitForExistence(timeout: 5))
+        XCTAssertEqual(wait.label, "45 min")
+        checkSelectedMapPin(app)
+    }
+
     func testDashboardLargestMapTargetsAndFilters() {
         executionTimeAllowance = 240
         let app = rootFixture(["--reference-ui-park=5", "--dashboard-review", "--ui-largest-type", "--ui-dark"],
@@ -3713,26 +3767,6 @@ final class PIVOTUITests: XCTestCase {
         let legal = app.links["Legal"]
         XCTAssertTrue(sheet.waitForExistence(timeout: 8))
         XCTAssertTrue(legal.waitForExistence(timeout: 5))
-        func revealInSheet(_ action: XCUIElement, isControl: Bool = true) {
-            // At AX5 a full fling can skip the action and land on the feed
-            // footer. Drag only the body and stop when the entire target fits.
-            let body = sheet.scrollViews.firstMatch
-            XCTAssertTrue(body.waitForExistence(timeout: 5))
-            for _ in 0..<12 {
-                let area = body.frame
-                let row = action.frame
-                if area.insetBy(dx: -1, dy: -1).contains(row), action.isHittable { break }
-                let offset = row.maxY > area.maxY ? row.maxY - area.maxY + 8 : row.minY - area.minY - 8
-                let amount = min(max(20, abs(offset)), area.height * 0.6) * (offset < 0 ? -1 : 1)
-                let from = body.coordinate(withNormalizedOffset: CGVector(dx: 0.25, dy: amount > 0 ? 0.8 : 0.2))
-                from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: -amount)),
-                           withVelocity: .slow, thenHoldForDuration: 0.2)
-            }
-            waitForSettledFrames([body, action])
-            assertContained(action.frame, in: body.frame, "Map content stays below the header and above the tab bar")
-            if isControl { assertParkBannerTouchTarget(action.frame) }
-            XCTAssertTrue(action.isHittable)
-        }
         func checkMap() {
             waitForSettledFrames([sheet, search, legal])
             print("DASHBOARD_MAP_BOUNDS search=\(search.frame) legal=\(legal.frame) sheet=\(sheet.frame)")
@@ -3764,7 +3798,7 @@ final class PIVOTUITests: XCTestCase {
         }
         let open = sheet.switches["Open rides only"].firstMatch
         XCTAssertTrue(open.waitForExistence(timeout: 5))
-        revealInSheet(open)
+        revealInSheet(open, in: sheet)
         screenshot("Largest map open-only filter", app: app)
         open.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
         XCTAssertEqual(open.value as? String, "1")
@@ -3778,13 +3812,13 @@ final class PIVOTUITests: XCTestCase {
         checkSelectedMapPin(app)
         screenshot("Largest selected place name", app: app)
         let wait = app.staticTexts["Selected ride wait"]
-        revealInSheet(wait, isControl: false)
+        revealInSheet(wait, in: sheet, isControl: false)
         XCTAssertEqual(wait.label, "45 min")
         assertFullTextLayout(wait, style: .title2, category: .accessibilityExtraExtraExtraLarge)
         screenshot("Largest selected ride wait", app: app)
         let detail = app.buttons["Ride details"]
         XCTAssertTrue(detail.waitForExistence(timeout: 5))
-        revealInSheet(detail)
+        revealInSheet(detail, in: sheet)
         screenshot("Largest map ride action", app: app)
         app.buttons["Collapse map sheet"].tap()
         XCTAssertTrue(browse.label.contains("Guardians"), browse.label)

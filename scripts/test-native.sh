@@ -147,6 +147,7 @@ case "${PIVOT_TEST_SCOPE:-all}" in
     ) ;;
   ios17-check)
     test_options+=(
+      -only-testing:PIVOTUITests/PIVOTUITests/testDashboardLargeTextRideActionScrollsWithinMapSheet
       -only-testing:PIVOTUITests/PIVOTUITests/testDashboardReviewLight
       -only-testing:PIVOTUITests/PIVOTUITests/testDashboardReviewDark
       -only-testing:PIVOTUITests/PIVOTUITests/testDashboardReviewLargeType
@@ -388,6 +389,7 @@ case "${PIVOT_TEST_SCOPE:-all}" in
     ) ;;
   map-gestures)
     test_options+=(
+      -only-testing:PIVOTUITests/PIVOTUITests/testDashboardLargeTextRideActionScrollsWithinMapSheet
       -only-testing:PIVOTUITests/PIVOTUITests/testMapSearchAndCategoryWorkWithBundledLocations
       -only-testing:PIVOTUITests/PIVOTUITests/testMapCategoryChangesAndInterruptedSearchRemainUsable
       -only-testing:PIVOTUITests/PIVOTUITests/testNativeMapFillsWindowAndSupportsPinchPanZoomWithoutCameraReset
