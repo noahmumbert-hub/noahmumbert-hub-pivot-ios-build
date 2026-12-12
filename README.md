@@ -1,6 +1,6 @@
 # PIVOT iOS builds
 
-This branch prepares **1.18.6** with consistent PIVOT branding and park selection across the five tabs, including an accessible compact selector above Map. The circular header controls and logo have room to render completely. The **1.18.5** persistent-download design remains: all 1,082 accepted illustrations download as original bytes, leaving app-binary room for future updates and remaining available offline after saving. See [artwork implementation and storage budgets](docs/artwork-downloads-1.18.5.md). The existing SideStore feed currently delivers 1.18.5; this UI update is not yet published.
+**PIVOT 1.18.14** lets you review a ride closure or a jump in the posted wait before changing the next stop. See [how Plan checks a swap](docs/plan-next-stop.md) for timing, saved waits, Undo and the Simulator scenarios. The [SideStore source](https://raw.githubusercontent.com/noahmumbert-hub/noahmumbert-hub-pivot-ios-build/ipa-builds/source.json) lists the latest published build.
 
 Public iOS source and GitHub-hosted macOS builds for installing PIVOT through
 SideStore. The web application, backend implementation, and private repository

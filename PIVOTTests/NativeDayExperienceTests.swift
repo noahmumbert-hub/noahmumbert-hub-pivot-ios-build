@@ -733,7 +733,13 @@ extension NativeDayExperienceTests {
         let b = ride(2, location: location)
         let day = NativeDayState(start: "ride:1")
         let plan = try order([a, b], day)
-        for stale in [feed([closed(a), b], live: false), feed([closed(a), b], after: 15),
+        // The same park poll must stop authorizing a swap at the provider cutoff.
+        var poll = snapshot()
+        poll.rides = [closed(a), b]
+        let recent = NativePlanFeed(park: park, snapshot: poll, sourceIsLive: true, now: now.addingTimeInterval(299))
+        XCTAssertEqual(NativePlanReview.evaluate(plan, day: day, feed: recent).choice?.swap?.id, 2)
+        for stale in [feed([closed(a), b], live: false), feed([closed(a), b], after: 5),
+                      feed([closed(a), b], after: 15),
                       NativePlanFeed(park: park, snapshot: snapshot(for: .epcot), sourceIsLive: true, now: now)] {
             XCTAssertFalse(stale.isLive)
             let review = NativePlanReview.evaluate(plan, day: day, feed: stale)
@@ -836,7 +842,7 @@ extension NativeDayExperienceTests {
         let b = ride(2, location: location)
         let day = NativeDayState(start: "ride:1")
         let original = try order([a, b], day)
-        for date in [minutes(-15), minutes(3)] {
+        for date in [minutes(-5), minutes(-15), minutes(3)] {
             let stale = ride(2, wait: 0, location: location, observed: date)
             let update = feed([closed(a), stale])
             XCTAssertTrue(update.isLive)

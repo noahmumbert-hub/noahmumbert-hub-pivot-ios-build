@@ -15,7 +15,7 @@ sys.dont_write_bytecode = True
 root, ipa, info_path = map(Path, sys.argv[1:])
 info = json.loads(info_path.read_text())
 head = subprocess.check_output(['git', '-C', str(root), 'rev-parse', 'HEAD'], text=True).strip()
-assert head == info['commit'] and info['version'] == '1.18.13'
+assert head == info['commit'] and info['version'] == '1.18.14'
 assert info['signed'] is False
 assert info['appBinaryHeadroomBytes'] == 104857600 - ipa.stat().st_size >= 32 * 1024 * 1024
 spec = importlib.util.spec_from_file_location('publisher', root / 'scripts/publish-sidestore.py')
@@ -43,7 +43,8 @@ with zipfile.ZipFile(ipa) as archive:
         assert magic == 0xfeedfacf and cpu == 0x0100000c and kind == 2
         assert (archive.getinfo(folder + plist['CFBundleExecutable']).external_attr >> 16) & 0o111
         assert not any(marker in binary for marker in [b'PIVOT_ARTWORK_FIXTURE', b'PIVOTArtworkTestOriginals',
-            b'RideArtworkUITestFixture', b'MAP_REFRESH_APP_DIAGNOSTIC', b'--apple-ui-fixtures'])
+            b'RideArtworkUITestFixture', b'MAP_REFRESH_APP_DIAGNOSTIC', b'--apple-ui-fixtures',
+            b'--plan-scenario=', b'PIVOTPlanFixture.', b'PlanTestScenario'])
         cursor, device = 32, False
         for _ in range(count):
             command, length = struct.unpack_from('<2I', binary, cursor)

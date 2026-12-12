@@ -1,0 +1,3 @@
+If a ride closes or its posted wait rises at least 15 minutes above your saved wait, Plan lets you compare waits, walking time and the impact on your next fixed stop. Choose Keep my plan or tap Swap next stop. Undo restores the previous order without losing new completions.
+
+Plan protects your must-dos, lunch, shows, return windows and departure time. If no swap fits, it explains why. When service drops, saved waits are labeled and your ride order stays put.
