@@ -161,6 +161,7 @@ case "${PIVOT_TEST_SCOPE:-all}" in
       -only-testing:PIVOTTests/PIVOTTests/testShowLineupDoesNotInventARunningTimeWhenOnlyTheStartIsKnown
       -only-testing:PIVOTTests/PIVOTTests/testShowLineupWithholdsCountdownAndPlanningForUnverifiedTimes
       -only-testing:PIVOTTests/PIVOTTests/testShowLineupResolvesConflictingStartsOnceAndRespectsCapacity
+      -only-testing:PIVOTTests/PIVOTTests/testShowLineupRequiresAnActiveNightForAnAfterMidnightStart
       -only-testing:PIVOTUITests/PIVOTUITests/testDashboardReviewLight
       -only-testing:PIVOTUITests/PIVOTUITests/testDashboardReviewDark
       -only-testing:PIVOTUITests/PIVOTUITests/testDashboardReviewLargeType

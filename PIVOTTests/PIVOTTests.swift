@@ -2193,6 +2193,34 @@ final class PIVOTTests: XCTestCase {
         }
     }
 
+    func testShowLineupRequiresAnActiveNightForAnAfterMidnightStart() throws {
+        let park = FloridaPark.universalStudiosFlorida
+        // Midnight in Orlando, still part of the previous evening's event.
+        let now = Self.isoDate("2026-10-11T04:00:00.000Z")
+        let night = HorrorNight(date: "2026-10-10", modeStartsAt: now.addingTimeInterval(-25_200),
+                                openingTime: now.addingTimeInterval(-21_600), closingTime: now.addingTimeInterval(7200))
+        var snapshot = try makeShowSnapshot(shows: [], sourceWarning: nil)
+        snapshot.showsSource = ShowScheduleSource(name: "Event", label: "Event", url: "https://example.invalid",
+            fetchedAt: now, sourceUpdatedAt: now, scheduleDate: night.date, stale: false, warning: nil, updateCadenceMinutes: 5)
+        let start = LiveShowtime(type: "Performance", startTime: now.addingTimeInterval(240), endTime: nil)
+        func listing(_ slot: LiveShowtime) throws -> ShowLineup.Listing {
+            snapshot.shows = [LiveShow(id: "night", name: "Night show", status: "SCHEDULED",
+                showtimes: [slot], nextShowAt: slot.startTime, nextShowEndAt: nil,
+                nextShowType: slot.type, sourceUpdatedAt: now)]
+            return try XCTUnwrap(ShowLineup(snapshot: snapshot, park: park, refreshFailed: false, at: now).listings.first)
+        }
+        XCTAssertNil(try listing(start).countdown)
+        snapshot.halloweenHorrorNights = HorrorNightSnapshot(night: night, scheduleCheckedAt: now, fetchedAt: now, houses: [])
+        let verified = try listing(start)
+        XCTAssertEqual(verified.period, .next)
+        XCTAssertEqual(verified.countdownMinutes, 4)
+        XCTAssertTrue(verified.canPlan(start))
+        let outside = LiveShowtime(type: "Performance", startTime: night.closingTime, endTime: nil)
+        let unverified = try listing(outside)
+        XCTAssertNil(unverified.countdown)
+        XCTAssertFalse(unverified.canPlan(outside))
+    }
+
     func testShowSchedulePresentationDistinguishesUpcomingFinishedEmptyAndUnavailable() throws {
         let bourneSnapshot = try makeShowSnapshot(
             shows: [Self.bourneShowJSON],

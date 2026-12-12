@@ -17,6 +17,7 @@ Use the simulator-only diagnostic scopes in `scripts/test-native.sh`. For each p
 | `layout-review` | Dashboard captures, layout, selected ride updates, text wrapping, schedule and wait logic |
 | `refresh-visual` | Pixel checks of the refresh rim and arrow against Plan, idle and animating, at standard and largest text |
 | `large-text` | Accessibility audit, announcement labels, target sizes, planning, stale schedules and sheet gestures |
+| `reopening` | Down filter, ride details and Radar with current, expired and missing reopening evidence |
 | `map-gestures` | Search, filters, pinch, pan, zoom, clusters, full screen, selection and the native Legal link |
 | `ios17-check` | Match the dashboard captures, planning, stale schedules and map sheet on iPhone SE (3rd generation) running iOS 17.5 |
 
