@@ -62,6 +62,7 @@ struct RootView: View {
                 .tabItem { Label("More", systemImage: "ellipsis") }
                 .tag(DashboardSection.data)
         }
+        .environmentObject(dayExperience)
         .tint(accent)
         .pivotFixedNativeTabBar()
         .overlay(alignment: .top) {
@@ -118,12 +119,12 @@ struct RootView: View {
                         nativeHeader: AnyView(waitsHeader), nativeFooter: AnyView(attributionFooter))
                 } else {
                     ScrollView {
-                        VStack(alignment: .leading, spacing: 18) {
-                            topChrome
-                            Text("Wait times").font(.title2.bold())
-                            Text("Choose your park to see current rides and waits.")
-                                .foregroundStyle(.secondary)
-                        }.padding(.horizontal, PivotLayout.gutter).padding(.top, 8)
+                        VStack(alignment: .leading, spacing: 16) {
+                            header
+                            ParkWelcomeView(onBrowse: { showParkPicker = true })
+                        }
+                        .padding(.horizontal, PivotLayout.gutter)
+                        .padding(.top, 8).padding(.bottom, 22)
                     }.background(Color.pivotBackground)
                         .refreshable { await store.refreshNow() }
                 }
@@ -403,15 +404,14 @@ struct RootView: View {
 
     private var header: some View {
         HStack {
-            HStack(spacing: 3) {
+            HStack(spacing: 8) {
+                Image("PivotMark")
+                    .resizable().scaledToFit().frame(width: 26, height: 28)
+                    .foregroundStyle(accent).accessibilityHidden(true)
                 Text("PIVOT")
-                    .font(.system(size: 21, weight: .bold))
-                    .tracking(4)
+                    .font(.system(size: 20, weight: .bold))
+                    .tracking(1.6)
                     .fixedSize(horizontal: true, vertical: false)
-                    .padding(.horizontal, 2)
-                Circle()
-                    .fill(accent)
-                    .frame(width: 7, height: 7)
             }
             .accessibilityElement(children: .combine)
             .accessibilityLabel("PIVOT")

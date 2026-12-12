@@ -6,6 +6,36 @@ import UIKit
 @testable import PIVOT
 
 final class PIVOTTests: XCTestCase {
+    func testParkGalleryHasEveryParkOnceWithItsOwnLocalCoverAndCredits() throws {
+        let ids = Set(FloridaPark.allCases.map(\.id))
+        XCTAssertEqual(Set(ParkBrowser.parks.map(\.id)), ids)
+        XCTAssertEqual(ParkBrowser.parks.count, ids.count)
+        XCTAssertEqual(ParkArtworkCatalog.destinations.count, ids.count)
+        for park in ParkBrowser.parks {
+            let destination = try XCTUnwrap(ParkArtworkCatalog.destination(park))
+            XCTAssertFalse(destination.city.isEmpty)
+            XCTAssertNotNil(UIImage(named: destination.assetName))
+            if let source = destination.sourceURL {
+                XCTAssertEqual(source.scheme, "https")
+                XCTAssertFalse(try XCTUnwrap(destination.credit).isEmpty)
+                XCTAssertFalse(try XCTUnwrap(destination.license).isEmpty)
+            } else {
+                XCTAssertTrue([.hurricaneHarborNewJersey, .hurricaneHarborPhoenix].contains(park))
+                XCTAssertEqual(destination.assetName, "WaterPark")
+            }
+        }
+        XCTAssertNotNil(UIImage(named: "Twilight"))
+        XCTAssertNotNil(UIImage(named: "PivotMark"))
+    }
+
+    func testParkSearchFindsCityOperatorAndNamesWithPunctuation() {
+        XCTAssertTrue(ParkBrowser.matches(.knottsBerryFarm, query: "  knott's   BERRY  "))
+        XCTAssertTrue(ParkBrowser.matches(.cedarPoint, query: "sandusky OH"))
+        XCTAssertTrue(ParkBrowser.matches(.magicKingdom, query: "Orlando Disney"))
+        XCTAssertFalse(ParkBrowser.matches(.epcot, query: "Universal"))
+        XCTAssertFalse(ParkBrowser.matches(.magicKingdom, query: "sandusky"))
+    }
+
     func testWaitRowsDistinguishARealClosureFromMissingData() {
         func label(_ status: RideStatus, wait: Int? = nil, failed: Bool = false) -> String? {
             let ride = makeRide(status: status, waitTime: wait)

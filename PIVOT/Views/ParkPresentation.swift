@@ -20,13 +20,21 @@ struct ParkArtwork: Decodable {
 }
 
 enum ParkArtworkCatalog {
-    private struct Catalog: Decodable { let records: [ParkArtwork] }
-    static let records: [ParkArtwork] = {
+    private struct Catalog: Decodable {
+        let records: [ParkArtwork]
+        let destinations: [ParkDestination]
+    }
+    private static let catalog: Catalog? = {
         guard let url = Bundle.main.url(forResource: "park-artwork", withExtension: "json"),
-              let data = try? Data(contentsOf: url),
-              let catalog = try? JSONDecoder().decode(Catalog.self, from: data) else { return [] }
-        return catalog.records
+              let data = try? Data(contentsOf: url) else { return nil }
+        return try? JSONDecoder().decode(Catalog.self, from: data)
     }()
+    static let records = catalog?.records ?? []
+    static let destinations = catalog?.destinations ?? []
+
+    static func destination(_ park: FloridaPark) -> ParkDestination? {
+        destinations.first { $0.id == park.id }
+    }
 
     static func ride(parkID: Int?, rideID: Int) -> ParkArtwork? {
         records.first { $0.parkId == parkID && $0.rideId == rideID }
@@ -53,6 +61,17 @@ enum ParkArtworkCatalog {
     }
 }
 
+/// Park photography is bundled separately from the downloadable ride illustrations.
+struct ParkDestination: Decodable, Identifiable {
+    let id: Int
+    let city: String
+    let credit: String?
+    let sourceURL: URL?
+    let license: String?
+    let licenseURL: URL?
+    var assetName: String { sourceURL == nil ? "WaterPark" : "ParkCover-\(id)" }
+}
+
 struct ParkBannerView: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     let park: FloridaPark?
@@ -61,7 +80,7 @@ struct ParkBannerView: View {
     let onChoosePark: () -> Void
     @State private var showPhotoCredit = false
 
-    private var artwork: ParkArtwork? { park.flatMap(ParkArtworkCatalog.hero) }
+    private var cover: ParkDestination? { park.flatMap(ParkArtworkCatalog.destination) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -69,7 +88,7 @@ struct ParkBannerView: View {
                 HStack(spacing: 10) {
                     Image(systemName: ParkArtworkCatalog.symbol(for: park))
                         .font(.system(size: 20, weight: .semibold))
-                        .foregroundStyle(Color(red: 0.74, green: 0.76, blue: 1))
+                        .foregroundStyle(Color(red: 0.47, green: 0.89, blue: 0.75))
                         .frame(width: 44, height: 44)
                         .background(.white.opacity(0.11), in: Circle())
                     Text(park?.name ?? "Choose your park")
@@ -90,7 +109,7 @@ struct ParkBannerView: View {
                     scheduleLine(hours?.earlyEntry?.label ?? "Early entry",
                                  value: hours?.earlyEntry.map { timeRange($0, park: park) } ?? (hours == nil ? "Updating" : "Not posted"),
                                  icon: "ticket", identifier: "park-early-entry")
-                }.padding(.trailing, artwork == nil ? 0 : 34)
+                }.padding(.trailing, cover?.sourceURL == nil ? 0 : 34)
                 if hours?.stale == true {
                     Label("Saved schedule · refresh pending", systemImage: "clock.arrow.circlepath")
                         .font(.caption).foregroundStyle(Color(red: 1, green: 0.78, blue: 0.52))
@@ -111,35 +130,21 @@ struct ParkBannerView: View {
         .background {
             GeometryReader { geometry in
                 ZStack(alignment: .trailing) {
-                    LinearGradient(colors: [Color(red: 0.10, green: 0.16, blue: 0.30),
-                                            Color(red: 0.20, green: 0.18, blue: 0.38)],
-                                   startPoint: .bottomLeading, endPoint: .topTrailing)
-                    if let artwork {
-                        Image(artwork.assetName).resizable().scaledToFill()
-                            .frame(width: geometry.size.width * 0.78, height: geometry.size.height)
-                            .clipped()
-                            .mask {
-                                LinearGradient(stops: [.init(color: .clear, location: 0),
-                                                       .init(color: .white, location: 0.3),
-                                                       .init(color: .white, location: 1)],
-                                               startPoint: .leading, endPoint: .trailing)
-                            }
-                    } else {
-                        VStack(alignment: .trailing, spacing: 6) {
-                            Image(systemName: ParkArtworkCatalog.symbol(for: park)).font(.system(size: 100, weight: .ultraLight))
-                            Text(park?.monogram ?? "").font(.system(size: 42, weight: .black, design: .rounded))
-                        }.foregroundStyle(.white.opacity(0.11)).padding(.trailing, 16)
-                    }
+                    Color(red: 0.06, green: 0.12, blue: 0.17)
+                    Image(cover?.assetName ?? "Twilight")
+                        .resizable().scaledToFill()
+                        .frame(width: geometry.size.width, height: geometry.size.height)
+                        .clipped()
                     LinearGradient(stops: [
-                        .init(color: Color(red: 0.05, green: 0.09, blue: 0.18).opacity(0.97), location: 0),
-                        .init(color: Color(red: 0.05, green: 0.09, blue: 0.18).opacity(typeSize.isAccessibilitySize ? 0.86 : 0.82), location: 0.49),
-                        .init(color: .black.opacity(typeSize.isAccessibilitySize ? 0.72 : 0.60), location: 1)
+                        .init(color: Color(red: 0.035, green: 0.08, blue: 0.12).opacity(0.94), location: 0),
+                        .init(color: Color(red: 0.035, green: 0.08, blue: 0.12).opacity(typeSize.isAccessibilitySize ? 0.84 : 0.72), location: 0.52),
+                        .init(color: .black.opacity(typeSize.isAccessibilitySize ? 0.68 : 0.37), location: 1)
                     ], startPoint: .leading, endPoint: .trailing)
                 }.frame(width: geometry.size.width, height: geometry.size.height).accessibilityHidden(true)
             }
         }
         .overlay(alignment: .bottomTrailing) {
-            if artwork != nil {
+            if cover?.sourceURL != nil {
                 Button { showPhotoCredit = true } label: {
                     ZStack {
                         Rectangle().fill(.clear)
@@ -155,9 +160,9 @@ struct ParkBannerView: View {
                 .padding(8)
             }
         }
-        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: PivotLayout.cornerRadius, style: .continuous))
         .overlay {
-            RoundedRectangle(cornerRadius: 24, style: .continuous)
+            RoundedRectangle(cornerRadius: PivotLayout.cornerRadius, style: .continuous)
                 .strokeBorder(.white.opacity(0.16), lineWidth: 1).allowsHitTesting(false)
         }
         .overlay {
@@ -176,8 +181,8 @@ struct ParkBannerView: View {
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("park-banner-\(park?.id ?? -1)")
         .sheet(isPresented: $showPhotoCredit) {
-            if let artwork {
-                ParkPhotoCreditView(artwork: artwork) { showPhotoCredit = false }
+            if let park, let cover {
+                ParkPhotoCreditView(park: park, cover: cover) { showPhotoCredit = false }
             }
         }
     }
@@ -201,17 +206,22 @@ struct ParkBannerView: View {
     }
 }
 
-private struct ParkPhotoCreditView: View {
-    let artwork: ParkArtwork
+struct ParkPhotoCreditView: View {
+    let park: FloridaPark
+    let cover: ParkDestination
     let onClose: () -> Void
+
     var body: some View {
         NavigationStack {
             List {
-                Text(artwork.alt).font(.headline)
-                Text("Photo: \(artwork.credit)")
-                Link("Original photo", destination: artwork.sourceURL)
-                Link(artwork.license, destination: artwork.licenseURL)
-                Text("Displayed with a crop and a dark overlay for readability.").foregroundStyle(.secondary)
+                Text(park.name).font(.headline)
+                if let credit = cover.credit { Text("Photo: \(credit)") }
+                if let source = cover.sourceURL { Link("Original photo", destination: source) }
+                if let license = cover.license {
+                    if let url = cover.licenseURL { Link(license, destination: url) }
+                    else { Text(license) }
+                }
+                Text("Cropped and shaded for readability.").foregroundStyle(.secondary)
             }.navigationTitle("Photo credit").navigationBarTitleDisplayMode(.inline)
                 .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done", action: onClose) } }
         }

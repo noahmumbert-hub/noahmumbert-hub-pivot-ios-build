@@ -63,7 +63,7 @@
       "credit": "Benjamin D. Esham (bdesham)",
       "license": "CC BY-SA 4.0",
       "licenseURL": "https://creativecommons.org/licenses/by-sa/4.0",
-      "alt": "The Twilight Zone Tower of Terror at Disney\u2019s Hollywood Studios",
+      "alt": "The Twilight Zone Tower of Terror at Disney’s Hollywood Studios",
       "assetName": "ParkPhoto-7-123"
     },
     {
@@ -74,7 +74,7 @@
       "credit": "Benjamin D. Esham (bdesham)",
       "license": "CC BY-SA 4.0",
       "licenseURL": "https://creativecommons.org/licenses/by-sa/4.0",
-      "alt": "Expedition Everest - Legend of the Forbidden Mountain at Disney\u2019s Animal Kingdom",
+      "alt": "Expedition Everest - Legend of the Forbidden Mountain at Disney’s Animal Kingdom",
       "assetName": "ParkPhoto-8-110"
     },
     {
@@ -120,6 +120,255 @@
       "licenseURL": "https://creativecommons.org/licenses/by/2.0/deed.en",
       "alt": "Villain-Con Minion Blast building exterior at Universal Studios Florida",
       "assetName": "ParkPhoto-65-12107"
+    }
+  ],
+  "destinations": [
+    {
+      "id": 5,
+      "city": "Orlando",
+      "credit": "Anthony Quintano",
+      "sourceURL": "https://commons.wikimedia.org/wiki/File:Walt_Disney_World_Epcot_Spaceship_Earth_(50099802317).jpg",
+      "license": "CC BY 2.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/2.0"
+    },
+    {
+      "id": 6,
+      "city": "Orlando",
+      "credit": "Jorge Royan",
+      "sourceURL": "https://commons.wikimedia.org/wiki/File:Disneyworld_fireworks_-_0219.jpg",
+      "license": "CC BY-SA 3.0",
+      "licenseURL": "https://creativecommons.org/licenses/by-sa/3.0"
+    },
+    {
+      "id": 7,
+      "city": "Orlando",
+      "credit": "Chad Sparkes",
+      "sourceURL": "https://commons.wikimedia.org/wiki/File:Tower_of_Terror!!_(32495980952).jpg",
+      "license": "CC BY 2.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/2.0"
+    },
+    {
+      "id": 8,
+      "city": "Orlando",
+      "credit": "Jedi94",
+      "sourceURL": "https://commons.wikimedia.org/wiki/File:Tree_of_Life,_Disney%27s_Animal_Kingdom.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseURL": "https://creativecommons.org/licenses/by-sa/4.0"
+    },
+    {
+      "id": 21,
+      "city": "Orlando",
+      "credit": "Jeremy Thompson",
+      "sourceURL": "https://commons.wikimedia.org/wiki/File:Manta_at_SeaWorld_Orlando_54.jpg",
+      "license": "CC BY 2.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/2.0"
+    },
+    {
+      "id": 24,
+      "city": "Tampa",
+      "credit": "Jeremy Thompson",
+      "sourceURL": "https://commons.wikimedia.org/wiki/File:Cheetah_Hunt_inversion.jpg",
+      "license": "CC BY 2.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/2.0"
+    },
+    {
+      "id": 32,
+      "city": "Valencia",
+      "credit": "Jeremy Thompson",
+      "sourceURL": "https://commons.wikimedia.org/wiki/File:X2_at_Six_Flags_Magic_Mountain_14.jpg",
+      "license": "CC BY 2.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/2.0"
+    },
+    {
+      "id": 33,
+      "city": "Vallejo",
+      "credit": "Tinned Elk",
+      "sourceURL": "https://commons.wikimedia.org/wiki/File:Medusa_(Six_Flags_Discovery_Kingdom)_01.JPG",
+      "license": "CC BY-SA 3.0",
+      "licenseURL": "https://creativecommons.org/licenses/by-sa/3.0"
+    },
+    {
+      "id": 34,
+      "city": "Arlington",
+      "credit": "Jeremy Thompson",
+      "sourceURL": "https://commons.wikimedia.org/wiki/File:Titan_(Six_Flags_Over_Texas)_2.jpg",
+      "license": "CC BY 2.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/2.0"
+    },
+    {
+      "id": 35,
+      "city": "Austell",
+      "credit": "Coasterman1234",
+      "sourceURL": "https://commons.wikimedia.org/wiki/File:Goliath_(Six_Flags_Over_Georgia)_07.JPG",
+      "license": "CC BY-SA 3.0",
+      "licenseURL": "https://creativecommons.org/licenses/by-sa/3.0"
+    },
+    {
+      "id": 37,
+      "city": "Jackson",
+      "credit": "Pablo Costa Tirado",
+      "sourceURL": "https://commons.wikimedia.org/wiki/File:Nitro_and_Batman_-_panoramio.jpg",
+      "license": "CC BY-SA 3.0",
+      "licenseURL": "https://creativecommons.org/licenses/by-sa/3.0"
+    },
+    {
+      "id": 38,
+      "city": "Gurnee",
+      "credit": "Jeremy Thompson",
+      "sourceURL": "https://commons.wikimedia.org/wiki/File:Goliath_at_Six_Flags_Great_America_(14696979368).jpg",
+      "license": "CC BY 2.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/2.0"
+    },
+    {
+      "id": 39,
+      "city": "San Antonio",
+      "credit": "Martin Lewison",
+      "sourceURL": "https://commons.wikimedia.org/wiki/File:Superman_Krypton_Coaster_(Six_Flags_Fiesta_Texas)_1.jpg",
+      "license": "CC BY 2.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/2.0"
+    },
+    {
+      "id": 41,
+      "city": "Valencia",
+      "credit": "Jirka Matousek",
+      "sourceURL": "https://commons.wikimedia.org/wiki/File:Six_Flags_Hurricane_Harbor_LA_Entrance.jpg",
+      "license": "CC BY 2.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/2.0"
+    },
+    {
+      "id": 43,
+      "city": "Agawam",
+      "credit": "Jeremy Thompson",
+      "sourceURL": "https://commons.wikimedia.org/wiki/File:Superman_The_Ride_1.jpg",
+      "license": "CC BY 2.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/2.0"
+    },
+    {
+      "id": 44,
+      "city": "Jackson"
+    },
+    {
+      "id": 50,
+      "city": "Sandusky",
+      "credit": "Jeremy Thompson",
+      "sourceURL": "https://commons.wikimedia.org/wiki/File:Millennium_Force_(Lift,_train,_and_trees).jpg",
+      "license": "CC BY 2.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/2.0"
+    },
+    {
+      "id": 57,
+      "city": "Santa Clara",
+      "credit": "FASTILY",
+      "sourceURL": "https://commons.wikimedia.org/wiki/File:Gold_Striker_(California%27s_Great_America)_2_2017-07-15.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseURL": "https://creativecommons.org/licenses/by-sa/4.0"
+    },
+    {
+      "id": 58,
+      "city": "Vaughan",
+      "credit": "Jeremy Thompson",
+      "sourceURL": "https://commons.wikimedia.org/wiki/File:Wonder_Mountain_at_Canadas_Wonderland.jpg",
+      "license": "CC BY 2.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/2.0"
+    },
+    {
+      "id": 59,
+      "city": "Charlotte",
+      "credit": "Jeremy Thompson",
+      "sourceURL": "https://commons.wikimedia.org/wiki/File:Fury_325_(Carowinds)_4.jpg",
+      "license": "CC BY 2.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/2.0"
+    },
+    {
+      "id": 60,
+      "city": "Mason",
+      "credit": "Flickr user 8308527@N02",
+      "sourceURL": "https://commons.wikimedia.org/wiki/File:Diamondback_Splashdown.jpg",
+      "license": "CC BY 2.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/2.0"
+    },
+    {
+      "id": 61,
+      "city": "Buena Park",
+      "credit": "Reaast",
+      "sourceURL": "https://commons.wikimedia.org/wiki/File:Silver_Bullet_0779.JPG",
+      "license": "Public domain"
+    },
+    {
+      "id": 62,
+      "city": "Doswell",
+      "credit": "daveynin",
+      "sourceURL": "https://commons.wikimedia.org/wiki/File:Eiffel_Tower_Kings_Dominion_at_dusk.jpg",
+      "license": "CC BY 2.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/2.0"
+    },
+    {
+      "id": 64,
+      "city": "Orlando",
+      "credit": "Gregory Varnum",
+      "sourceURL": "https://commons.wikimedia.org/wiki/File:Universal_Studios_Orlando_-_June_2018_(0211).jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseURL": "https://creativecommons.org/licenses/by-sa/4.0"
+    },
+    {
+      "id": 65,
+      "city": "Orlando",
+      "credit": "ThrillZing",
+      "sourceURL": "https://commons.wikimedia.org/wiki/File:The_Universal_globe_and_fountain_with_palms_behind,_Universal_Studios_Florida,_June_2006_-_ThrillZing.jpg",
+      "license": "CC BY 4.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/4.0"
+    },
+    {
+      "id": 67,
+      "city": "Orlando",
+      "credit": "NBCUniversal",
+      "sourceURL": "https://commons.wikimedia.org/wiki/File:Krakatau_at_Volcano_Bay.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseURL": "https://creativecommons.org/licenses/by-sa/4.0"
+    },
+    {
+      "id": 69,
+      "city": "Allentown",
+      "credit": "Atwngirl",
+      "sourceURL": "https://commons.wikimedia.org/wiki/File:2001_-_Talon_Roller_Coaster_-_Dorney_Park_-_Allentown_PA.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseURL": "https://creativecommons.org/licenses/by-sa/4.0"
+    },
+    {
+      "id": 281,
+      "city": "Darien Center",
+      "credit": "Gekijyu",
+      "sourceURL": "https://commons.wikimedia.org/wiki/File:Boomerang_on_Fun_Lake.jpg",
+      "license": "CC BY-SA 3.0",
+      "licenseURL": "https://creativecommons.org/licenses/by-sa/3.0"
+    },
+    {
+      "id": 282,
+      "city": "Oklahoma City",
+      "credit": "Kevin",
+      "sourceURL": "https://commons.wikimedia.org/wiki/File:Frontier_City.jpg",
+      "license": "CC BY 2.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/2.0"
+    },
+    {
+      "id": 295,
+      "city": "Phoenix"
+    },
+    {
+      "id": 334,
+      "city": "Orlando",
+      "credit": "Gfgbeach",
+      "sourceURL": "https://commons.wikimedia.org/wiki/File:Chronos_Tower_Front_Epic_Universe.jpg",
+      "license": "CC0",
+      "licenseURL": "http://creativecommons.org/publicdomain/zero/1.0/deed.en"
+    },
+    {
+      "id": 339,
+      "city": "New Braunfels",
+      "credit": "Todd Dwyer",
+      "sourceURL": "https://commons.wikimedia.org/wiki/File:Schlitterbahn_-_panoramio.jpg",
+      "license": "CC BY-SA 3.0",
+      "licenseURL": "https://creativecommons.org/licenses/by-sa/3.0"
     }
   ]
 }

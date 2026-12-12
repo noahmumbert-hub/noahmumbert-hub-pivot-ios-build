@@ -115,12 +115,12 @@ extension Color {
                            blue: CGFloat(value & 255) / 255, alpha: 1)
         })
     }
-    static let pivotBackground = pivotAdaptive(dark: 0x05080D, light: 0xF1F3F8)
-    static let pivotSurface = pivotAdaptive(dark: 0x121820, light: 0xFFFFFF)
-    static let pivotSurfaceRaised = pivotAdaptive(dark: 0x212936, light: 0xE8EDF5)
+    static let pivotBackground = pivotAdaptive(dark: 0x0B1117, light: 0xF2F5F7)
+    static let pivotSurface = pivotAdaptive(dark: 0x131C24, light: 0xFFFFFF)
+    static let pivotSurfaceRaised = pivotAdaptive(dark: 0x1B2630, light: 0xE5EDF1)
     static let pivotBorder = Color.primary.opacity(0.12)
     // Secondary text stays legible on the solid surface, raised fields and page.
-    static let pivotMuted = pivotAdaptive(dark: 0xABB8C8, light: 0x586574)
+    static let pivotMuted = pivotAdaptive(dark: 0xA9BAC8, light: 0x4F606D)
     static let pivotDestructive = pivotAdaptive(dark: 0xFF9289, light: 0xB1242E)
     static let pivotWarning = PivotAccent.orange.color
     static let pivotPurple = PivotAccent.mint.color
@@ -131,9 +131,9 @@ extension Color {
 }
 enum PivotLayout {
     static let gutter: CGFloat = 14
-    static let sectionSpacing: CGFloat = 8
+    static let sectionSpacing: CGFloat = 12
     static let rowSpacing: CGFloat = 10
-    static let cornerRadius: CGFloat = 18
+    static let cornerRadius: CGFloat = 16
     static let target: CGFloat = 44
 }
 
@@ -155,8 +155,10 @@ struct PivotSectionTitle: View {
 struct PivotCardModifier: ViewModifier {
     var padding: CGFloat = 16
     func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: PivotLayout.cornerRadius, style: .continuous)
         content.padding(padding)
-            .background(Color.pivotSurface, in: RoundedRectangle(cornerRadius: PivotLayout.cornerRadius, style: .continuous))
+            .background(Color.pivotSurface, in: shape)
+            .overlay { shape.strokeBorder(Color.pivotBorder, lineWidth: 0.5).allowsHitTesting(false) }
     }
 }
 

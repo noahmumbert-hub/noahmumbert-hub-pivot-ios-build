@@ -253,6 +253,8 @@ case "${PIVOT_TEST_SCOPE:-all}" in
     ) ;;
   park-picker)
     test_options+=(
+      -only-testing:PIVOTTests/PIVOTTests/testParkGalleryHasEveryParkOnceWithItsOwnLocalCoverAndCredits
+      -only-testing:PIVOTTests/PIVOTTests/testParkSearchFindsCityOperatorAndNamesWithPunctuation
       -only-testing:PIVOTUITests/PIVOTUITests/testExpandedParkCanBeFoundAndSelected
     ) ;;
   map-refresh)
