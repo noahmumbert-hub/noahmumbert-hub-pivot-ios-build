@@ -921,6 +921,9 @@ private extension ParkMapView {
                 case .details:
                     mapControl("Back to selected place", symbol: "chevron.left") { show(.selection) }
                     sheetTitle("Ride information", compact: "Ride", page: .details)
+                    if let park, let selectedRide {
+                        RideActionMenu(ride: selectedRide, park: park)
+                    }
                     collapseControl
                 case .peek, .selection:
                     mapControl("Filter map places", symbol: category == nil
@@ -1212,6 +1215,7 @@ private extension ParkMapView {
 #if DEBUG
 /// Local simulator fixtures only; never compiled into the device Release archive.
 struct NativeParkMapUITestScreen: View {
+    @StateObject private var day = NativeDayExperienceStore(directory: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString))
     private let catalog: ParkMapCatalog
     private let snapshot: LiveParkSnapshot
     private let refreshFailed = ProcessInfo.processInfo.arguments.contains("--map-refresh-failed")
@@ -1299,6 +1303,7 @@ struct NativeParkMapUITestScreen: View {
         NavigationStack {
             ParkMapView(park: .magicKingdom, snapshot: snapshot, onChoosePark: {},
                         refreshFailed: refreshFailed, catalogOverride: catalog)
+                .environmentObject(day)
                 .background(Color.pivotBackground)
                 .navigationTitle("Map test park").navigationBarTitleDisplayMode(.inline)
         }

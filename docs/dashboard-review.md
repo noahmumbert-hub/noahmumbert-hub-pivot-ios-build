@@ -23,7 +23,7 @@ Use the simulator-only diagnostic scopes in `scripts/test-native.sh`. For each p
 | `large-text` | Accessibility audit, announcement labels, target sizes, planning, stale schedules and sheet gestures |
 | `reopening` | Down filter, ride details and Radar with current, expired and missing reopening evidence |
 | `map-gestures` | Search, filters, pinch, pan, zoom, clusters, full screen, selection, large-text scrolling inside the sheet and the native Legal link |
-| `ios17-check` | Match the dashboard captures, planning, stale schedules, selection and scrolling inside the map sheet on iPhone SE (3rd generation) running iOS 17.5 |
+| `ios17-check` | Check park selection, ride information, dashboard captures, planning, stale schedules and scrolling inside the map sheet on iPhone SE (3rd generation) running iOS 17.5 |
 
 On a Mac with Xcode and the matching simulator runtime, run a focused pass from the project root.
 

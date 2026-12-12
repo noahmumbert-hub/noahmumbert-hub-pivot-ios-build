@@ -158,6 +158,8 @@ case "${PIVOT_TEST_SCOPE:-all}" in
     ) ;;
   ios17-check)
     test_options+=(
+      -only-testing:PIVOTUITests/PIVOTUITests/testExpandedParkCanBeFoundAndSelected
+      -only-testing:PIVOTUITests/PIVOTUITests/testRideDetailSeparatesLiveWaitFactsAndRiderRequirements
       -only-testing:PIVOTUITests/PIVOTUITests/testDashboardLargeTextRideActionScrollsWithinMapSheet
       -only-testing:PIVOTUITests/PIVOTUITests/testDashboardReviewLight
       -only-testing:PIVOTUITests/PIVOTUITests/testDashboardReviewDark

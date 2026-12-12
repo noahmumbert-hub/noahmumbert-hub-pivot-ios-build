@@ -25,11 +25,57 @@ struct RideFactGroups {
     }
 }
 
+private struct RideFavoriteAction: View {
+    @Environment(\.pivotAccent) private var accent
+    @EnvironmentObject private var day: NativeDayExperienceStore
+    let ride: LiveRide
+    let park: FloridaPark
+
+    var body: some View {
+        let favorite = day.favorites(for: park).contains(ride.id)
+        let title = favorite ? "Remove from favorites" : "Add to favorites"
+        Button { day.setFavorite(!favorite, rideID: ride.id, park: park) } label: {
+            Label(title, systemImage: favorite ? "star.fill" : "star")
+                .foregroundStyle(favorite ? accent : Color.primary)
+        }
+        .accessibilityLabel(title)
+        .accessibilityIdentifier("ride-favorite")
+    }
+}
+
+private struct RideShareAction: View {
+    let ride: LiveRide
+    let park: FloridaPark
+
+    var body: some View {
+        if let link = URL(string: "https://pivot-reopen-radar.akpotato.chatgpt.site/ride/\(park.id)/\(ride.id)") {
+            ShareLink(item: link, subject: Text(ride.name)) {
+                Label("Share ride", systemImage: "square.and.arrow.up")
+            }.accessibilityLabel("Share ride")
+        }
+    }
+}
+
+struct RideActionMenu: View {
+    let ride: LiveRide
+    let park: FloridaPark
+
+    var body: some View {
+        Menu {
+            RideFavoriteAction(ride: ride, park: park)
+            RideShareAction(ride: ride, park: park)
+        } label: {
+            Image(systemName: "ellipsis").font(.system(size: 17, weight: .semibold)).pivotTouchTarget()
+        }
+        .accessibilityLabel("Ride actions")
+    }
+}
+
 struct RideDetailScreenView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.pivotAccent) private var accent
+    @Environment(\.dynamicTypeSize) private var type
     @EnvironmentObject private var store: DashboardStore
-    @EnvironmentObject private var day: NativeDayExperienceStore
     let initialRide: LiveRide
     let timeZone: TimeZone
 
@@ -41,17 +87,11 @@ struct RideDetailScreenView: View {
                 .toolbar {
                     ToolbarItemGroup(placement: .topBarLeading) {
                         if let park = store.selectedPark {
-                            let favorite = day.favorites(for: park).contains(initialRide.id)
-                            Button { day.setFavorite(!favorite, rideID: initialRide.id, park: park) } label: {
-                                Image(systemName: favorite ? "star.fill" : "star")
-                                    .foregroundStyle(favorite ? accent : Color.primary)
-                            }
-                            .accessibilityLabel(favorite ? "Remove from favorites" : "Add to favorites")
-                            .accessibilityIdentifier("ride-favorite")
-                            if let link = URL(string: "https://pivot-reopen-radar.akpotato.chatgpt.site/ride/\(park.id)/\(initialRide.id)") {
-                                ShareLink(item: link, subject: Text(initialRide.name)) {
-                                    Image(systemName: "square.and.arrow.up")
-                                }.accessibilityLabel("Share ride")
+                            if type.isAccessibilitySize {
+                                RideActionMenu(ride: initialRide, park: park)
+                            } else {
+                                RideFavoriteAction(ride: initialRide, park: park).labelStyle(.iconOnly)
+                                RideShareAction(ride: initialRide, park: park).labelStyle(.iconOnly)
                             }
                         }
                     }
@@ -338,9 +378,21 @@ struct RideDetailContent: View {
         if let mapPoint {
             let status = ParkMapRidePresentation.resolve(point: mapPoint, parkID: store.selectedPark?.id,
                 snapshot: store.snapshot, refreshFailed: store.errorMessage != nil, at: date)
-            Text(status.waitMinutes == nil ? "Ride status" : "Current wait").font(.caption).foregroundStyle(Color.pivotMuted)
-            Text(status.title).font(.title2.weight(.semibold))
-            Text(status.detail).font(.caption).foregroundStyle(Color.pivotMuted)
+            VStack(alignment: .leading, spacing: 6) {
+                let layout = type.isAccessibilitySize || status.waitMinutes == nil
+                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: 3))
+                    : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 10))
+                layout {
+                    Text(status.waitMinutes == nil ? "Ride status" : "Current wait")
+                        .font(.subheadline).foregroundStyle(Color.pivotMuted)
+                    Text(status.title).font(.title3.weight(.semibold)).monospacedDigit()
+                        .accessibilityIdentifier("map-ride-detail-status")
+                }
+                Text(status.detail).font(.caption).foregroundStyle(Color.pivotMuted)
+                    .accessibilityIdentifier("map-ride-detail-timestamp")
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
         } else {
             let current = RideWaitPresentation.resolve(rideID: ride.id, parkID: store.selectedPark?.id,
                 snapshot: store.snapshot, refreshFailed: store.errorMessage != nil, at: date)

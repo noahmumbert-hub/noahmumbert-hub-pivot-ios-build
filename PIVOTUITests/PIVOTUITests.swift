@@ -2031,6 +2031,7 @@ final class PIVOTUITests: XCTestCase {
         let art = openDownloadedSpaceMountain(app)
         assertDownloadedImageLoaded(art)
         let status = app.staticTexts["ride-live-status"].firstMatch
+        XCTAssertTrue(app.buttons["Share ride"].isHittable)
         XCTAssertTrue(status.isHittable)
         XCTAssertEqual(status.label, "45 min wait")
         let favorite = app.buttons["ride-favorite"]
@@ -2094,6 +2095,7 @@ final class PIVOTUITests: XCTestCase {
         let app = rootFixture(["--reference-ui-park=6", "--reference-ui-ride=138",
                                "--ride-detail-review", "--ride-history-ui-test", "--ui-largest-type"])
         assertDownloadedImageLoaded(openDownloadedSpaceMountain(app))
+        XCTAssertTrue(app.buttons["Ride actions"].isHittable)
         let items = app.descendants(matching: .any)
         let height = items["ride-metric-height"].firstMatch
         let speed = items["ride-metric-speed"].firstMatch
@@ -2865,6 +2867,14 @@ final class PIVOTUITests: XCTestCase {
         XCTAssertTrue(imageReady, "The bundled Space Mountain illustration must load after returning from Safari")
         guard imageReady else { return }
         print("MAP_RIDE_DETAIL_ARTWORK_VERIFIED key=6-138 state=Loaded")
+        let reading = detailContent.staticTexts["map-ride-detail-status"]
+        let timestamp = detailContent.staticTexts["map-ride-detail-timestamp"]
+        XCTAssertTrue(reading.isHittable)
+        XCTAssertTrue(timestamp.isHittable)
+        XCTAssertEqual(reading.label, "45 min")
+        XCTAssertLessThanOrEqual(reading.frame.maxY + 3, timestamp.frame.minY,
+                                 "The live wait must not cover the map update time")
+        XCTAssertTrue(app.buttons["Ride actions"].isHittable)
         screenshot("Native ride detail sheet", app: app)
     }
 
