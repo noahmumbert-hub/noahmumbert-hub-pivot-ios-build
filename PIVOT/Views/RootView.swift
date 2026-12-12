@@ -482,7 +482,7 @@ struct RootView: View {
                 }
                 .font(.headline)
                 Image(systemName: "chevron.down")
-                    .font(.caption.weight(.semibold))
+                    .font(.system(size: 12, weight: .semibold))
                     .accessibilityHidden(true)
             }
             .padding(.horizontal, 12)

@@ -150,6 +150,7 @@ case "${PIVOT_TEST_SCOPE:-all}" in
       -only-testing:PIVOTUITests/PIVOTUITests/testDashboardReviewLight
       -only-testing:PIVOTUITests/PIVOTUITests/testDashboardReviewDark
       -only-testing:PIVOTUITests/PIVOTUITests/testDashboardReviewLargeType
+      -only-testing:PIVOTUITests/PIVOTUITests/testDashboardWaitSearchAndClearTargets
       -only-testing:PIVOTUITests/PIVOTUITests/testDashboardAnnouncementAndShowPlanning
       -only-testing:PIVOTUITests/PIVOTUITests/testDashboardStaleShowRemainsReadableWithoutCountdown
       -only-testing:PIVOTUITests/PIVOTUITests/testDashboardSheetPreservesSelectionZoomAndAttribution
@@ -373,6 +374,9 @@ case "${PIVOT_TEST_SCOPE:-all}" in
   large-text)
     test_options+=(
       -only-testing:PIVOTUITests/PIVOTUITests/testNativeDarkAndLargeTextSurfacesRemainReachable
+      -only-testing:PIVOTUITests/PIVOTUITests/testCompactParkBannerEPCOTKeepsAccessibilityScheduleAndActions
+      -only-testing:PIVOTUITests/PIVOTUITests/testCompactParkBannerEPCOTKeepsLargestScheduleAndActions
+      -only-testing:PIVOTUITests/PIVOTUITests/testDashboardWaitSearchAndClearTargets
       -only-testing:PIVOTUITests/PIVOTUITests/testDashboardAccessibilityAudit
       -only-testing:PIVOTUITests/PIVOTUITests/testDashboardDarkAccessibilityAudit
       -only-testing:PIVOTUITests/PIVOTUITests/testDashboardMapAccessibilityAudit

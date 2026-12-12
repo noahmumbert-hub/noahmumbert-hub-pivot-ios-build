@@ -196,27 +196,31 @@ final class PIVOTUITests: XCTestCase {
         let search = app.textFields["Search park places"]
         XCTAssertTrue(search.isHittable)
         search.tap()
+        waitForSearchKeyboard(app)
+    }
+
+    private func waitForSearchKeyboard(_ app: XCUIApplication, waitForTutorial: Bool = false) {
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5),
                       "One real search-field tap must open the keyboard")
         let submit = app.keyboards.buttons["Search"]
-        if !submit.isHittable {
+        if waitForTutorial || !submit.isHittable {
             // A fresh simulator can present the system slide-to-type tutorial
-            // after returning from Home. It replaces the keyboard's normal keys.
+            // just after the first keyboard appears, hiding the normal keys.
             let tutorial = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@",
                 "Speed up your typing by sliding your finger")).firstMatch
             if tutorial.waitForExistence(timeout: 2) {
                 let proceed = app.buttons["Continue"].firstMatch
                 XCTAssertTrue(proceed.isHittable, "The identified system keyboard tutorial must expose Continue")
                 proceed.tap()
-                print("MAP_KEYBOARD_SYSTEM_TUTORIAL_DISMISSED nativeContinueTap=true")
+                print("SEARCH_KEYBOARD_SYSTEM_TUTORIAL_DISMISSED nativeContinueTap=true")
             }
         }
         let keyReady = NSPredicate { _, _ in submit.isHittable }
         let result = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: keyReady, object: nil)], timeout: 5)
         if result != .completed {
-            screenshot("Map keyboard preparation did not expose native Search", app: app)
+            screenshot("Keyboard preparation did not expose native Search", app: app)
             let state = XCTAttachment(string: app.debugDescription)
-            state.name = "Map native keyboard preparation failure state"
+            state.name = "Native keyboard preparation failure state"
             state.lifetime = .keepAlways
             add(state)
         }
@@ -3379,6 +3383,10 @@ final class PIVOTUITests: XCTestCase {
         continueAfterFailure = true
         let app = rootFixture(["--reference-ui-park=5", "--dashboard-review", "--dashboard-audit"] + (dark ? ["--ui-dark"] : []),
                               artworkMode: "offline")
+        // The refresh rim starts eight points below the system safe area.
+        // Record it before scrolling. The status bar is not always a separate
+        // XCUIElement, particularly on the Dynamic Island phones.
+        let contentTop = app.buttons["Refresh ride data now"].firstMatch.frame.minY - 8
         print("DASHBOARD_AUDIT_MODE \(dark ? "dark" : "light")")
         func audit(_ screen: String, afterScroll: Bool = false) throws {
             var recheckBottom = false
@@ -3410,6 +3418,25 @@ final class PIVOTUITests: XCTestCase {
                     print("DASHBOARD_REVIEW \(screen) MapKit cluster numeral \(target.label) \(issue.compactDescription)")
                     return true
                 }
+                // The in-place sweep can lose the search prompt and wrapped
+                // count. Compare both with a fresh AX5 launch below.
+                if screen == "Map", issue.auditType == .dynamicType, issue.compactDescription.contains("partially"),
+                   (target == nil && detail.contains("UITextFieldLabel"))
+                    || (target?.elementType == .textField && target?.identifier == "Search park places" && detail.contains("UITextField"))
+                    || (target?.elementType == .staticText && target?.label == "Browse 79 places" && detail.contains("SwiftUI.AccessibilityNode")) {
+                    print("DASHBOARD_REVIEW Map Check scaling separately: \(target?.label ?? "Search prompt")")
+                    return true
+                }
+                // As the list reflows, the banner can leave the visible area
+                // during the OS size sweep. Require separate AX2 and AX5 runs
+                // of checkParkBanner, which measure each word and time range.
+                if !mapOnly, issue.auditType == .dynamicType,
+                   issue.compactDescription.contains("partially"), let target, target.elementType == .staticText,
+                   ["park-early-entry-title", "park-early-entry-value", "park-hours-title", "park-hours-value"]
+                        .contains(target.identifier) || target.label == "EPCOT" {
+                    print("DASHBOARD_REVIEW \(screen) Check banner at AX2 and AX5: \(target.label) \(target.frame)")
+                    return true
+                }
                 if issue.auditType == .contrast, detail.contains("SwiftUI.AccessibilityNode") {
                     // iOS can flag a composited region without attaching a UI
                     // element. Retain the full rendering for visual inspection.
@@ -3419,6 +3446,12 @@ final class PIVOTUITests: XCTestCase {
                         return true
                     }
                     let rect = target.frame
+                    if afterScroll, target.elementType == .staticText, rect.minY < contentTop {
+                        // The initial audit already checks the full-height top
+                        // of the list. This second pass checks the lower rows.
+                        print("DASHBOARD_REVIEW \(screen) Behind status bar: \(target.label) \(rect)")
+                        return true
+                    }
                     if !mapOnly, (target.elementType == .staticText || target.elementType == .button),
                        rect.maxY > viewport.maxY {
                         // Native lists continue under the tab bar. Re-audit
@@ -3427,11 +3460,11 @@ final class PIVOTUITests: XCTestCase {
                         print("DASHBOARD_REVIEW \(screen) Behind tab bar: \(target.label) \(rect)")
                         return true
                     }
-                    if target.elementType == .staticText, viewport.contains(rect),
-                       ["park-early-entry-title", "park-hours-title", "native-day-route"].contains(target.identifier)
-                        || ["Park hours & early entry", "Current source", "Fixed stops · 0"].contains(target.label),
+                    // Verify actual on-screen ink for a fully visible text
+                    // element. Keep the same 4.5 threshold even on large type.
+                    if target.elementType == .staticText, viewport.contains(rect), rect.minY >= contentTop,
                        let ratio = self.renderedTextContrast(captured, frame: rect, window: window), ratio >= 4.5 {
-                        print("DASHBOARD_REVIEW \(screen) \(target.label) measured contrast \(ratio)")
+                        print("DASHBOARD_REVIEW \(screen) \(target.label) measured contrast \(ratio) \(rect)")
                         return true
                     }
                 }
@@ -3455,11 +3488,31 @@ final class PIVOTUITests: XCTestCase {
             XCTAssertTrue(filters.waitForExistence(timeout: 8))
             let legal = app.links["Legal"]
             XCTAssertTrue(legal.waitForExistence(timeout: 10))
-            waitForSettledFrames([filters, legal])
+            let search = app.textFields["Search park places"]
+            let browse = app.buttons["Browse map places"]
+            waitForSettledFrames([filters, legal, search, browse])
+            let standardSearch = search.frame
+            let standardBrowse = browse.frame
             try audit("Map")
             filters.tap()
             waitForSettledFrames([app.buttons["Cancel map categories"], legal])
             try audit("Map filters")
+            app.terminate()
+            app.launchArguments.append("--ui-largest-type")
+            app.launch()
+            XCTAssertTrue(app.tabBars.buttons["Map"].waitForExistence(timeout: 10))
+            app.tabBars.buttons["Map"].tap()
+            XCTAssertTrue(browse.waitForExistence(timeout: 8))
+            waitForSettledFrames([search, browse, legal])
+            let largeSearch = search.frame
+            let largeBrowse = browse.frame
+            print("DASHBOARD_MAP_SCALE search=\(standardSearch) to \(largeSearch) browse=\(standardBrowse) to \(largeBrowse)")
+            XCTAssertEqual(browse.label, "Browse 79 places")
+            XCTAssertGreaterThan(largeSearch.height, standardSearch.height * 2)
+            XCTAssertGreaterThan(largeBrowse.height, standardBrowse.height * 2)
+            assertContained(largeSearch, in: app.frame, "The search prompt stays visible at AX5")
+            assertContained(largeBrowse, in: app.frame, "The place count stays visible at AX5")
+            screenshot("Accessibility \(dark ? "dark" : "light") Largest map labels", app: app)
             return
         }
         centerFullyVisible(app.buttons["ride-row-action-10916"], in: app)
@@ -3507,28 +3560,38 @@ final class PIVOTUITests: XCTestCase {
         return max(values[values.count * 98 / 100] / background, background / values[values.count * 2 / 100])
     }
 
-    func testDashboardAnnouncementAndShowPlanning() {
-        executionTimeAllowance = 240
+    func testDashboardWaitSearchAndClearTargets() {
         let app = rootFixture(["--reference-ui-park=5", "--dashboard-review"], artworkMode: "offline")
-        let viewport = safeContentViewport(in: app)
         let search = app.descendants(matching: .any)["ride-search-control"].firstMatch
         assertParkBannerTouchTarget(search.frame)
         // Tap outside the inner text's line height and leading edge.
         search.coordinate(withNormalizedOffset: CGVector(dx: 0.04, dy: 0.8)).tap()
-        // A first-use keyboard can exist before the keys accept text.
-        let submit = app.keyboards.buttons["Search"]
-        XCTAssertTrue(submit.waitForExistence(timeout: 5))
-        XCTAssertTrue(submit.isHittable)
+        waitForSearchKeyboard(app, waitForTutorial: true)
         let input = app.textFields["Ride search"]
         input.typeText("Remy")
         let clear = app.buttons["Clear ride search"]
         XCTAssertTrue(clear.waitForExistence(timeout: 5))
         XCTAssertEqual(input.value as? String, "Remy")
-        submit.tap()
+        app.keyboards.buttons["Search"].tap()
+        let dismissed = NSPredicate { _, _ in !app.keyboards.firstMatch.exists }
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: dismissed, object: nil)], timeout: 5),
+                       .completed, "Submitting the search must return the full viewport to the results")
         XCTAssertTrue(app.buttons["ride-row-action-10914"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["ride-row-action-10916"].exists)
         assertParkBannerTouchTarget(clear.frame)
+        XCTAssertTrue(clear.isHittable)
+        screenshot("Wait search and clear action", app: app)
         clear.tap()
+        XCTAssertFalse(clear.exists)
+        let restored = app.buttons["ride-row-action-10916"]
+        centerFullyVisible(restored, in: app)
+        XCTAssertTrue(restored.label.contains("45 minute wait"), restored.label)
+    }
+
+    func testDashboardAnnouncementAndShowPlanning() {
+        executionTimeAllowance = 240
+        let app = rootFixture(["--reference-ui-park=5", "--dashboard-review"], artworkMode: "offline")
+        let viewport = safeContentViewport(in: app)
         let filters = app.descendants(matching: .any)["ride-status-filter"].firstMatch
         centerFullyVisible(filters, in: app)
         for name in ["All", "Open", "Down"] {
