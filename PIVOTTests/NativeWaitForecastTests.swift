@@ -145,13 +145,18 @@ final class NativeWaitForecastTests: XCTestCase {
             LowestWaitPrediction.resolve(history: seeded(), rideID: 1, park: park,
                 hours: hours(), snapshot: value, failed: false, now: now)
         }
-        let checkedAt = now.addingTimeInterval(-300)
-        XCTAssertEqual(resolve(try snapshot(checkedAt: checkedAt)).sourceCheckedAt, checkedAt,
+        let checkedAt = now.addingTimeInterval(-299)
+        let current = resolve(try snapshot(checkedAt: checkedAt))
+        XCTAssertNotNil(current.window)
+        XCTAssertEqual(current.sourceCheckedAt, checkedAt,
                        "A new API response cannot make the upstream check newer")
-        XCTAssertTrue(resolve(try snapshot(checkedAt: checkedAt)).points.allSatisfy(\.crowdAdjusted))
-        for offset in [TimeInterval(-900), 121] {
+        XCTAssertFalse(current.points.isEmpty)
+        XCTAssertTrue(current.points.allSatisfy(\.crowdAdjusted))
+        for offset in [TimeInterval(-300), -900, 121] {
             let invalidSource = resolve(try snapshot(checkedAt: now.addingTimeInterval(offset)))
             XCTAssertNil(invalidSource.window)
+            XCTAssertNil(invalidSource.sourceCheckedAt)
+            XCTAssertEqual(invalidSource.points.count, current.points.count)
             XCTAssertTrue(invalidSource.points.allSatisfy { !$0.crowdAdjusted }, "An invalid source check cannot adjust the history chart")
             XCTAssertNil(resolve(try snapshot(checkedAt: now, versionAt: now.addingTimeInterval(offset))).window)
         }
