@@ -2109,14 +2109,15 @@ final class PIVOTUITests: XCTestCase {
         revealArtworkDetail(limit, in: app)
         XCTAssertTrue(limit.isHittable)
         XCTAssertTrue(limit.label.contains("44 in"))
+        XCTAssertTrue(app.staticTexts["Who can ride"].exists)
         screenshot("PIVOT large rider requirements", app: app)
     }
 
     private func revealArtworkDetail(_ element: XCUIElement, in app: XCUIApplication,
                                      file: StaticString = #filePath, line: UInt = #line) {
         let navigation = app.navigationBars["Ride information"].firstMatch
-        XCTAssertTrue(navigation.waitForExistence(timeout: 5), file: file, line: line)
-        XCTAssertTrue(element.waitForExistence(timeout: 5), file: file, line: line)
+        XCTAssertTrue(navigation.exists || navigation.waitForExistence(timeout: 5), file: file, line: line)
+        XCTAssertTrue(element.exists || element.waitForExistence(timeout: 5), file: file, line: line)
         let window = app.frame
         let scroll = app.scrollViews["ride-information-content"].firstMatch
         guard scroll.exists, scroll.frame.intersects(window), scroll.isHittable else {
@@ -2130,7 +2131,10 @@ final class PIVOTUITests: XCTestCase {
             area.size.height = max(0, bottom - area.minY)
             return area
         }
-        for attempt in 0..<10 {
+        // At AX5 a return from the final credit to the current wait on SE
+        // crosses more than six screens. Use most of the safe area when far
+        // away, then smaller steps. Require the whole target after scrolling.
+        for attempt in 0..<14 {
             guard let settled = waitForSettledFrames([scroll, element], file: file, line: line) else { return }
             let area = visibleBody(settled[0])
             let frame = settled[1]
@@ -2148,7 +2152,7 @@ final class PIVOTUITests: XCTestCase {
                 return
             }
             let distant = abs(offset) > area.height * 0.78
-            let distance = distant ? area.height * 0.60 : min(120, min(area.height * 0.25, max(20, abs(offset))))
+            let distance = distant ? area.height * 0.82 : min(area.height * 0.44, max(20, abs(offset)))
             let movement = distance * (offset < 0 ? -1 : 1)
             let start = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(
                 dx: area.midX - window.minX, dy: area.midY + movement / 2 - window.minY))

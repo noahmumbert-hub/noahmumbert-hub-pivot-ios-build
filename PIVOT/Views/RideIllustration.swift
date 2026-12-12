@@ -156,6 +156,7 @@ struct RideIllustrationCredit: View {
             }
         }
         .font(.caption).foregroundStyle(Color.pivotMuted)
+        .multilineTextAlignment(.leading)
         .fixedSize(horizontal: false, vertical: true)
     }
 }

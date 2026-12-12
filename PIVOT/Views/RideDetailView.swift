@@ -167,9 +167,13 @@ private struct RideInformationView: View {
         }
         if !groups.requirements.isEmpty || !details.riderNote.isEmpty {
             VStack(alignment: .leading, spacing: 12) {
-                HStack(spacing: 8) {
-                    Image(systemName: "ruler").foregroundStyle(accent).accessibilityHidden(true)
-                    PivotSectionTitle("Rider requirements")
+                if type.isAccessibilitySize {
+                    PivotSectionTitle("Who can ride")
+                } else {
+                    HStack(spacing: 8) {
+                        Image(systemName: "ruler").foregroundStyle(accent).accessibilityHidden(true)
+                        PivotSectionTitle("Rider requirements")
+                    }
                 }
                 RideFactRows(facts: groups.requirements)
                 if !details.riderNote.isEmpty {

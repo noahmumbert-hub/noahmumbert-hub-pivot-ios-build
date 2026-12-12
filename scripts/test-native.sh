@@ -266,6 +266,7 @@ case "${PIVOT_TEST_SCOPE:-all}" in
       -only-testing:PIVOTTests/PIVOTTests/testIllustrationCacheLoadsPackagedFilesAndHandlesMissingFiles
       -only-testing:PIVOTUITests/PIVOTUITests/testArtworkDeliveryLoadsParkGroup16
       -only-testing:PIVOTUITests/PIVOTUITests/testArtworkDeliveryCreditsRemainReadableAtLargestAccessibilitySize
+      -only-testing:PIVOTUITests/PIVOTUITests/testRideFactsReflowAtLargestText
       -only-testing:PIVOTUITests/PIVOTUITests/testGeneratedRideIllustrationLoadsWithCreditsAndPreservesWaits
       -only-testing:PIVOTUITests/PIVOTUITests/testGeneratedRideWithReservedPhotoRightsKeepsAccurateCredits
     ) ;;
