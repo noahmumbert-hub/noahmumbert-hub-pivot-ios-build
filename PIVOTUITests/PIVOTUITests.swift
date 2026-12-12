@@ -4759,6 +4759,10 @@ final class PIVOTUITests: XCTestCase {
             if !repeated {
                 XCTAssertGreaterThan(header.frame.height, 32, "\(tab) brand must scale up at AX5", file: file, line: line)
             }
+            XCTAssertEqual(header.label, "PIVOT", file: file, line: line)
+            assertFullTextLayout(header, style: .title3, category: repeated ? .large : .accessibilityExtraExtraExtraLarge,
+                                 file: file, line: line)
+            print("DASHBOARD_BRAND \(tab) measured \(header.frame) largest=\(!repeated)")
             assertContained(refresh.frame, in: viewport, "\(tab) refresh circle must not clip", file: file, line: line)
             assertContained(park.frame, in: viewport, "\(tab) park selector must not clip", file: file, line: line)
             assertParkBannerTouchTarget(refresh.frame, file: file, line: line)

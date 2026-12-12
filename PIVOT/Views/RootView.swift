@@ -389,18 +389,17 @@ struct RootView: View {
 
     private var header: some View {
         let mark = min(brandMarkHeight, 44)
-        return HStack {
-            HStack(spacing: 8) {
-                Image("PivotMark")
-                    .resizable().scaledToFit().frame(width: mark * 26 / 28, height: mark)
-                    .foregroundStyle(accent).accessibilityHidden(true)
-                Text("PIVOT")
-                    .font(.title3.bold())
-                    .tracking(1.6)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier("PIVOT header")
-            }
-            .contentShape(Rectangle())
+        return HStack(spacing: 8) {
+            // The decorative image and the wordmark need separate frames.
+            // VoiceOver should measure just the scalable text.
+            Image("PivotMark")
+                .resizable().scaledToFit().frame(width: mark * 26 / 28, height: mark)
+                .foregroundStyle(accent).accessibilityHidden(true)
+            Text("PIVOT")
+                .font(.title3.bold())
+                .tracking(1.6)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("PIVOT header")
 
             Spacer(minLength: 8)
 
