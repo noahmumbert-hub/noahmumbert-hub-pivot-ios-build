@@ -174,8 +174,8 @@ struct RideListView: View {
                     let inactive = health.isLive && parkInactive
                     let live = health.isLive && !inactive
                     let checked = "Checked " + ParkTimeFormatter.age(store.snapshot?.fetchedAt, relativeTo: date)
-                    let compact = live && !dynamicTypeSize.isAccessibilitySize
-                    let summary = inactive ? "Waits resume when the park is active." : (compact ? checked : health.status)
+                    let liveSummary = dynamicTypeSize.isAccessibilitySize ? "\(checked) · Updates every 5s" : checked
+                    let summary = inactive ? "Waits resume when the park is active." : (live ? liveSummary : health.status)
                     VStack(alignment: .leading, spacing: 3) {
                         let heading = dynamicTypeSize.isAccessibilitySize
                             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
@@ -195,7 +195,7 @@ struct RideListView: View {
                             .font(.caption2)
                             .foregroundStyle(Color.pivotMuted)
                             .fixedSize(horizontal: false, vertical: true)
-                            .accessibilityLabel(inactive ? summary : health.status)
+                            .accessibilityLabel(inactive || dynamicTypeSize.isAccessibilitySize ? summary : health.status)
                             .accessibilityIdentifier("waits-feed-freshness")
                     }
                 }

@@ -3609,9 +3609,22 @@ final class PIVOTUITests: XCTestCase {
                     // Measure fully visible text to the status bar boundary.
                     // The extra scroll-target padding in safeContentViewport
                     // can exclude visible pixels. Keep 4.5 even on large type.
+                    var textRect = rect
+                    if target.elementType == .staticText, target.identifier.hasPrefix("show-period-") {
+                        // iOS can promote a one-word heading to the accessibility
+                        // frame of the entire List row. Sample the leading title
+                        // and its padding. Whitespace beyond it can account for
+                        // more than 98% of all pixels on a Pro Max.
+                        let title = UIFont.preferredFont(forTextStyle: .title3)
+                        let font = UIFont.systemFont(ofSize: title.pointSize, weight: .bold)
+                        let width = (target.label as NSString).size(withAttributes: [.font: font]).width
+                        textRect.size.width = min(rect.width, ceil(width) + 40)
+                        textRect.size.height = min(rect.height, ceil(font.lineHeight) + 10)
+                        textRect.origin.y = rect.midY - textRect.height / 2
+                    }
                     if target.elementType == .staticText, window.contains(rect),
                        rect.minY >= contentTop, rect.maxY <= viewport.maxY,
-                       let ratio = self.renderedTextContrast(captured, frame: rect, window: window), ratio >= 4.5 {
+                       let ratio = self.renderedTextContrast(captured, frame: textRect, window: window), ratio >= 4.5 {
                         print("DASHBOARD_REVIEW \(screen) \(target.label) measured contrast \(ratio) \(rect)")
                         return true
                     }
@@ -3629,6 +3642,12 @@ final class PIVOTUITests: XCTestCase {
                              withVelocity: .slow, thenHoldForDuration: 0.2)
                 if screen == "Waits" {
                     centerFullyVisible(app.buttons["ride-row-action-10916"], in: app)
+                } else if screen == "Shows" {
+                    // On the SE the fixed drag alone ends with Later obscured
+                    // by the tab bar. Check that full heading and the next row.
+                    centerFullyVisible(app.buttons["show-disclosure-encanto"], in: app)
+                    assertContained(app.staticTexts["show-period-Later"].frame, in: safeContentViewport(in: app),
+                                    "The Later heading must be visible during its contrast check")
                 }
                 try audit("\(screen) scrolled", afterScroll: true)
             }
@@ -3680,9 +3699,15 @@ final class PIVOTUITests: XCTestCase {
         let first = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'showtime-mariachi-'")).firstMatch
         centerFullyVisible(first, in: app)
         try audit("Shows")
-        for name in ["Plan", "More"] {
+        // Give the second pair a fresh content-size environment after the
+        // system audit has changed the first pair through every text size.
+        app.terminate()
+        app.launch()
+        for (name, title) in [("Plan", "Your day"), ("More", "App setup")] {
             app.tabBars.buttons[name].tap()
-            waitForSettledFrames([app.buttons["Change park. Current park: EPCOT"]])
+            let heading = app.staticTexts[title].firstMatch
+            XCTAssertTrue(heading.waitForExistence(timeout: 5))
+            waitForSettledFrames([app.buttons["Change park. Current park: EPCOT"], heading])
             try audit(name)
         }
     }
