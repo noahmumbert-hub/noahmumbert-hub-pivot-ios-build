@@ -86,11 +86,13 @@ struct ParkBannerView: View {
         VStack(alignment: .leading, spacing: 8) {
             Button(action: onChoosePark) {
                 HStack(spacing: 10) {
-                    Image(systemName: ParkArtworkCatalog.symbol(for: park))
-                        .font(.system(size: 20, weight: .semibold))
-                        .foregroundStyle(Color(red: 0.47, green: 0.89, blue: 0.75))
-                        .frame(width: 44, height: 44)
-                        .background(.white.opacity(0.11), in: Circle())
+                    if typeSize < .accessibility3 {
+                        Image(systemName: ParkArtworkCatalog.symbol(for: park))
+                            .font(.system(size: 20, weight: .semibold))
+                            .foregroundStyle(Color(red: 0.47, green: 0.89, blue: 0.75))
+                            .frame(width: 44, height: 44)
+                            .background(.white.opacity(0.11), in: Circle())
+                    }
                     Text(park?.name ?? "Choose your park")
                         .font(.title3.weight(.bold))
                         .fixedSize(horizontal: false, vertical: true)

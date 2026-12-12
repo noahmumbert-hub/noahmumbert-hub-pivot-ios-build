@@ -403,6 +403,8 @@ case "${PIVOT_TEST_SCOPE:-all}" in
       -only-testing:PIVOTUITests/PIVOTUITests/testTopBrandAndParkSelectorFitAtLargestTextSize
       -only-testing:PIVOTUITests/PIVOTUITests/testNativeDarkAndLargeTextSurfacesRemainReachable
       -only-testing:PIVOTUITests/PIVOTUITests/testDashboardUsesTheNativeTabBarAndDestinations
+      -only-testing:PIVOTUITests/PIVOTUITests/testNativeSurfacesPreserveHoursShowsAlertsAndPlanProgress
+      -only-testing:PIVOTUITests/PIVOTUITests/testReopeningPredictionRemainsReadableAtAccessibilitySizeInRadar
     ) ;;
   large-text)
     test_options+=(

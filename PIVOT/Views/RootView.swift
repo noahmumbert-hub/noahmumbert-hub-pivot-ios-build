@@ -177,42 +177,91 @@ struct RootView: View {
 
     private var moreTab: some View {
         NavigationStack {
-            List {
-                Section { topChrome.parkDashboardHeaderRow() }
-                Section {
-                    PivotSectionTitle("App setup")
-                    Button { showSettings = true } label: { Label("Settings", systemImage: "gearshape") }
-                    Button { showParkPicker = true } label: { Label("Park & location", systemImage: "mappin.and.ellipse") }
-                    Button { showAlertSettings = true } label: { Label("Ride alerts & Live Activity", systemImage: "bell") }
-                }
-                .listRowBackground(Color.pivotSurface)
-                Section {
-                    PivotSectionTitle("Park information")
-                    NavigationLink {
-                        ScrollView { parkHoursCard.padding(PivotLayout.gutter) }.background(Color.pivotBackground)
-                            .navigationTitle("Park hours & early entry").navigationBarTitleDisplayMode(.inline)
-                    } label: { Label("Park hours & early entry", systemImage: "calendar.badge.clock") }
-                    NavigationLink { closuresScreen } label: { Label("Closures & park weather", systemImage: "cloud.sun") }
-                    NavigationLink {
-                        ScrollView { dataMethod.padding(PivotLayout.gutter) }.background(Color.pivotBackground).navigationTitle("Data & methods").navigationBarTitleDisplayMode(.inline)
-                    } label: { Label("Data & methods", systemImage: "info.circle") }
-                }
-                .listRowBackground(Color.pivotSurface)
-                Section {
-                    PivotSectionTitle("Current source")
-                    ActiveScreenTimeline(every: 15) { date in
-                        Text(store.feedHealth(at: date).status).font(.subheadline).foregroundStyle(Color.pivotMuted)
+            ScrollView {
+                VStack(alignment: .leading, spacing: PivotLayout.sectionSpacing) {
+                    topChrome
+                    moreGroup("App setup") {
+                        Button { showSettings = true } label: {
+                            moreRow("Settings", icon: "gearshape")
+                        }
+                        Divider()
+                        Button { showParkPicker = true } label: {
+                            moreRow("Park & location", icon: "mappin.and.ellipse")
+                        }
+                        Divider()
+                        Button { showAlertSettings = true } label: {
+                            moreRow("Ride alerts & Live Activity", icon: "bell")
+                        }
                     }
-                    Button("Refresh ride data now") { Task { await store.refreshNow() } }
-                        .disabled(store.selectedPark == nil || store.isRefreshing)
+                    moreGroup("Park information") {
+                        NavigationLink {
+                            ScrollView { parkHoursCard.padding(PivotLayout.gutter) }
+                                .background(Color.pivotBackground)
+                                .navigationTitle("Park hours & early entry").navigationBarTitleDisplayMode(.inline)
+                        } label: { moreRow("Park hours & early entry", icon: "calendar.badge.clock") }
+                        Divider()
+                        NavigationLink { closuresScreen } label: {
+                            moreRow("Closures & park weather", icon: "cloud.sun")
+                        }
+                        Divider()
+                        NavigationLink {
+                            ScrollView { dataMethod.padding(PivotLayout.gutter) }
+                                .background(Color.pivotBackground)
+                                .navigationTitle("Data & methods").navigationBarTitleDisplayMode(.inline)
+                        } label: { moreRow("Data & methods", icon: "info.circle") }
+                    }
+                    moreGroup("Current source") {
+                        ActiveScreenTimeline(every: 15) { date in
+                            Text(store.feedHealth(at: date).status)
+                                .font(.subheadline).foregroundStyle(Color.pivotMuted)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .padding(.vertical, 12)
+                        }
+                        Divider()
+                        Button("Refresh ride data now") { Task { await store.refreshNow() } }
+                            .buttonStyle(PivotTextButtonStyle())
+                            .disabled(store.selectedPark == nil || store.isRefreshing)
+                    }
+                    attributionFooter.frame(maxWidth: .infinity)
                 }
-                .listRowBackground(Color.pivotSurface)
-                Section { attributionFooter }.listRowBackground(Color.clear)
+                .padding(.horizontal, PivotLayout.gutter)
+                .padding(.top, 8).padding(.bottom, 18)
             }
-            .parkDashboardListStyle()
+            .background(Color.pivotBackground)
             .toolbar(.hidden, for: .navigationBar)
         }
         .environment(\.pivotScreenIsActive, selectedDockSection == .data)
+    }
+
+    private func moreGroup<Rows: View>(_ title: LocalizedStringKey, @ViewBuilder rows: () -> Rows) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            PivotSectionTitle(title).padding(.vertical, 12)
+            Divider()
+            rows()
+        }
+        .buttonStyle(.plain)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 4)
+        .pivotCard(padding: 0)
+    }
+
+    private func moreRow(_ title: LocalizedStringKey, icon: String) -> some View {
+        HStack(spacing: 12) {
+            if !typeSize.isAccessibilitySize {
+                Image(systemName: icon).foregroundStyle(accent)
+                    .frame(width: 24).accessibilityHidden(true)
+            }
+            Text(title).multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+            Image(systemName: "chevron.right")
+                .font(.footnote.weight(.semibold)).foregroundStyle(Color.pivotMuted)
+                .accessibilityHidden(true)
+        }
+        .font(.body).foregroundStyle(.primary)
+        .padding(.vertical, 12)
+        .frame(minHeight: 50)
+        .contentShape(Rectangle())
     }
 
     private var closuresScreen: some View {
