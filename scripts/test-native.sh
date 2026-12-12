@@ -405,6 +405,7 @@ case "${PIVOT_TEST_SCOPE:-all}" in
       -only-testing:PIVOTUITests/PIVOTUITests/testDashboardUsesTheNativeTabBarAndDestinations
       -only-testing:PIVOTUITests/PIVOTUITests/testNativeSurfacesPreserveHoursShowsAlertsAndPlanProgress
       -only-testing:PIVOTUITests/PIVOTUITests/testReopeningPredictionRemainsReadableAtAccessibilitySizeInRadar
+      -only-testing:PIVOTUITests/PIVOTUITests/testDashboardAnnouncementAndShowPlanning
     ) ;;
   large-text)
     test_options+=(

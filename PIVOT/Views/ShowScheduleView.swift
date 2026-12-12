@@ -92,6 +92,10 @@ struct ShowScheduleView<Header: View>: View {
                             Text("Within an hour").font(.caption).foregroundStyle(Color.pivotMuted)
                         }
                     }
+                    // Keep the heading's own accessibility frame, even in
+                    // a List row with just one short title such as "Later".
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityElement(children: .contain)
                     .listRowSeparator(.hidden)
                     entries(rows, park: park, stops: stops)
                 }
