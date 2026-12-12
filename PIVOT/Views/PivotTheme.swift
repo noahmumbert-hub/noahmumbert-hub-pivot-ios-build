@@ -64,6 +64,7 @@ struct PivotSettingsView: View {
                         Text("System").tag("system")
                     }
                 }
+                .listRowBackground(Color.pivotSurface)
                 Section {
                     ForEach(PivotAccent.allCases) { option in
                         let selected = PivotAccent.resolve(selectedAccent) == option
@@ -83,6 +84,7 @@ struct PivotSettingsView: View {
                 } header: { Text("Accent color") } footer: {
                     Text("Applies to PIVOT and its Live Activities. Status colors retain their meanings. Choose Dark, Light, or System appearance above.")
                 }
+                .listRowBackground(Color.pivotSurface)
                 Section("About") {
                     Text("PIVOT \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "Unknown")")
                     Text("Build \(Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "Unknown")")
@@ -90,13 +92,15 @@ struct PivotSettingsView: View {
                         .accessibilityIdentifier("PIVOT build number")
                     Text("App updates are available in SideStore through the PIVOT source.").foregroundStyle(.secondary)
                 }
+                .listRowBackground(Color.pivotSurface)
                 Section {
                     NavigationLink("Artwork downloads") { ArtworkDownloadSettingsView() }
                         .accessibilityIdentifier("artwork-download-settings")
                 }
+                .listRowBackground(Color.pivotSurface)
             }
             .navigationTitle("Settings")
-            .navigationBarTitleDisplayMode(.inline)
+            .pivotFormStyle()
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }
         .tint(accent)
@@ -191,6 +195,12 @@ extension View {
 
     func pivotFloatingControl(in shape: some InsettableShape) -> some View {
         modifier(PivotFloatingControl(shape: shape))
+    }
+
+    func pivotFormStyle() -> some View {
+        scrollContentBackground(.hidden)
+            .background(Color.pivotBackground)
+            .navigationBarTitleDisplayMode(.inline)
     }
 
     func parkDashboardHeaderRow() -> some View {

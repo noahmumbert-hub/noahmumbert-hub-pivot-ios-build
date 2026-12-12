@@ -165,7 +165,7 @@ struct RideListView: View {
                 HStack {
                     Text("All down rides").font(.title3.weight(.semibold))
                     Spacer()
-                    Text("\(rides.count) rides").font(.caption).foregroundStyle(Color.pivotMuted)
+                    Text(rides.count == 1 ? "1 ride" : "\(rides.count) rides").font(.caption).foregroundStyle(Color.pivotMuted)
                 }
             } else {
                 ActiveScreenTimeline(every: 15) { date in

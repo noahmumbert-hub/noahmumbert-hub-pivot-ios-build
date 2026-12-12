@@ -2463,6 +2463,9 @@ final class PIVOTUITests: XCTestCase {
         XCTAssertTrue(artwork.waitForExistence(timeout: 5))
         let loaded = NSPredicate { _, _ in artwork.value as? String == "Loaded" }
         XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: loaded, object: nil)], timeout: 5), .completed)
+        let sample = app.descendants(matching: .any)["wait-single-sample-10916"].firstMatch
+        XCTAssertTrue(sample.waitForExistence(timeout: 5))
+        XCTAssertTrue(sample.label.contains("45 min"))
         screenshot("Illustration Guardians detail artwork", app: app)
         openRideCredits(in: app)
         let credit = app.descendants(matching: .any)["ride-illustration-credit"].firstMatch

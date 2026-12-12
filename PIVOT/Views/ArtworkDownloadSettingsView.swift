@@ -35,13 +35,15 @@ struct ArtworkDownloadSettingsView: View {
             } footer: {
                 Text("Internet is needed once, including after upgrading from 1.18.4. Saved illustrations remain available offline across ordinary app updates. Photos or placeholders appear until an illustration is saved. Downloads run while PIVOT is open; resume here after an interruption.")
             }
+            .listRowBackground(Color.pivotSurface)
             Section("Room for future updates") {
                 Text("Artwork can use up to 384 MiB. New downloads pause to leave a 512 MiB space reserve for updates and other data. Some system or SideStore updates may need more space.")
                 Text("Valid saved originals are reused and are never automatically removed. Reaching the artwork limit pauses new downloads.")
             }
+            .listRowBackground(Color.pivotSurface)
         }
         .navigationTitle("Artwork downloads")
-        .navigationBarTitleDisplayMode(.inline)
+        .pivotFormStyle()
         .task { await downloads.refreshInventory() }
     }
 }

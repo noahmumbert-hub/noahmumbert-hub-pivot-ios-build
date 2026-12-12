@@ -109,14 +109,19 @@ private struct RideFactRows: View {
 
     var body: some View {
         ForEach(facts) { fact in
-            let layout = type.isAccessibilitySize
-                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
-                : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 16))
-            layout {
-                Text(fact.label).foregroundStyle(Color.pivotMuted)
-                if !type.isAccessibilitySize { Spacer(minLength: 0) }
-                Text(fact.value).fontWeight(.semibold)
-                    .multilineTextAlignment(type.isAccessibilitySize ? .leading : .trailing)
+            ViewThatFits(in: .horizontal) {
+                if !type.isAccessibilitySize {
+                    HStack(alignment: .firstTextBaseline, spacing: 0) {
+                        Text(fact.label).foregroundStyle(Color.pivotMuted).fixedSize()
+                        Spacer(minLength: 16)
+                        Text(fact.value).fontWeight(.semibold).fixedSize()
+                    }
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(fact.label).foregroundStyle(Color.pivotMuted)
+                    Text(fact.value).fontWeight(.semibold)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
             .font(.subheadline)
             .fixedSize(horizontal: false, vertical: true)

@@ -25,15 +25,16 @@ struct AlertSettingsView: View {
                             .foregroundStyle(.orange)
                     }
                 } footer: {
-                    Text("Alerts only use the park you select while PIVOT is open. Monitoring and alerts pause when no park is selected.")
+                    Text("Alerts follow your selected park. Choose No park to pause them.")
                 }
+                .listRowBackground(Color.pivotSurface)
                 Section {
                     Toggle("Favorites only", isOn: preferenceBinding(\.favoritesOnly))
                         .accessibilityIdentifier("Alerts favorites only")
                     if store.alertPreferences.favoritesOnly {
                         Text(store.favoriteRideIDsForSelectedPark.isEmpty
-                             ? "No favorites selected for this park. Add rides in Plan to receive favorite-only alerts."
-                             : "Uses the same favorite rides you chose in Plan for this park.")
+                             ? "Star a ride or choose favorites in Plan to receive alerts for this park."
+                             : "Uses your favorites for this park.")
                             .font(.caption).foregroundStyle(.secondary)
                     }
                     Picker("Notify me about", selection: preferenceBinding(\.mode)) {
@@ -47,23 +48,24 @@ struct AlertSettingsView: View {
                             .font(.caption).foregroundStyle(.secondary)
                     }
                 } header: { Text("Smart alerts") } footer: {
-                    Text("A ride can trigger each alert type once every 15 minutes. First load, park changes, and reconnects stay quiet. Saving preferences does not turn alerts on.")
+                    Text("Each ride can send one alert of each type every 15 minutes. Opening PIVOT, switching parks or reconnecting won’t trigger an alert. Turn alerts on above to start.")
                 }
+                .listRowBackground(Color.pivotSurface)
                 Section("Live Reopen Radar") {
                     Text(store.selectedPark == nil
                          ? "Choose a park to use the Lock Screen and Notification Center Live Activity."
-                         : "Your selected Radar ride appears in the Lock Screen Live Activity. Automatic chooses the most popular current closure; a pinned ride is used while it is closed. This does not require notification permission.")
+                         : "The Lock Screen shows the most popular closed ride or a ride you pin in Closures & park weather. Live Activities work even with notifications off.")
                 }
+                .listRowBackground(Color.pivotSurface)
                 Section("While PIVOT is open") {
-                    Text("The app checks every 5 seconds while open and refreshes when it returns to the foreground. The Live Activity’s closure timer keeps moving on its own, but ride status is marked paused when its last update becomes stale. This build does not register for server push, so new ride alerts and Live Activity status updates are not delivered while PIVOT is in the background.")
+                    Text("PIVOT checks rides every 5 seconds and refreshes when you return. While the app is in the background, alerts and status updates pause. The closure timer keeps counting, and old status data is marked paused.")
                         .font(.footnote).foregroundStyle(.secondary)
                 }
+                .listRowBackground(Color.pivotSurface)
             }
             .tint(accent)
             .navigationTitle("Smart ride alerts")
-#if os(iOS)
-            .navigationBarTitleDisplayMode(.inline)
-#endif
+            .pivotFormStyle()
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }

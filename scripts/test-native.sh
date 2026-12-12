@@ -122,6 +122,9 @@ case "${PIVOT_TEST_SCOPE:-all}" in
     ) ;;
   ride-design)
     test_options+=(
+      -only-testing:PIVOTUITests/PIVOTUITests/testArtworkDeliveryCreditsRemainReadableAtLargestAccessibilitySize
+      -only-testing:PIVOTUITests/PIVOTUITests/testNativeSurfacesPreserveHoursShowsAlertsAndPlanProgress
+      -only-testing:PIVOTUITests/PIVOTUITests/testFavoriteRideSearchConnectsWaitsAndSupportsLargeText
       -only-testing:PIVOTUITests/PIVOTUITests/testInactiveParkAllowsBrowsingWithoutAnnouncingLiveWaits
       -only-testing:PIVOTTests/PIVOTTests/testRideDetailSeparatesRequirementsAndPreservesLongAndUnfamiliarValues
       -only-testing:PIVOTUITests/PIVOTUITests/testRideDetailSeparatesLiveWaitFactsAndRiderRequirements

@@ -674,6 +674,17 @@ struct NativeWaitHistoryView: View {
                                 .font(.subheadline).foregroundStyle(Color.pivotMuted)
                                 .lineLimit(nil).fixedSize(horizontal: false, vertical: true)
                                 .accessibilityIdentifier("wait-history-empty-\(ride.id)")
+                        } else if initiallyExpanded && !type.isAccessibilitySize, samples.count == 1, let sample = samples.first {
+                            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                                Text(ParkTimeFormatter.waitHistoryTimestamp(sample.observedAt, timeZone: timeZone))
+                                    .font(.subheadline).foregroundStyle(Color.pivotMuted)
+                                Spacer(minLength: 0)
+                                Text("\(NativeExtrasFormatting.number(sample.waitTime)) min")
+                                    .font(.headline).monospacedDigit().layoutPriority(1)
+                            }
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityElement(children: .combine)
+                            .accessibilityIdentifier("wait-single-sample-\(ride.id)")
                         } else {
                             if initiallyExpanded && !type.isAccessibilitySize {
                                 RideWaitOverview(samples: samples, timeZone: timeZone)
@@ -705,7 +716,7 @@ struct NativeWaitHistoryView: View {
             } label: {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     if initiallyExpanded && !type.isAccessibilitySize {
-                        PivotSectionTitle("Recent waits")
+                        PivotSectionTitle(samples.count == 1 ? "Last observation" : "Recent waits")
                             .accessibilityLabel(historyLabel)
                     } else {
                         Image(systemName: "chart.bar.fill")

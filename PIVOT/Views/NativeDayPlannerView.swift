@@ -80,7 +80,8 @@ struct NativeDayPlannerView: View {
                     ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
                     : AnyLayout(HStackLayout(spacing: 8))
                 layout {
-                    Label("\(favorites.count) favorite rides", systemImage: "star").font(.subheadline.bold())
+                    Label(favorites.count == 1 ? "1 favorite ride" : "\(favorites.count) favorite rides", systemImage: "star")
+                        .font(.subheadline.bold())
                     if !typeSize.isAccessibilitySize { Spacer() }
                     Button { showFavorites = true } label: {
                         Text(favorites.isEmpty ? "Choose" : "Edit").pivotTouchTarget()
@@ -93,7 +94,7 @@ struct NativeDayPlannerView: View {
                     VStack(alignment: .leading, spacing: 12) {
                         Button("Edit visit times") { showWindow = true }.buttonStyle(PivotTextButtonStyle())
                         startPicker(park: park, rides: current?.rides ?? [], day: day, now: now)
-                        Text("Times use \(park.timeZone.identifier). Manual starting point; land centers and walking times are approximate.")
+                        Text("Times use \(park.timeZone.identifier). Choose a starting point manually. Land centers and walking times are approximate.")
                             .font(.caption).foregroundStyle(Color.pivotMuted)
                     }.padding(.top, 8)
                 } label: {
@@ -450,9 +451,12 @@ struct NativeDayPlannerView: View {
         return VStack(alignment: .leading, spacing: 14) {
             PivotSectionTitle("Remaining route")
             if timed {
-                Text("\(remaining.count) rides · about \(route.plannedMinutes) min · \(route.walkMinutes) min walking")
-                    .font(.subheadline).foregroundStyle(accent)
-                Text("Starts from \(route.startLabel)").font(.caption).foregroundStyle(Color.pivotMuted)
+                if !remaining.isEmpty {
+                    let count = remaining.count == 1 ? "1 ride" : "\(remaining.count) rides"
+                    Text("\(count) · about \(route.plannedMinutes) min · \(route.walkMinutes) min walking")
+                        .font(.subheadline).foregroundStyle(accent)
+                    Text("Starts from \(route.startLabel)").font(.caption).foregroundStyle(Color.pivotMuted)
+                }
                 if let next = route.commitments.first {
                     Text("\(next.commitment.title) at \(time(next.commitment.startAt, park)) · leave by \(time(next.leaveBy, park))")
                         .font(.subheadline.weight(.medium)).accessibilityIdentifier("plan-next-fixed")
@@ -462,7 +466,12 @@ struct NativeDayPlannerView: View {
                     .font(.subheadline).foregroundStyle(.secondary)
             }
             if now >= (day.visitEnd ?? route.endAt) { Text("Your visit window has ended. Edit it to plan more rides.").font(.callout).foregroundStyle(Color.pivotWarning) }
-            else if route.remainingRideCount == 0 { Text("No remaining favorites. Add rides or undo a completed/skipped ride to plan again.").font(.callout) }
+            else if route.remainingRideCount == 0 {
+                Text(selected.isEmpty
+                     ? "Star a ride in Waits or choose favorites above to build your route."
+                     : "All your rides are done or skipped. Add a favorite or undo a choice in Today’s progress.")
+                    .font(.subheadline).foregroundStyle(Color.pivotMuted)
+            }
             if timed && !route.cutRideIDs.isEmpty {
                 Text("Off this route: \(route.cutRideIDs.map { names[$0] ?? "#\($0)" }.joined(separator: ", "))")
                     .font(.callout).foregroundStyle(Color.pivotWarning)
@@ -473,7 +482,9 @@ struct NativeDayPlannerView: View {
                     .font(.callout).foregroundStyle(Color.pivotWarning)
             }
             if timed && !route.missingRideIDs.isEmpty {
-                Text("\(route.missingRideIDs.count) saved favorite(s) aren’t in this feed. They remain saved and are not counted as finished.")
+                Text(route.missingRideIDs.count == 1
+                     ? "One favorite is missing from this feed. It stays saved and unfinished."
+                     : "\(route.missingRideIDs.count) favorites are missing from this feed. They stay saved and unfinished.")
                     .font(.caption).foregroundStyle(Color.pivotWarning)
             }
             ForEach(Array(remaining.enumerated()), id: \.element.id) { index, stop in
@@ -615,6 +626,7 @@ private struct NativeFavoriteSelectionView: View {
                         .accessibilityLabel([ride.name, ride.land, status].filter { !$0.isEmpty }.joined(separator: ". "))
                     }
                 }
+                .pivotFormStyle()
             }
             .searchable(text: $query, prompt: "Find a ride")
             .navigationTitle("Favorite rides")
@@ -648,6 +660,7 @@ private struct NativeVisitWindowEditor: View {
                     .font(.caption)
                 if let error { Text(error).foregroundStyle(Color.pivotWarning) }
             }.environment(\.timeZone, park.timeZone)
+                .pivotFormStyle()
                 .navigationTitle("Visit window")
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
@@ -708,6 +721,7 @@ private struct NativeCommitmentEditor: View {
                 }
                 if let error { Text(error).foregroundStyle(Color.pivotWarning) }
             }.environment(\.timeZone, park.timeZone)
+                .pivotFormStyle()
                 .navigationTitle("Keep time for")
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
