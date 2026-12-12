@@ -3711,9 +3711,11 @@ final class PIVOTUITests: XCTestCase {
         for _ in 0..<12 {
             let area = body.frame
             let row = action.frame
-            if area.insetBy(dx: -1, dy: -1).contains(row), action.isHittable { break }
-            let offset = row.maxY > area.maxY ? row.maxY - area.maxY + 8 : row.minY - area.minY - 8
-            let amount = min(max(20, abs(offset)), area.height * 0.6) * (offset < 0 ? -1 : 1)
+            if area.contains(row), action.isHittable { break }
+            // A drag can move the content less than the finger travels.
+            // Account for gesture recognition and clear the rounded edge.
+            let offset = row.maxY > area.maxY ? row.maxY - area.maxY + 24 : row.minY - area.minY - 24
+            let amount = min(max(36, abs(offset)), area.height * 0.6) * (offset < 0 ? -1 : 1)
             let from = body.coordinate(withNormalizedOffset: CGVector(dx: 0.25, dy: amount > 0 ? 0.8 : 0.2))
             from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: -amount)),
                        withVelocity: .slow, thenHoldForDuration: 0.2)
@@ -3741,6 +3743,7 @@ final class PIVOTUITests: XCTestCase {
         let viewport = body.frame
         revealInSheet(action, in: sheet)
         assertContained(body.frame, in: viewport, "Scroll only the content of the selection")
+        XCTAssertTrue(viewport.contains(action.frame), "All 44 points of the action must be inside the sheet")
         print("DASHBOARD_MAP_ACTION before=\(start) after=\(action.frame) body=\(viewport)")
         checkSelectedMapPin(app)
         screenshot("Large text map ride action", app: app)
