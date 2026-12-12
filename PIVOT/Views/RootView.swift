@@ -180,7 +180,7 @@ struct RootView: View {
             List {
                 Section { topChrome.parkDashboardHeaderRow() }
                 Section {
-                    PivotSectionTitle("More")
+                    PivotSectionTitle("App setup")
                     Button { showSettings = true } label: { Label("Settings", systemImage: "gearshape") }
                     Button { showParkPicker = true } label: { Label("Park & location", systemImage: "mappin.and.ellipse") }
                     Button { showAlertSettings = true } label: { Label("Ride alerts & Live Activity", systemImage: "bell") }
@@ -210,8 +210,6 @@ struct RootView: View {
                 Section { attributionFooter }.listRowBackground(Color.clear)
             }
             .parkDashboardListStyle()
-            .navigationTitle("More")
-            .navigationBarTitleDisplayMode(.inline)
             .toolbar(.hidden, for: .navigationBar)
         }
         .environment(\.pivotScreenIsActive, selectedDockSection == .data)
@@ -350,13 +348,10 @@ struct RootView: View {
                 Text("PIVOT")
                     .font(.title3.bold())
                     .tracking(1.6)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.75)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("PIVOT header")
             }
             .contentShape(Rectangle())
-            .accessibilityElement(children: .combine)
-            .accessibilityLabel("PIVOT")
-            .accessibilityIdentifier("PIVOT header")
 
             Spacer(minLength: 8)
 

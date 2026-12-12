@@ -2967,6 +2967,12 @@ final class PIVOTUITests: XCTestCase {
         let app = rootFixture(["--ui-dark", "--ui-large-type"])
         screenshot("Native Waits dark accessibility text", app: app)
         app.tabBars.buttons["More"].tap()
+        let setup = app.staticTexts["App setup"].firstMatch
+        XCTAssertTrue(setup.waitForExistence(timeout: 5))
+        XCTAssertGreaterThan(setup.frame.height, 32, "The More heading should scale with Dynamic Type")
+        let logo = app.staticTexts["PIVOT header"].firstMatch
+        XCTAssertTrue(logo.isHittable)
+        XCTAssertGreaterThan(logo.frame.height, 32, "The wordmark should scale with Dynamic Type")
         screenshot("Native More dark accessibility text", app: app)
         reveal(app.buttons["Settings"], in: app)
         app.buttons["Settings"].tap()
@@ -3588,7 +3594,7 @@ final class PIVOTUITests: XCTestCase {
                         return true
                     }
                 }
-                print("DASHBOARD_AUDIT \(screen) type=\(issue.auditType.rawValue) \(issue.compactDescription) element=\(String(describing: issue.element))")
+                print("DASHBOARD_AUDIT \(screen) type=\(issue.auditType.rawValue) \(issue.compactDescription) detail=\(detail) element=\(String(describing: issue.element))")
                 return false
             }
             print("DASHBOARD_AUDIT_END \(screen)")
