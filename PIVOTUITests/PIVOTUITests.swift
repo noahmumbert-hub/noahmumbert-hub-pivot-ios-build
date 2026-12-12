@@ -2131,11 +2131,31 @@ final class PIVOTUITests: XCTestCase {
             area.size.height = max(0, bottom - area.minY)
             return area
         }
+        // Read the visible scroll region and the exact target at one instant.
+        // Two live queries over a long, magnified page can straddle a scroll
+        // or consume the full settling deadline on a slower simulator.
+        let target = try? element.snapshot()
+        func measuredFrames() -> [CGRect]? {
+            waitForSettledFrames(count: 2, sampleFrames: { deadline in
+                if let target, let page = try? scroll.snapshot() {
+                    let matches = nativeSnapshotNodes(page).filter { node in
+                        node.elementType == target.elementType && node.identifier == target.identifier
+                            && node.label == target.label
+                    }
+                    if matches.count == 1 { return [page.frame, matches[0].frame] }
+                }
+                // Preserve the original bound query for duplicate labels.
+                guard Date() < deadline else { return [] }
+                let bounds = scroll.frame
+                guard Date() < deadline else { return [] }
+                return [bounds, element.frame]
+            }, file: file, line: line)
+        }
         // At AX5 a return from the final credit to the current wait on SE
         // crosses more than six screens. Use most of the safe area when far
         // away, then smaller steps. Require the whole target after scrolling.
         for attempt in 0..<14 {
-            guard let settled = waitForSettledFrames([scroll, element], file: file, line: line) else { return }
+            guard let settled = measuredFrames() else { return }
             let area = visibleBody(settled[0])
             let frame = settled[1]
             print("ARTWORK_DETAIL_VISIBLE attempt=\(attempt) viewport=\(area) target=\(frame)")
@@ -2159,7 +2179,7 @@ final class PIVOTUITests: XCTestCase {
             let end = start.withOffset(CGVector(dx: 0, dy: -movement))
             start.press(forDuration: 0.05, thenDragTo: end, withVelocity: distant ? .default : .slow, thenHoldForDuration: 0.2)
         }
-        guard let settled = waitForSettledFrames([scroll, element], file: file, line: line) else { return }
+        guard let settled = measuredFrames() else { return }
         assertContained(settled[1], in: visibleBody(settled[0]), "Complete artwork text must remain clear of navigation and screen edges", file: file, line: line)
         XCTAssertTrue(element.isHittable, file: file, line: line)
     }
@@ -3525,7 +3545,9 @@ final class PIVOTUITests: XCTestCase {
             try app.performAccessibilityAudit(for: afterScroll ? .contrast :
                 [.textClipped, .sufficientElementDescription, .hitRegion, .trait, .contrast, .dynamicType]) { issue in
                 let detail = issue.detailedDescription
-                let target = issue.element
+                // A list can reflow between separate AX property requests
+                // during a size sweep. Keep each finding on one measured node.
+                let target = try? issue.element?.snapshot()
                 // MapKit draws both the legal link and the count inside each
                 // marker. Keep these system observations in the report. The
                 // companion gesture checks tap Legal and measure the actual
@@ -3594,7 +3616,7 @@ final class PIVOTUITests: XCTestCase {
                         return true
                     }
                 }
-                print("DASHBOARD_AUDIT \(screen) type=\(issue.auditType.rawValue) \(issue.compactDescription) detail=\(detail) element=\(String(describing: issue.element))")
+                print("DASHBOARD_AUDIT \(screen) type=\(issue.auditType.rawValue) \(issue.compactDescription) detail=\(detail) element=\(target?.label ?? "unresolved") frame=\(String(describing: target?.frame))")
                 return false
             }
             print("DASHBOARD_AUDIT_END \(screen)")

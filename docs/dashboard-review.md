@@ -20,6 +20,7 @@ Use the simulator-only diagnostic scopes in `scripts/test-native.sh`. For each p
 | `park-picker` | Park selection, search, photography and navigation |
 | `layout-review` | Dashboard captures, layout, selected ride updates, text wrapping, schedule and wait logic |
 | `refresh-visual` | Pixel checks of the refresh rim and arrow against Plan, idle and animating, at standard and largest text |
+| `release-layout` | Park and ride credits, large-text search, safe map hit targets and the dashboard in both appearances |
 | `dashboard-audit` | Light and dark audits of the four dashboard tabs, wordmark scaling and More controls |
 | `large-text` | Accessibility audit, announcement labels, target sizes, planning, stale schedules and sheet gestures |
 | `reopening` | Down filter, ride details and Radar with current, expired and missing reopening evidence |

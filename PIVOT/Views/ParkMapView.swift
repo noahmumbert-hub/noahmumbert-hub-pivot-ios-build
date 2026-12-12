@@ -675,9 +675,10 @@ struct ParkMapView: View {
                 if park != nil, parkData != nil, !searchFocused {
                     let available = geometry.size.height - topHeight - bottomHeight - 32
                     let horizontal = available < 156
+                    let height = horizontal ? Self.zoomTarget : 3 * Self.zoomTarget + 2
                     zoomControls(horizontal: horizontal)
                         .padding(.trailing, 10)
-                        .padding(.top, topHeight + max(0, (available - (horizontal ? 44 : 134)) / 2))
+                        .padding(.top, topHeight + max(0, (available - height) / 2))
                 }
             }
             .overlay(alignment: .bottom) {
@@ -771,20 +772,24 @@ struct ParkMapView: View {
         .pivotFloatingControl(in: Circle())
     }
 
+    // The floating stack can land on a subpixel after safe-area insets.
+    // Keep every button above 44pt even after screen pixel rounding.
+    private static let zoomTarget: CGFloat = 46
+
     private func zoomControls(horizontal: Bool) -> some View {
         let layout = horizontal ? AnyLayout(HStackLayout(spacing: 0)) : AnyLayout(VStackLayout(spacing: 0))
         return layout {
-            mapControl("Zoom in", symbol: "plus") {
+            mapControl("Zoom in", symbol: "plus", target: Self.zoomTarget) {
                 session.cameraWasUserAdjusted = true
                 command = command.zoomed(by: -1)
             }
             if horizontal { Divider().frame(height: 26) } else { Divider().frame(width: 26) }
-            mapControl("Zoom out", symbol: "minus") {
+            mapControl("Zoom out", symbol: "minus", target: Self.zoomTarget) {
                 session.cameraWasUserAdjusted = true
                 command = command.zoomed(by: 1)
             }
             if horizontal { Divider().frame(height: 26) } else { Divider().frame(width: 26) }
-            mapControl("Show whole park", symbol: "location") {
+            mapControl("Show whole park", symbol: "location", target: Self.zoomTarget) {
                 session.cameraWasUserAdjusted = true
                 command = .init(action: .fit)
             }
@@ -793,10 +798,10 @@ struct ParkMapView: View {
         .pivotFloatingControl(in: RoundedRectangle(cornerRadius: 15, style: .continuous))
     }
 
-    private func mapControl(_ title: String, symbol: String, id: String? = nil, action: @escaping () -> Void) -> some View {
+    private func mapControl(_ title: String, symbol: String, id: String? = nil, target: CGFloat = 44, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: symbol).font(.system(size: 17, weight: .semibold))
-                .frame(width: 44, height: 44).contentShape(Rectangle())
+                .frame(width: target, height: target).contentShape(Rectangle())
         }
         .accessibilityLabel(title).accessibilityIdentifier(id ?? title).tint(accent)
     }

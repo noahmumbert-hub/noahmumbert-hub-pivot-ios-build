@@ -174,7 +174,8 @@ struct RideListView: View {
                     let inactive = health.isLive && parkInactive
                     let live = health.isLive && !inactive
                     let checked = "Checked " + ParkTimeFormatter.age(store.snapshot?.fetchedAt, relativeTo: date)
-                    let summary = inactive ? "Waits resume when the park is active." : (live ? checked : health.status)
+                    let compact = live && !dynamicTypeSize.isAccessibilitySize
+                    let summary = inactive ? "Waits resume when the park is active." : (compact ? checked : health.status)
                     VStack(alignment: .leading, spacing: 3) {
                         let heading = dynamicTypeSize.isAccessibilitySize
                             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))

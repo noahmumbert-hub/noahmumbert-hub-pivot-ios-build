@@ -195,7 +195,7 @@ struct ParkBannerView: View {
         .accessibilityIdentifier("park-banner-\(park?.id ?? -1)")
         .sheet(isPresented: $showPhotoCredit) {
             if let park, let cover {
-                ParkPhotoCreditView(park: park, cover: cover) { showPhotoCredit = false }
+                ParkPhotoCreditView(park: park, cover: cover)
             }
         }
     }
@@ -222,7 +222,7 @@ struct ParkBannerView: View {
 struct ParkPhotoCreditView: View {
     let park: FloridaPark
     let cover: ParkDestination
-    let onClose: () -> Void
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         NavigationStack {
@@ -236,7 +236,7 @@ struct ParkPhotoCreditView: View {
                 }
                 Text("Cropped and shaded for readability.").foregroundStyle(.secondary)
             }.navigationTitle("Photo credit").navigationBarTitleDisplayMode(.inline)
-                .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done", action: onClose) } }
+                .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }
         .modifier(PivotUITestTypeSize(probeIdentifier: "park-photo-credit-type-probe"))
     }

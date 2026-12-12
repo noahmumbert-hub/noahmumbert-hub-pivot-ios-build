@@ -396,6 +396,17 @@ case "${PIVOT_TEST_SCOPE:-all}" in
       -only-testing:PIVOTUITests/PIVOTUITests/testNativeSurfacesPreserveHoursShowsAlertsAndPlanProgress
       -only-testing:PIVOTUITests/PIVOTUITests/testNativeDarkAndLargeTextSurfacesRemainReachable
     ) ;;
+  release-layout)
+    test_options+=(
+      -only-testing:PIVOTUITests/PIVOTUITests/testArtworkDeliveryCreditsRemainReadableAtLargestAccessibilitySize
+      -only-testing:PIVOTUITests/PIVOTUITests/testArtworkDeliveryLoadsParkGroup1
+      -only-testing:PIVOTUITests/PIVOTUITests/testCompactParkBannerIslandsKeepsLargestScheduleAndActions
+      -only-testing:PIVOTUITests/PIVOTUITests/testDashboardAccessibilityAudit
+      -only-testing:PIVOTUITests/PIVOTUITests/testDashboardDarkAccessibilityAudit
+      -only-testing:PIVOTUITests/PIVOTUITests/testDashboardSheetPreservesSelectionZoomAndAttribution
+      -only-testing:PIVOTUITests/PIVOTUITests/testDashboardLargestMapTargetsAndFilters
+      -only-testing:PIVOTUITests/PIVOTUITests/testWaitsSearchAndResultsStayJoinedAtAccessibilitySize
+    ) ;;
   dashboard-audit)
     test_options+=(
       -only-testing:PIVOTUITests/PIVOTUITests/testDashboardAccessibilityAudit
@@ -452,7 +463,7 @@ case "${PIVOT_TEST_SCOPE:-all}" in
       -test-iterations 3
     ) ;;
   *)
-    echo 'Unsupported PIVOT_TEST_SCOPE; use all, artwork-downloads, ride-search-timing, ride-search-control, map-recovery, release-recovery, map-search, ride-design, history-details, chart-recovery, artwork-delivery, artwork-credits, park-banner, refresh-visual, layout-review, ios17-check, map-attribution, wait-history, lowest-waits, reopening, reopening-accessibility, reference-ui, native-design, dashboard-audit, large-text, map-gestures, map-gesture-diagnostic, map-tab-diagnostic, plan-forecast-diagnostic, plan-next-stop, map-refresh, or park-picker.' >&2
+    echo 'Unsupported PIVOT_TEST_SCOPE; use all, artwork-downloads, ride-search-timing, ride-search-control, map-recovery, release-recovery, map-search, ride-design, history-details, chart-recovery, artwork-delivery, artwork-credits, park-banner, refresh-visual, layout-review, ios17-check, map-attribution, wait-history, lowest-waits, reopening, reopening-accessibility, reference-ui, native-design, release-layout, dashboard-audit, large-text, map-gestures, map-gesture-diagnostic, map-tab-diagnostic, plan-forecast-diagnostic, plan-next-stop, map-refresh, or park-picker.' >&2
     exit 1 ;;
 esac
 python3 - <<'PY'
