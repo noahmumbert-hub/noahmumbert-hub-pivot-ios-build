@@ -2095,6 +2095,8 @@ final class PIVOTUITests: XCTestCase {
         let app = rootFixture(["--reference-ui-park=6", "--reference-ui-ride=138",
                                "--ride-detail-review", "--ride-history-ui-test", "--ui-largest-type"])
         assertDownloadedImageLoaded(openDownloadedSpaceMountain(app))
+        screenshot("PIVOT large ride overview", app: app)
+        XCTAssertTrue(app.staticTexts["ride-live-status"].isHittable)
         XCTAssertTrue(app.buttons["Ride actions"].isHittable)
         let items = app.descendants(matching: .any)
         let height = items["ride-metric-height"].firstMatch

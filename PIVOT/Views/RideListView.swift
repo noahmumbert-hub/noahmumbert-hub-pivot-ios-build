@@ -108,6 +108,7 @@ struct RideListView: View {
         }
         .sheet(item: $selectedRide) { ride in
             RideDetailScreenView(initialRide: ride, timeZone: store.selectedPark?.timeZone ?? ParkTimeFormatter.selectedParkTimeZone)
+                .modifier(PivotUITestTypeSize(probeIdentifier: "Ride information body size"))
         }
     }
 

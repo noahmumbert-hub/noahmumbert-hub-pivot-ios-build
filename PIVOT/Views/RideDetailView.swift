@@ -65,7 +65,9 @@ struct RideActionMenu: View {
             RideFavoriteAction(ride: ride, park: park)
             RideShareAction(ride: ride, park: park)
         } label: {
-            Image(systemName: "ellipsis").font(.system(size: 17, weight: .semibold)).pivotTouchTarget()
+            Label("Ride actions", systemImage: "ellipsis")
+                .labelStyle(.iconOnly)
+                .font(.system(size: 17, weight: .semibold)).pivotTouchTarget()
         }
         .accessibilityLabel("Ride actions")
     }
@@ -99,7 +101,6 @@ struct RideDetailScreenView: View {
                 }
         }
         .tint(accent)
-        .modifier(PivotUITestTypeSize(probeIdentifier: "Ride information body size"))
     }
 }
 
@@ -352,10 +353,11 @@ struct RideDetailContent: View {
 
     private func header(width: CGFloat) -> some View {
         let shape = RoundedRectangle(cornerRadius: PivotLayout.cornerRadius, style: .continuous)
+        let imageFirst = mapPoint == nil && !type.isAccessibilitySize && hasImage
         return VStack(alignment: .leading, spacing: 0) {
-            if mapPoint == nil && hasImage { artworkBanner(width: width) }
+            if imageFirst { artworkBanner(width: width) }
             VStack(alignment: .leading, spacing: 9) {
-                if !location.isEmpty {
+                if !type.isAccessibilitySize && !location.isEmpty {
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
                         Image(systemName: "mappin").foregroundStyle(.tint).accessibilityHidden(true)
                         Text(location).foregroundStyle(Color.pivotMuted)
@@ -365,13 +367,17 @@ struct RideDetailContent: View {
                     .font(mapPoint == nil ? .title.bold() : .title2.bold())
                     .accessibilityAddTraits(.isHeader)
                 ActiveScreenTimeline(every: 15) { date in status(at: date) }
+                if type.isAccessibilitySize && !location.isEmpty {
+                    Text(location).font(.caption).foregroundStyle(Color.pivotMuted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 16)
-            .padding(.top, mapPoint == nil && hasImage ? 0 : 16)
+            .padding(.top, imageFirst ? 0 : 16)
             .padding(.bottom, 16)
-            if mapPoint != nil && hasImage { artworkBanner(width: width) }
+            if !imageFirst && hasImage { artworkBanner(width: width) }
         }
         .background(Color.pivotSurface)
         .clipShape(shape)
