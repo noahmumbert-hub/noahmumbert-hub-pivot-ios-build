@@ -7,7 +7,7 @@ on:
         description: Full regression, single-device diagnostic, focused UI, or Release archive diagnostic
         type: choice
         default: all
-        options: [all, full-diagnostic, archive-diagnostic, artwork-downloads, ride-search-timing, ride-search-control, map-recovery, release-recovery, map-search, history-details, chart-recovery, artwork-delivery, artwork-credits, park-banner, refresh-visual, layout-review, ios17-check, map-attribution, wait-history, lowest-waits, reopening, reopening-accessibility, reference-ui, native-design, large-text, map-gestures, map-gesture-diagnostic, map-tab-diagnostic, plan-forecast-diagnostic, plan-next-stop, map-refresh, park-picker]
+        options: [all, full-diagnostic, archive-diagnostic, artwork-downloads, ride-search-timing, ride-search-control, map-recovery, release-recovery, map-search, ride-design, history-details, chart-recovery, artwork-delivery, artwork-credits, park-banner, refresh-visual, layout-review, ios17-check, map-attribution, wait-history, lowest-waits, reopening, reopening-accessibility, reference-ui, native-design, large-text, map-gestures, map-gesture-diagnostic, map-tab-diagnostic, plan-forecast-diagnostic, plan-next-stop, map-refresh, park-picker]
         required: true
       simulator:
         description: Diagnostic iPhone (ios17-check always uses iPhone SE, archive diagnostic ignores this)

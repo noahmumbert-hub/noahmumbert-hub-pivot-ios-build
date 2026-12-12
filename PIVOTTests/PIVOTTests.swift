@@ -6,6 +6,23 @@ import UIKit
 @testable import PIVOT
 
 final class PIVOTTests: XCTestCase {
+    func testRideDetailSeparatesRequirementsAndPreservesLongAndUnfamiliarValues() {
+        let ids = ["minimumHeight", "height", "drop", "speed", "duration", "inversions", "length",
+                   "track", "ages", "driveAlone", "companionHeight", "companion", "maximumHeight", "weightLimit", "infants"]
+        let facts = ids.map { id in
+            RideDetailFact(id: id, label: id, value: id == "length" ? "Alpha 3,196 ft · Omega 3,186 ft" : "0", sourceId: "fixture")
+        }
+        let groups = RideFactGroups(facts)
+        XCTAssertEqual(groups.metrics.map(\.id), ["height", "drop", "speed", "duration", "inversions"])
+        XCTAssertEqual(groups.specifications.map(\.id), ["length", "track"])
+        XCTAssertEqual(groups.requirements.map(\.id), ["minimumHeight", "ages", "driveAlone",
+            "companionHeight", "companion", "maximumHeight", "weightLimit", "infants"])
+        for symbol in RideFactGroups.symbols.values {
+            XCTAssertNotNil(UIImage(systemName: symbol), symbol)
+        }
+        XCTAssertEqual(groups.metrics.count + groups.specifications.count + groups.requirements.count, ids.count)
+    }
+
     func testParkGalleryHasEveryParkOnceWithItsOwnLocalCoverAndCredits() throws {
         let ids = Set(FloridaPark.allCases.map(\.id))
         XCTAssertEqual(Set(ParkBrowser.parks.map(\.id)), ids)

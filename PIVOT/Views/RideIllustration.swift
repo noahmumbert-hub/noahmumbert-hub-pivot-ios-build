@@ -148,11 +148,11 @@ struct RideIllustrationCredit: View {
                 .accessibilityIdentifier("ride-illustration-credit")
             Text("Inspired by real ride photography. Composition and lighting are illustrated.")
             ForEach(Array(artwork.references.enumerated()), id: \.offset) { _, reference in
-                Link("Reference photo: \(reference.credit)", destination: reference.sourceURL)
-                Link("Reference rights: \(reference.license)", destination: reference.licenseURL)
+                Link("Reference photo: \(reference.credit)", destination: reference.sourceURL).pivotTouchTarget()
+                Link("Reference rights: \(reference.license)", destination: reference.licenseURL).pivotTouchTarget()
             }
             if let license = artwork.license, let url = artwork.licenseURL {
-                Link("Illustration adaptation: \(license)", destination: url)
+                Link("Illustration adaptation: \(license)", destination: url).pivotTouchTarget()
             }
         }
         .font(.caption).foregroundStyle(Color.pivotMuted)

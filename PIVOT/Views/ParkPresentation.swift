@@ -381,6 +381,25 @@ enum ReferenceParkUITestFixture {
             if ProcessInfo.processInfo.arguments.contains("--ride-history-ui-test") {
                 ride["waitHistory"] = historySamples(at: now)
             }
+            if park == .magicKingdom && point.rideId == 138 &&
+                ProcessInfo.processInfo.arguments.contains("--ride-detail-review") {
+                ride["land"] = "Tomorrowland"
+                ride["details"] = [
+                    "reviewedAt": "2026-11-01",
+                    "facts": [
+                        ["id": "minimumHeight", "label": "Minimum rider height", "value": "44 in", "sourceId": "test"],
+                        ["id": "type", "label": "Ride type", "value": "Indoor twin-track coaster", "sourceId": "test"],
+                        ["id": "height", "label": "Ride height", "value": "90 ft", "sourceId": "test"],
+                        ["id": "speed", "label": "Top speed", "value": "27 mph", "sourceId": "test"],
+                        ["id": "length", "label": "Track length", "value": "Alpha 3,196 ft · Omega 3,186 ft", "sourceId": "test"],
+                        ["id": "inversions", "label": "Inversions", "value": "0", "sourceId": "test"],
+                        ["id": "duration", "label": "Reported duration", "value": "2 min 35 sec", "sourceId": "test"]
+                    ],
+                    "riderNote": "Check posted restrictions and follow the ride attendant’s instructions. Height alone does not determine eligibility.",
+                    "unverified": [String](),
+                    "sources": [["id": "test", "label": "Fixture source", "url": "https://example.invalid"]]
+                ] as [String: Any]
+            }
             if index == 2 && radarScenario {
                 ride["downSince"] = now.timeIntervalSince1970 - 2580
                 if !ProcessInfo.processInfo.arguments.contains("--reopening-missing") {

@@ -594,7 +594,53 @@ enum WaitHistoryPresentation {
 /// Insert as a disclosure below a row's main button, and as its own detail card.
 /// Every dot retains its observed time and value. Samples use equal horizontal
 /// spacing so clustered polling times never obscure labels; no values are interpolated.
+/// Keep the entire observation window visible on the detail sheet.
+/// For larger Dynamic Type keep the scrollable, fully annotated chart.
+private struct RideWaitOverview: View {
+    @Environment(\.pivotAccent) private var accent
+    let samples: [WaitHistorySample]
+    let timeZone: TimeZone
+
+    var body: some View {
+        let limit = max(10, ceil((samples.map(\.waitTime).max() ?? 0) / 10) * 10)
+        VStack(alignment: .leading, spacing: 8) {
+            Chart(Array(samples.enumerated()), id: \.element.id) { index, sample in
+                BarMark(x: .value("Observation", index), y: .value("Wait in minutes", sample.waitTime),
+                        width: .fixed(8))
+                    .foregroundStyle(accent.opacity(0.22))
+                    .accessibilityHidden(true)
+                PointMark(x: .value("Observation", index), y: .value("Wait in minutes", sample.waitTime))
+                    .foregroundStyle(accent)
+                    .symbolSize(42)
+                    .accessibilityLabel(ParkTimeFormatter.waitHistoryTimestamp(sample.observedAt, timeZone: timeZone))
+                    .accessibilityValue("\(NativeExtrasFormatting.number(sample.waitTime)) minutes")
+            }
+            .chartXScale(domain: -0.5...max(0.5, Double(samples.count) - 0.5))
+            .chartYScale(domain: 0...limit, range: .plotDimension(startPadding: 8, endPadding: 8))
+            .chartXAxis(.hidden)
+            .chartYAxis {
+                AxisMarks(position: .leading, values: [0.0, limit / 2, limit]) { _ in
+                    AxisGridLine(stroke: StrokeStyle(lineWidth: 1, dash: [4, 5]))
+                        .foregroundStyle(Color.pivotBorder)
+                    AxisValueLabel().foregroundStyle(Color.pivotMuted)
+                }
+            }
+            .frame(height: 138)
+            HStack {
+                if let first = samples.first { Text(ParkTimeFormatter.time(first.observedAt, timeZone: timeZone)) }
+                Spacer()
+                if samples.count > 1, let last = samples.last {
+                    Text(ParkTimeFormatter.time(last.observedAt, timeZone: timeZone))
+                }
+            }.monospacedDigit().padding(.leading, 22)
+            Text("Minutes per observation. Time gaps may vary.")
+        }
+        .font(.caption).foregroundStyle(Color.pivotMuted)
+    }
+}
+
 struct NativeWaitHistoryView: View {
+    @Environment(\.dynamicTypeSize) private var type
     @Environment(\.pivotAccent) private var accent
     @ScaledMetric(relativeTo: .caption2) private var sampleColumnWidth: CGFloat = 88
     @ScaledMetric(relativeTo: .caption2) private var axisAllowance: CGFloat = 60
@@ -628,10 +674,15 @@ struct NativeWaitHistoryView: View {
                                 .lineLimit(nil).fixedSize(horizontal: false, vertical: true)
                                 .accessibilityIdentifier("wait-history-empty-\(ride.id)")
                         } else {
-                            chart(samples: samples)
-                            Text("Up to 12 observations from the last 6 hours, in time order. Swipe for all samples. Dots are evenly spaced for readable labels; time gaps can vary. These are observed posted waits, not predictions.")
-                                .font(.caption).foregroundStyle(Color.pivotMuted)
-                                .lineLimit(nil).fixedSize(horizontal: false, vertical: true)
+                            if initiallyExpanded && !type.isAccessibilitySize {
+                                RideWaitOverview(samples: samples, timeZone: timeZone)
+                                    .accessibilityIdentifier("wait-overview-\(ride.id)")
+                            } else {
+                                chart(samples: samples)
+                                Text("Up to 12 observations from the last 6 hours, in time order. Swipe for all samples. Dots are evenly spaced for readable labels; time gaps can vary. These are observed posted waits, not predictions.")
+                                    .font(.caption).foregroundStyle(Color.pivotMuted)
+                                    .lineLimit(nil).fixedSize(horizontal: false, vertical: true)
+                            }
                             DisclosureGroup {
                                 VStack(alignment: .leading, spacing: 8) {
                                     ForEach(Array(samples.enumerated()), id: \.element.id) { index, sample in
@@ -652,12 +703,16 @@ struct NativeWaitHistoryView: View {
                 }
             } label: {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Image(systemName: "chart.bar.fill")
-                        .font(.system(size: min(disclosureIconSize, 24), weight: .medium))
-                        .accessibilityHidden(true)
-                    Text("Recent observed waits · \(samples.count) \(samples.count == 1 ? "sample" : "samples")")
-                        .lineLimit(nil).fixedSize(horizontal: false, vertical: true)
-                        .accessibilityIdentifier("wait-history-title-\(ride.id)")
+                    if initiallyExpanded {
+                        PivotSectionTitle("Recent waits")
+                    } else {
+                        Image(systemName: "chart.bar.fill")
+                            .font(.system(size: min(disclosureIconSize, 24), weight: .medium))
+                            .accessibilityHidden(true)
+                        Text("Recent observed waits · \(samples.count) \(samples.count == 1 ? "sample" : "samples")")
+                            .lineLimit(nil).fixedSize(horizontal: false, vertical: true)
+                            .accessibilityIdentifier("wait-history-title-\(ride.id)")
+                    }
                 }
                     .font(.caption.weight(.medium)).foregroundStyle(Color.pivotMuted)
                     .fixedSize(horizontal: false, vertical: true)

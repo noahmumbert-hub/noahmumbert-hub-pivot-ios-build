@@ -2016,6 +2016,82 @@ final class PIVOTUITests: XCTestCase {
         ]
     }
 
+    private func openRideCredits(in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        let toggle = app.buttons["ride-credits-toggle"]
+        revealArtworkDetail(toggle, in: app, file: file, line: line)
+        XCTAssertTrue(toggle.isHittable, file: file, line: line)
+        toggle.tap()
+        let source = app.staticTexts["Waits & status from ThemeParks.wiki"]
+        XCTAssertTrue(source.waitForExistence(timeout: 5), file: file, line: line)
+    }
+
+    func testRideDetailSeparatesLiveWaitFactsAndRiderRequirements() {
+        let app = rootFixture(["--reference-ui-park=6", "--reference-ui-ride=138",
+                               "--ride-detail-review", "--ride-history-ui-test", "--ui-dark"])
+        let art = openDownloadedSpaceMountain(app)
+        assertDownloadedImageLoaded(art)
+        let status = app.staticTexts["ride-live-status"].firstMatch
+        XCTAssertTrue(status.isHittable)
+        XCTAssertEqual(status.label, "45 min wait")
+        let favorite = app.buttons["ride-favorite"]
+        XCTAssertTrue(favorite.isHittable)
+        let oldLabel = favorite.label
+        favorite.tap()
+        XCTAssertNotEqual(oldLabel, favorite.label)
+        favorite.tap()
+        XCTAssertEqual(oldLabel, favorite.label)
+        screenshot("PIVOT ride overview dark", app: app)
+        app.buttons["View full artwork"].tap()
+        let close = app.buttons["Close artwork"]
+        XCTAssertTrue(close.waitForExistence(timeout: 5))
+        screenshot("PIVOT full illustration", app: app)
+        app.buttons["Zoom in"].tap()
+        XCTAssertTrue(app.buttons["Zoom out"].waitForExistence(timeout: 3))
+        close.tap()
+        XCTAssertTrue(app.navigationBars["Ride information"].waitForExistence(timeout: 5))
+        let facts = app.descendants(matching: .any)
+        let speed = facts["ride-metric-speed"].firstMatch
+        let height = facts["ride-metric-height"].firstMatch
+        revealArtworkDetail(speed, in: app)
+        XCTAssertEqual(speed.frame.minY, height.frame.minY, accuracy: 4)
+        XCTAssertLessThanOrEqual(height.frame.maxX, speed.frame.minX)
+        XCTAssertTrue(speed.label.contains("27 mph"))
+        XCTAssertTrue(height.label.contains("90 ft"))
+        let limit = facts["ride-spec-minimumHeight"].firstMatch
+        revealArtworkDetail(limit, in: app)
+        XCTAssertTrue(limit.label.contains("44 in"))
+        XCTAssertTrue(app.staticTexts["Rider requirements"].exists)
+        screenshot("PIVOT ride facts and height limit", app: app)
+        let samples = app.buttons["wait-history-sample-toggle-138"]
+        revealArtworkDetail(samples, in: app)
+        screenshot("PIVOT ride observations", app: app)
+        samples.tap()
+        XCTAssertTrue(app.staticTexts["wait-sample-row-138-11"].waitForExistence(timeout: 5))
+        samples.tap()
+        openRideCredits(in: app)
+        XCTAssertTrue(facts["ride-illustration-credit"].firstMatch.waitForExistence(timeout: 5))
+        app.buttons["Done"].tap()
+        XCTAssertTrue(app.tabBars.buttons["Waits"].waitForExistence(timeout: 3))
+    }
+
+    func testRideFactsReflowAtLargestText() {
+        let app = rootFixture(["--reference-ui-park=6", "--reference-ui-ride=138",
+                               "--ride-detail-review", "--ride-history-ui-test", "--ui-largest-type"])
+        assertDownloadedImageLoaded(openDownloadedSpaceMountain(app))
+        let items = app.descendants(matching: .any)
+        let height = items["ride-metric-height"].firstMatch
+        let speed = items["ride-metric-speed"].firstMatch
+        revealArtworkDetail(height, in: app)
+        XCTAssertTrue(height.isHittable)
+        XCTAssertLessThanOrEqual(height.frame.maxY, speed.frame.minY)
+        screenshot("PIVOT large ride metrics", app: app)
+        let limit = items["ride-spec-minimumHeight"].firstMatch
+        revealArtworkDetail(limit, in: app)
+        XCTAssertTrue(limit.isHittable)
+        XCTAssertTrue(limit.label.contains("44 in"))
+        screenshot("PIVOT large rider requirements", app: app)
+    }
+
     private func revealArtworkDetail(_ element: XCUIElement, in app: XCUIApplication,
                                      file: StaticString = #filePath, line: UInt = #line) {
         let navigation = app.navigationBars["Ride information"].firstMatch
@@ -2089,6 +2165,7 @@ final class PIVOTUITests: XCTestCase {
         XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: loaded, object: nil)], timeout: 5), .completed, file: file, line: line)
         XCTAssertTrue(artwork.label.hasPrefix("AI illustration:"), file: file, line: line)
         screenshot("Artwork delivery \(item.key) detail\(suffix)", app: app)
+        openRideCredits(in: app)
         let credit = app.descendants(matching: .any)["ride-illustration-credit"].firstMatch
         revealArtworkDetail(credit, in: app, file: file, line: line)
         XCTAssertTrue(credit.isHittable, file: file, line: line)
@@ -2233,6 +2310,7 @@ final class PIVOTUITests: XCTestCase {
             XCTAssertFalse(app.descendants(matching: .any)["ride-illustration-5-\(rideID)"].exists)
             XCTAssertFalse(app.descendants(matching: .any)["ride-illustration-credit"].exists)
             if hasPhoto {
+                openRideCredits(in: app)
                 let photoCredit = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Photo: Jeremy Thompson'")).firstMatch
                 reveal(photoCredit, in: app)
                 XCTAssertTrue(photoCredit.isHittable)
@@ -2367,6 +2445,7 @@ final class PIVOTUITests: XCTestCase {
         let loaded = NSPredicate { _, _ in artwork.value as? String == "Loaded" }
         XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: loaded, object: nil)], timeout: 5), .completed)
         screenshot("Illustration Guardians detail artwork", app: app)
+        openRideCredits(in: app)
         let credit = app.descendants(matching: .any)["ride-illustration-credit"].firstMatch
         revealArtworkDetail(credit, in: app)
         XCTAssertTrue(credit.isHittable)
@@ -2400,6 +2479,7 @@ final class PIVOTUITests: XCTestCase {
         let loaded = NSPredicate { _, _ in artwork.value as? String == "Loaded" }
         XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: loaded, object: nil)], timeout: 5), .completed)
         screenshot("Accepted Florida Fyre Drill illustration detail", app: app)
+        openRideCredits(in: app)
         let rights = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Reference rights: Copyright Universal Studios; source rights retained'")).firstMatch
         revealArtworkDetail(rights, in: app)
         XCTAssertTrue(rights.isHittable)
@@ -4241,12 +4321,14 @@ final class PIVOTUITests: XCTestCase {
         app.launch()
         let downloaded = openDownloadedSpaceMountain(app)
         assertDownloadedImageLoaded(downloaded)
+        openRideCredits(in: app)
         XCTAssertTrue(app.descendants(matching: .any)["ride-illustration-credit"].exists)
         screenshot("Downloaded artwork verified original and attribution", app: app)
         app.terminate()
         app.launchEnvironment["PIVOT_ARTWORK_FIXTURE"] = "offline"
         app.launch()
         assertDownloadedImageLoaded(openDownloadedSpaceMountain(app))
+        openRideCredits(in: app)
         XCTAssertTrue(app.descendants(matching: .any)["ride-illustration-credit"].exists)
         screenshot("Downloaded artwork survives offline relaunch", app: app)
     }
@@ -4264,6 +4346,7 @@ final class PIVOTUITests: XCTestCase {
         screenshot("Downloaded artwork corrupt bytes rejected", app: app)
         retry.tap()
         assertDownloadedImageLoaded(app.descendants(matching: .any)["ride-illustration-6-138"].firstMatch)
+        openRideCredits(in: app)
         XCTAssertTrue(app.descendants(matching: .any)["ride-illustration-credit"].exists)
         screenshot("Downloaded artwork explicit retry preserves identity", app: app)
     }
