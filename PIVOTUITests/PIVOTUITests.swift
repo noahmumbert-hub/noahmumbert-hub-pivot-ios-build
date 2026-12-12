@@ -4075,6 +4075,38 @@ final class PIVOTUITests: XCTestCase {
         }
     }
 
+    func testUSFMapFindsTheSameShowForBlumhouseAndHorrorMakeUp() {
+        let app = rootFixture(["--reference-ui-park=65"], artworkMode: "offline")
+        let id = "1cf7e8a5-6611-44a9-acf1-fbff7a835056"
+        let title = "Universal Horror Make-Up Show featuring Blumhouse"
+        app.tabBars.buttons["Map"].tap()
+        let search = app.textFields["Search park places"]
+        XCTAssertTrue(search.waitForExistence(timeout: 8))
+        for query in ["Blumhouse", "Horror Make-Up"] {
+            focusMapSearch(app)
+            search.typeText(query)
+            app.keyboards.buttons["Search"].tap()
+            app.buttons["Browse map places"].tap()
+            let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'map-place-row-'"))
+            let row = app.buttons["map-place-row-\(id)"]
+            XCTAssertTrue(row.waitForExistence(timeout: 5), query)
+            XCTAssertEqual(rows.count, 1, query)
+            XCTAssertTrue(row.label.contains(title), row.label)
+            row.tap()
+            let selected = app.staticTexts["Selected place name"]
+            XCTAssertTrue(selected.waitForExistence(timeout: 5))
+            XCTAssertEqual(selected.label, title)
+            let pin = app.buttons["map-pin-\(id)"]
+            XCTAssertTrue(pin.waitForExistence(timeout: 5))
+            XCTAssertEqual(pin.label, title)
+            // The fixture contains no entertainment listing for this UUID.
+            XCTAssertTrue(app.staticTexts["Check Shows for today’s schedule"].exists)
+            screenshot("USF Map search \(query)", app: app)
+            app.buttons["Close place details"].tap()
+            app.buttons["Clear place search"].tap()
+        }
+    }
+
     func testMapSearchAndCategoryWorkWithBundledLocations() {
         let app = artworkFixtureApp()
         app.launchArguments = ["-pivot.selectedPark", "6"]
