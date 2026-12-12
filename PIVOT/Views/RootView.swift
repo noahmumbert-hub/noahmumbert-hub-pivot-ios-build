@@ -391,7 +391,7 @@ struct RootView: View {
 
     private var topChrome: some View {
         VStack(alignment: .leading, spacing: 12) {
-            header
+            header.zIndex(1)
             parkSwitch
         }
     }

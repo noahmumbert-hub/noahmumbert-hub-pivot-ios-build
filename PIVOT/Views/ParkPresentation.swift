@@ -128,22 +128,28 @@ struct ParkBannerView: View {
         .padding(.vertical, 12)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background {
-            GeometryReader { geometry in
-                ZStack(alignment: .trailing) {
-                    Color(red: 0.06, green: 0.12, blue: 0.17)
-                    Image(cover?.assetName ?? "Twilight")
-                        .resizable().scaledToFill()
-                        .frame(width: geometry.size.width, height: geometry.size.height)
-                        .clipped()
-                    LinearGradient(stops: [
-                        .init(color: Color(red: 0.035, green: 0.08, blue: 0.12).opacity(0.94), location: 0),
-                        .init(color: Color(red: 0.035, green: 0.08, blue: 0.12).opacity(typeSize.isAccessibilitySize ? 0.84 : 0.72), location: 0.52),
-                        .init(color: .black.opacity(typeSize.isAccessibilitySize ? 0.68 : 0.37), location: 1)
-                    ], startPoint: .leading, endPoint: .trailing)
-                }.frame(width: geometry.size.width, height: geometry.size.height)
+            let photo = Image(cover?.assetName ?? "Twilight")
+            ZStack {
+                Color(red: 0.06, green: 0.12, blue: 0.17)
+                // Draw the crop inside a fixed-size surface. An oversize
+                // SwiftUI image can extend the List row's accessibility frame
+                // into the controls above it even when the pixels are clipped.
+                Canvas { context, size in
+                    let image = context.resolve(photo)
+                    guard image.size.width > 0, image.size.height > 0 else { return }
+                    let scale = max(size.width / image.size.width, size.height / image.size.height)
+                    let width = image.size.width * scale
+                    let height = image.size.height * scale
+                    context.clip(to: Path(CGRect(origin: .zero, size: size)))
+                    context.draw(image, in: CGRect(x: (size.width - width) / 2, y: (size.height - height) / 2,
+                                                  width: width, height: height))
+                }
+                LinearGradient(stops: [
+                    .init(color: Color(red: 0.035, green: 0.08, blue: 0.12).opacity(0.94), location: 0),
+                    .init(color: Color(red: 0.035, green: 0.08, blue: 0.12).opacity(typeSize.isAccessibilitySize ? 0.84 : 0.72), location: 0.52),
+                    .init(color: .black.opacity(typeSize.isAccessibilitySize ? 0.68 : 0.37), location: 1)
+                ], startPoint: .leading, endPoint: .trailing)
             }
-            // A fill crop can extend beyond the banner's painted bounds.
-            // Decorative pixels must never intercept the adjacent controls.
             .allowsHitTesting(false)
             .accessibilityHidden(true)
         }
@@ -182,6 +188,7 @@ struct ParkBannerView: View {
             }
 #endif
         }
+        .contentShape(Rectangle())
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("park-banner-\(park?.id ?? -1)")
         .sheet(isPresented: $showPhotoCredit) {

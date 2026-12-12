@@ -4589,7 +4589,8 @@ final class PIVOTUITests: XCTestCase {
             tabs[tab].tap()
             let refresh = app.buttons["Refresh ride data now"].firstMatch
             XCTAssertTrue(refresh.waitForExistence(timeout: 5))
-            XCTAssertTrue(refresh.isHittable && refresh.isEnabled)
+            XCTAssertTrue(refresh.isHittable, "Refresh on \(tab) must be tappable at \(refresh.frame)")
+            XCTAssertTrue(refresh.isEnabled, "Refresh on \(tab) must be ready for a request")
             let frame = refresh.frame
             XCTAssertEqual(frame.width, 44, accuracy: 0.5)
             XCTAssertEqual(frame.height, 44, accuracy: 0.5)
@@ -4710,6 +4711,7 @@ final class PIVOTUITests: XCTestCase {
             let park = parkQuery.allElementsBoundByIndex.first { $0.isHittable }
             guard let header, let refresh, let park else {
                 screenshot("Missing top controls on \(tab)", app: app)
+                print("HEADER_LAYOUT \(tab) \(app.debugDescription.prefix(6500))")
                 XCTFail("\(tab) must expose the PIVOT logo, refresh and selected park. Logo \(header != nil), refresh \(refresh != nil), park \(park != nil).", file: file, line: line)
                 return
             }
