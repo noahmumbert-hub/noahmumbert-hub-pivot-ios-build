@@ -50,8 +50,9 @@ enum ParkArtworkCatalog {
         guard let park else { return "mappin.and.ellipse" }
         switch park {
         case .epcot: return "globe.americas.fill"
-        case .magicKingdom: return "sparkles"
-        case .hollywoodStudios, .universalStudiosFlorida: return "film.fill"
+        case .magicKingdom, .disneyland: return "sparkles"
+        case .disneyCaliforniaAdventure: return "sun.max.fill"
+        case .hollywoodStudios, .universalStudiosFlorida, .universalStudiosHollywood: return "film.fill"
         case .animalKingdom, .buschGardensTampaBay, .sixFlagsDiscoveryKingdom: return "leaf.fill"
         case .seaWorldOrlando, .volcanoBay, .hurricaneHarborLosAngeles,
              .hurricaneHarborNewJersey, .hurricaneHarborPhoenix, .schlitterbahnNewBraunfels: return "water.waves"

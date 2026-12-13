@@ -21,7 +21,8 @@ private enum ParkOperatorFilter: String, CaseIterable, Identifiable {
 enum ParkBrowser {
     static let parks: [FloridaPark] = {
         let featured: [FloridaPark] = [.magicKingdom, .epcot, .hollywoodStudios, .animalKingdom,
-                                       .universalStudiosFlorida, .islandsOfAdventure, .epicUniverse, .volcanoBay]
+                                       .universalStudiosFlorida, .islandsOfAdventure, .epicUniverse, .volcanoBay,
+                                       .disneyland, .disneyCaliforniaAdventure, .universalStudiosHollywood]
         return featured + FloridaPark.allCases.filter { !featured.contains($0) }
     }()
 
@@ -38,8 +39,15 @@ enum ParkBrowser {
         }
         let search = words(query)
         guard !search.isEmpty else { return true }
+        let aliases = switch park {
+        case .disneyland: "Disneyland Park"
+        case .disneyCaliforniaAdventure: "DCA"
+        case .universalStudiosHollywood: "USH"
+        default: ""
+        }
         let parkText = [park.name, location(park), park.destination, park.operatorName,
-                        park.portfolioName, park.country].joined(separator: " ")
+                        park.portfolioName, park.country, aliases,
+                        park.region == "CA" ? "California" : ""].joined(separator: " ")
         let index = words(parkText).joined(separator: " ")
         return search.allSatisfy { index.contains($0) }
     }

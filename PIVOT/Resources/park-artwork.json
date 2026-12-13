@@ -156,6 +156,22 @@
       "licenseURL": "https://creativecommons.org/licenses/by-sa/4.0"
     },
     {
+      "id": 16,
+      "city": "Anaheim",
+      "credit": "FA Jon",
+      "sourceURL": "https://commons.wikimedia.org/wiki/File:Sleeping_Beauty_Castle_at_Night.jpg",
+      "license": "Public domain",
+      "licenseURL": "https://creativecommons.org/publicdomain/mark/1.0/"
+    },
+    {
+      "id": 17,
+      "city": "Anaheim",
+      "credit": "CrispyCream27",
+      "sourceURL": "https://commons.wikimedia.org/wiki/File:Pixarpiersunset2019_(cropped)_(cropped).jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseURL": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    {
       "id": 21,
       "city": "Orlando",
       "credit": "Jeremy Thompson",
@@ -317,6 +333,14 @@
       "sourceURL": "https://commons.wikimedia.org/wiki/File:The_Universal_globe_and_fountain_with_palms_behind,_Universal_Studios_Florida,_June_2006_-_ThrillZing.jpg",
       "license": "CC BY 4.0",
       "licenseURL": "https://creativecommons.org/licenses/by/4.0"
+    },
+    {
+      "id": 66,
+      "city": "Universal City",
+      "credit": "CrispyCream27",
+      "sourceURL": "https://commons.wikimedia.org/wiki/File:Universal_archway_2019.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseURL": "https://creativecommons.org/licenses/by-sa/4.0/"
     },
     {
       "id": 67,

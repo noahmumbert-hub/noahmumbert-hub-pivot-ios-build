@@ -6,6 +6,8 @@ enum FloridaPark: Int, CaseIterable, Codable, Identifiable, Sendable {
     case magicKingdom = 6
     case hollywoodStudios = 7
     case animalKingdom = 8
+    case disneyland = 16
+    case disneyCaliforniaAdventure = 17
     case seaWorldOrlando = 21
     case buschGardensTampaBay = 24
     case sixFlagsMagicMountain = 32
@@ -27,6 +29,7 @@ enum FloridaPark: Int, CaseIterable, Codable, Identifiable, Sendable {
     case kingsDominion = 62
     case islandsOfAdventure = 64
     case universalStudiosFlorida = 65
+    case universalStudiosHollywood = 66
     case volcanoBay = 67
     case dorneyPark = 69
     case sixFlagsDarienLake = 281
@@ -47,6 +50,10 @@ enum FloridaPark: Int, CaseIterable, Codable, Identifiable, Sendable {
             ParkProfile(name: "Disney’s Hollywood Studios", destination: "Walt Disney World", operatorName: "Disney", portfolioName: "Disney", country: "United States", region: "FL", timeZoneIdentifier: "America/New_York")
         case .animalKingdom:
             ParkProfile(name: "Disney’s Animal Kingdom", destination: "Walt Disney World", operatorName: "Disney", portfolioName: "Disney", country: "United States", region: "FL", timeZoneIdentifier: "America/New_York")
+        case .disneyland:
+            ParkProfile(name: "Disneyland", destination: "Disneyland Resort", operatorName: "Disney", portfolioName: "Disney", country: "United States", region: "CA", timeZoneIdentifier: "America/Los_Angeles")
+        case .disneyCaliforniaAdventure:
+            ParkProfile(name: "Disney California Adventure", destination: "Disneyland Resort", operatorName: "Disney", portfolioName: "Disney", country: "United States", region: "CA", timeZoneIdentifier: "America/Los_Angeles")
         case .seaWorldOrlando:
             ParkProfile(name: "SeaWorld Orlando", destination: "SeaWorld Orlando", operatorName: "United Parks & Resorts", portfolioName: "United Parks", country: "United States", region: "FL", timeZoneIdentifier: "America/New_York")
         case .buschGardensTampaBay:
@@ -89,6 +96,8 @@ enum FloridaPark: Int, CaseIterable, Codable, Identifiable, Sendable {
             ParkProfile(name: "Islands of Adventure", destination: "Universal Orlando Resort", operatorName: "Universal", portfolioName: "Universal", country: "United States", region: "FL", timeZoneIdentifier: "America/New_York")
         case .universalStudiosFlorida:
             ParkProfile(name: "Universal Studios Florida", destination: "Universal Orlando Resort", operatorName: "Universal", portfolioName: "Universal", country: "United States", region: "FL", timeZoneIdentifier: "America/New_York")
+        case .universalStudiosHollywood:
+            ParkProfile(name: "Universal Studios Hollywood", destination: "Universal Studios Hollywood", operatorName: "Universal", portfolioName: "Universal", country: "United States", region: "CA", timeZoneIdentifier: "America/Los_Angeles")
         case .volcanoBay:
             ParkProfile(name: "Volcano Bay", destination: "Universal Orlando Resort", operatorName: "Universal", portfolioName: "Universal", country: "United States", region: "FL", timeZoneIdentifier: "America/New_York")
         case .dorneyPark:
@@ -149,6 +158,8 @@ enum ParkLocationDetector {
         .magicKingdom: CLLocationCoordinate2D(latitude: 28.4177, longitude: -81.5812),
         .hollywoodStudios: CLLocationCoordinate2D(latitude: 28.3575, longitude: -81.5583),
         .animalKingdom: CLLocationCoordinate2D(latitude: 28.3553, longitude: -81.5901),
+        .disneyland: CLLocationCoordinate2D(latitude: 33.8121, longitude: -117.919),
+        .disneyCaliforniaAdventure: CLLocationCoordinate2D(latitude: 33.8063, longitude: -117.9191),
         .seaWorldOrlando: CLLocationCoordinate2D(latitude: 28.4109798106776, longitude: -81.4609839717373),
         .buschGardensTampaBay: CLLocationCoordinate2D(latitude: 28.0374, longitude: -82.42144),
         .sixFlagsMagicMountain: CLLocationCoordinate2D(latitude: 34.42423428947369, longitude: -118.59764502631579),
@@ -170,6 +181,7 @@ enum ParkLocationDetector {
         .kingsDominion: CLLocationCoordinate2D(latitude: 37.83834903508771, longitude: -77.4436007894737),
         .islandsOfAdventure: CLLocationCoordinate2D(latitude: 28.4717, longitude: -81.4717),
         .universalStudiosFlorida: CLLocationCoordinate2D(latitude: 28.4758, longitude: -81.4682),
+        .universalStudiosHollywood: CLLocationCoordinate2D(latitude: 34.1393, longitude: -118.3555),
         .volcanoBay: CLLocationCoordinate2D(latitude: 28.4623, longitude: -81.4732),
         .dorneyPark: CLLocationCoordinate2D(latitude: 40.579241383333326, longitude: -75.53177849999999),
         .sixFlagsDarienLake: CLLocationCoordinate2D(latitude: 42.92829273913043, longitude: -78.38435410869565),
@@ -206,6 +218,8 @@ enum ParkEntranceLocations {
         .magicKingdom: CLLocationCoordinate2D(latitude: 28.4160036778, longitude: -81.5811902834),
         .hollywoodStudios: CLLocationCoordinate2D(latitude: 28.3584111691, longitude: -81.558689232),
         .animalKingdom: CLLocationCoordinate2D(latitude: 28.3553842507, longitude: -81.5900898529),
+        .disneyland: CLLocationCoordinate2D(latitude: 33.8095545068, longitude: -117.9189529669),
+        .disneyCaliforniaAdventure: CLLocationCoordinate2D(latitude: 33.8087804896, longitude: -117.9189353206),
         .seaWorldOrlando: CLLocationCoordinate2D(latitude: 28.4109798106776, longitude: -81.4609839717373),
         .buschGardensTampaBay: CLLocationCoordinate2D(latitude: 28.0374, longitude: -82.42144),
         .sixFlagsMagicMountain: CLLocationCoordinate2D(latitude: 34.42423428947369, longitude: -118.59764502631579),
@@ -227,6 +241,7 @@ enum ParkEntranceLocations {
         .kingsDominion: CLLocationCoordinate2D(latitude: 37.83834903508771, longitude: -77.4436007894737),
         .islandsOfAdventure: CLLocationCoordinate2D(latitude: 28.47225, longitude: -81.467594),
         .universalStudiosFlorida: CLLocationCoordinate2D(latitude: 28.477986, longitude: -81.468386),
+        .universalStudiosHollywood: CLLocationCoordinate2D(latitude: 34.13814279796987, longitude: -118.35329508393052),
         .volcanoBay: CLLocationCoordinate2D(latitude: 28.461355, longitude: -81.472286),
         .dorneyPark: CLLocationCoordinate2D(latitude: 40.579241383333326, longitude: -75.53177849999999),
         .sixFlagsDarienLake: CLLocationCoordinate2D(latitude: 42.92829273913043, longitude: -78.38435410869565),

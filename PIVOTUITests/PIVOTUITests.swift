@@ -2539,6 +2539,19 @@ final class PIVOTUITests: XCTestCase {
         XCTAssertTrue(wait.isHittable)
     }
 
+    func testCaliforniaParkHeadersAndWaits() {
+        for (id, name) in [(16, "Disneyland"), (17, "Disney California Adventure"), (66, "Universal Studios Hollywood")] {
+            let app = rootFixture(["--reference-ui-park=\(id)", "--ui-dark"])
+            let park = app.buttons["Change park. Current park: \(name)"]
+            XCTAssertTrue(park.waitForExistence(timeout: 8))
+            XCTAssertTrue(park.isHittable)
+            XCTAssertTrue(app.staticTexts["Current rides"].waitForExistence(timeout: 5))
+            XCTAssertEqual(app.tabBars.firstMatch.buttons.count, 5)
+            screenshot("California waits \(id)", app: app)
+            app.terminate()
+        }
+    }
+
     func testReferenceCardsKeepEachParksIdentityAndNativeTabs() {
         // Photo, fallback, water park, Canadian park, and long-name coverage.
         for (id, name) in [(65, "Universal Studios Florida"), (50, "Cedar Point"),
@@ -4291,7 +4304,7 @@ final class PIVOTUITests: XCTestCase {
         app.tabBars.buttons["More"].tap()
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Settings'")).firstMatch.tap()
         XCTAssertEqual(app.buttons["accent-purple"].value as? String, "Selected")
-        let version = app.staticTexts["PIVOT 1.19.0"]
+        let version = app.staticTexts["PIVOT 1.19.1"]
         reveal(version, in: app)
         XCTAssertTrue(version.exists)
         let build = app.staticTexts["PIVOT build number"]

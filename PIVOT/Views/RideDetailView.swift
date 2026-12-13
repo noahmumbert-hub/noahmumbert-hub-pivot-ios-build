@@ -7,7 +7,7 @@ struct RideFactGroups {
                           "drop": "arrow.down.to.line", "length": "point.topleft.down.to.point.bottomright.curvepath",
                           "inversions": "arrow.counterclockwise", "duration": "clock"]
     private static let rules: Set<String> = ["minimumHeight", "maximumHeight", "companionHeight",
-                                             "companion", "weightLimit", "ages", "driveAlone", "infants"]
+                                             "companion", "weightLimit", "ages", "driveAlone", "singleSwing", "infants"]
     private(set) var metrics: [RideDetailFact] = []
     private(set) var specifications: [RideDetailFact] = []
     private(set) var requirements: [RideDetailFact] = []

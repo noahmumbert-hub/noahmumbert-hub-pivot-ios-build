@@ -8,7 +8,7 @@ import UIKit
 final class PIVOTTests: XCTestCase {
     func testRideDetailSeparatesRequirementsAndPreservesLongAndUnfamiliarValues() {
         let ids = ["minimumHeight", "height", "drop", "speed", "duration", "inversions", "length",
-                   "track", "ages", "driveAlone", "companionHeight", "companion", "maximumHeight", "weightLimit", "infants"]
+                   "track", "ages", "driveAlone", "companionHeight", "companion", "maximumHeight", "weightLimit", "infants", "singleSwing"]
         let facts = ids.map { id in
             RideDetailFact(id: id, label: id, value: id == "length" ? "Alpha 3,196 ft · Omega 3,186 ft" : "0", sourceId: "fixture")
         }
@@ -16,7 +16,7 @@ final class PIVOTTests: XCTestCase {
         XCTAssertEqual(groups.metrics.map(\.id), ["height", "drop", "speed", "duration", "inversions"])
         XCTAssertEqual(groups.specifications.map(\.id), ["length", "track"])
         XCTAssertEqual(groups.requirements.map(\.id), ["minimumHeight", "ages", "driveAlone",
-            "companionHeight", "companion", "maximumHeight", "weightLimit", "infants"])
+            "companionHeight", "companion", "maximumHeight", "weightLimit", "infants", "singleSwing"])
         for symbol in RideFactGroups.symbols.values {
             XCTAssertNotNil(UIImage(systemName: symbol), symbol)
         }
@@ -288,7 +288,10 @@ final class PIVOTTests: XCTestCase {
         let records = RideIllustrationCatalog.records
         XCTAssertEqual(records.count, 1082, "Every accepted identity is independently downloadable without an intermediate app version")
         XCTAssertEqual(Set(records.map(\.id)).count, 1082)
-        XCTAssertEqual(Set(records.map(\.parkId)), Set(FloridaPark.allCases.map(\.id)))
+        // The original illustration pack stays scoped to its 32 parks. The California
+        // gates use their own photos and must not inherit similarly named rides.
+        let illustratedParks = Set(FloridaPark.allCases.map(\.id)).subtracting([16, 17, 66])
+        XCTAssertEqual(Set(records.map(\.parkId)), illustratedParks)
         let catalog = try ParkMapCatalog.load()
         let liveOnly: Set<String> = ["58-51320538612942", "58-261088229033589"]
         var observedLiveOnly = Set<String>()
@@ -1313,13 +1316,13 @@ final class PIVOTTests: XCTestCase {
 
     func testNativeParkCatalogMatchesTheExpandedServerReleaseManifest() {
         XCTAssertEqual(FloridaPark.allCases.map(\.rawValue), [
-            5, 6, 7, 8, 21, 24,
+            5, 6, 7, 8, 16, 17, 21, 24,
             32, 33, 34, 35, 37, 38, 39, 41, 43, 44,
-            50, 57, 58, 59, 60, 61, 62, 64, 65, 67, 69,
+            50, 57, 58, 59, 60, 61, 62, 64, 65, 66, 67, 69,
             281, 282, 295, 334, 339,
         ])
-        XCTAssertEqual(FloridaPark.allCases.count, 32)
-        XCTAssertEqual(Set(FloridaPark.allCases.map(\.name)).count, 32)
+        XCTAssertEqual(FloridaPark.allCases.count, 35)
+        XCTAssertEqual(Set(FloridaPark.allCases.map(\.name)).count, 35)
         XCTAssertTrue(FloridaPark.allCases.allSatisfy { !$0.destination.isEmpty && !$0.portfolioName.isEmpty })
         XCTAssertTrue(FloridaPark.allCases.allSatisfy { TimeZone(identifier: $0.timeZoneIdentifier) != nil })
         XCTAssertEqual(ParkLocationDetector.coordinates.count, FloridaPark.allCases.count)
@@ -1341,6 +1344,44 @@ final class PIVOTTests: XCTestCase {
         XCTAssertEqual(FloridaPark.sixFlagsMagicMountain.timeZoneIdentifier, "America/Los_Angeles")
         XCTAssertEqual(FloridaPark.sixFlagsOverTexas.timeZoneIdentifier, "America/Chicago")
         XCTAssertEqual(FloridaPark.canadasWonderland.country, "Canada")
+    }
+
+    func testCaliforniaResortParksUseTheirPortfolioAndMatchAtTheGate() throws {
+        for park in [FloridaPark.disneyland, .disneyCaliforniaAdventure, .universalStudiosHollywood] {
+            let isDisney = park != .universalStudiosHollywood
+            XCTAssertEqual(park.portfolioName, isDisney ? "Disney" : "Universal")
+            XCTAssertEqual(park.monogram, isDisney ? "D" : "U")
+            XCTAssertEqual(park.region, "CA")
+            XCTAssertEqual(park.timeZoneIdentifier, "America/Los_Angeles")
+            let gate = try XCTUnwrap(ParkEntranceLocations.coordinates[park])
+            XCTAssertEqual(ParkLocationDetector.nearestPark(latitude: gate.latitude, longitude: gate.longitude)?.park, park)
+        }
+    }
+
+    func testCaliforniaMapsContainTheReviewedQueuesAndParkFacilities() throws {
+        let catalog = try ParkMapCatalog.load()
+        for (park, count, rideID, entity) in [
+            (FloridaPark.disneyland, 37, 284, "9167db1d-e5e7-46da-a07f-ae30a87bc4c4"),
+            (FloridaPark.disneyCaliforniaAdventure, 19, 295, "c60c768b-3461-465c-8f4f-b44b087506fc"),
+            (FloridaPark.universalStudiosHollywood, 12, 6051, "513ae5d3-477d-4d95-82a1-f4ac99678a8d")
+        ] {
+            let map = try XCTUnwrap(catalog.parks[String(park.id)])
+            let points = map.activePoints(for: park)
+            XCTAssertEqual(Set(points.compactMap(\.rideId)).count, count)
+            XCTAssertEqual(points.first { $0.rideId == rideID }?.id, entity)
+            XCTAssertTrue(points.contains { $0.category == .show })
+            XCTAssertTrue(points.contains { $0.category == .restaurant })
+            XCTAssertNil(RideIllustrationCatalog.ride(parkID: park.id, rideID: rideID))
+        }
+    }
+
+    func testCaliforniaParkSearch() {
+        XCTAssertEqual(FloridaPark.allCases.filter { ParkBrowser.matches($0, query: "Universal Hollywood") }, [.universalStudiosHollywood])
+        XCTAssertEqual(FloridaPark.allCases.filter { ParkBrowser.matches($0, query: "Disney California") }, [.disneyland, .disneyCaliforniaAdventure])
+        XCTAssertEqual(FloridaPark.allCases.filter { ParkBrowser.matches($0, query: "Anaheim") }, [.disneyland, .disneyCaliforniaAdventure])
+        XCTAssertTrue(ParkBrowser.matches(.disneyland, query: "Disneyland Park"))
+        XCTAssertTrue(ParkBrowser.matches(.disneyCaliforniaAdventure, query: "DCA"))
+        XCTAssertTrue(ParkBrowser.matches(.universalStudiosHollywood, query: "USH"))
     }
 
     func testExpandedLocationDetectorFindsARegionalParkAtItsCenter() {

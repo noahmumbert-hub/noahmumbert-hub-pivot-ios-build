@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-10-30T18:22:28.336Z",
+  "generatedAt": "2026-12-13T20:19:33.899Z",
   "source": {
     "name": "ThemeParks.wiki",
     "url": "https://www.themeparks.wiki/",
@@ -23788,6 +23788,2437 @@
       "missing": [],
       "sourceEntityIds": [
         "76fbb376-fda9-4efe-bc74-6cffff98cc5e"
+      ]
+    },
+    "16": {
+      "name": "Disneyland",
+      "points": [
+        {
+          "id": "9a9c4a2c-5ddb-47df-adda-e9f6ccf7864b",
+          "name": "\"Believe...In Holiday Magic\" Fireworks Spectacular",
+          "category": "SHOW",
+          "latitude": 33.8123896,
+          "longitude": -117.9189732,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "3638ac09-9fce-4a43-8c79-8ebbe17afce2",
+          "name": "\"it's a small world\" Holiday",
+          "category": "RIDE",
+          "rideId": 307,
+          "latitude": 33.8144,
+          "longitude": -117.917782,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "50cb2431-01ee-437d-9821-be1a9136cf07",
+          "name": "\"it's a small world\" Holiday Clock Parade and Projection Show",
+          "category": "SHOW",
+          "latitude": 33.81414244,
+          "longitude": -117.9179174,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "c1153264-84dd-4ef2-a249-29cc5eddc7eb",
+          "name": "\"it's a small world\" Holiday Lighting",
+          "category": "SHOW",
+          "latitude": 33.81414244,
+          "longitude": -117.9179174,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "8c7b2829-3061-421b-98d1-a5bef01e78b0",
+          "name": "\"Magic Happens\" Parade",
+          "category": "SHOW",
+          "latitude": 33.81414244,
+          "longitude": -117.9179174,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "ddcbbb3a-129b-41f9-9f69-50c99dfa5eb3",
+          "name": "A Christmas Fantasy Parade",
+          "category": "SHOW",
+          "latitude": 33.810504,
+          "longitude": -117.918515,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "a07f3110-013e-43bb-a182-e66bb8b5e28d",
+          "name": "Alice in Wonderland",
+          "category": "RIDE",
+          "rideId": 285,
+          "latitude": 33.8133130163,
+          "longitude": -117.9182459414,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "ce05c344-81fc-4b32-8717-cb1c26c65292",
+          "name": "Alien Pizza Planet Express",
+          "category": "RESTAURANT",
+          "latitude": 33.8117081571,
+          "longitude": -117.9168865347,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "6c225598-91c9-44a3-95e2-7c423475db61",
+          "name": "Astro Orbitor",
+          "category": "RIDE",
+          "rideId": 287,
+          "latitude": 33.812108371,
+          "longitude": -117.9181900145,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "1da85181-bf0f-4ccc-b98e-243142f7347b",
+          "name": "Autopia",
+          "category": "RIDE",
+          "rideId": 317,
+          "latitude": 33.8124087477,
+          "longitude": -117.9165033178,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "7bf706cd-0cf5-4640-a079-23a7a46f4f5b",
+          "name": "Bengal Barbecue",
+          "category": "RESTAURANT",
+          "latitude": 33.811555,
+          "longitude": -117.920299,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "0de1413a-73ee-46cf-af2e-c491cc7c7d3b",
+          "name": "Big Thunder Mountain Railroad",
+          "category": "RIDE",
+          "rideId": 323,
+          "latitude": 33.8124773145,
+          "longitude": -117.9203568914,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "4784fd0f-9ba3-4a5d-a4b9-ed33b93c4489",
+          "name": "Blue Bayou Restaurant",
+          "category": "RESTAURANT",
+          "latitude": 33.811049,
+          "longitude": -117.921126,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "95a9cde3-ff1f-40a3-8276-2477ded688f8",
+          "name": "Bluey's Best Day Ever!",
+          "category": "SHOW",
+          "latitude": 33.814668,
+          "longitude": -117.918938,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "88197808-3c56-4198-a5a4-6066541251cf",
+          "name": "Buzz Lightyear Astro Blasters",
+          "category": "RIDE",
+          "rideId": 273,
+          "latitude": 33.812204,
+          "longitude": -117.917806,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "3665b38e-3e56-4c84-ad20-3e39672079a1",
+          "name": "Cafe Orleans",
+          "category": "RESTAURANT",
+          "latitude": 33.811205,
+          "longitude": -117.921262,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "f8d61baa-dc1a-4e82-ab6b-f24bdd83e6e1",
+          "name": "Café Daisy",
+          "category": "RESTAURANT",
+          "latitude": 33.81547,
+          "longitude": -117.918682,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "c7ce633e-1f6b-4699-98c9-6772bb196b16",
+          "name": "Carnation Café",
+          "category": "RESTAURANT",
+          "latitude": 33.81106,
+          "longitude": -117.919082,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "8e686e4c-f3db-4d9c-a185-2d54b1fa8899",
+          "name": "Casey Jr. Circus Train",
+          "category": "RIDE",
+          "rideId": 303,
+          "latitude": 33.8137301217,
+          "longitude": -117.9191704019,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "59647168-d239-4161-8b24-92eb128e96fb",
+          "name": "Chip 'n' Dale's GADGETcoaster",
+          "category": "RIDE",
+          "rideId": 324,
+          "latitude": 33.815296,
+          "longitude": -117.919157,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "5bd95ae8-181d-449c-8f04-a621e2448961",
+          "name": "Davy Crockett's Explorer Canoes",
+          "category": "RIDE",
+          "rideId": 304,
+          "latitude": 33.8125062856,
+          "longitude": -117.9221264816,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "f4fadd1e-cefd-417d-a558-72eca52d238f",
+          "name": "Disney Holiday Dance Party",
+          "category": "SHOW",
+          "latitude": 33.812375,
+          "longitude": -117.917013,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "78568c55-6dcb-4893-a14e-ba7ed9bddaff",
+          "name": "Disneyland Band at \"it's a small world\" Promenade",
+          "category": "SHOW",
+          "latitude": 33.814016,
+          "longitude": -117.917863,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "228b9736-f889-469f-92f7-0e89bf150d5c",
+          "name": "Disneyland Band at Castle Promenade",
+          "category": "SHOW",
+          "latitude": 33.812523,
+          "longitude": -117.918969,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "cb84b53c-dbb5-483d-a717-00d9259c6484",
+          "name": "Disneyland Band at Frontierland",
+          "category": "SHOW",
+          "latitude": 33.81207964,
+          "longitude": -117.9203231,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "a6760f7b-3489-47df-9547-d70dd2d8cb76",
+          "name": "Disneyland Band at Main Street, U.S.A.",
+          "category": "SHOW",
+          "latitude": 33.81097757,
+          "longitude": -117.9189609,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "6a672487-2718-473e-869c-d1a36f54e28c",
+          "name": "Disneyland Railroad - Mickey's Toontown",
+          "category": "RIDE",
+          "rideId": 52168023878646,
+          "latitude": 33.814823,
+          "longitude": -117.918636,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "7f19e65c-6b39-493b-88b3-de3a6537150d",
+          "name": "Disneyland Railroad - New Orleans Square",
+          "category": "RIDE",
+          "rideId": 15142606634224,
+          "latitude": 33.811256,
+          "longitude": -117.921876,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "0d4e2297-5a79-43b4-b705-1d0bff828c6d",
+          "name": "Disneyland Railroad - Tomorrowland",
+          "category": "RIDE",
+          "rideId": 237105572353706,
+          "latitude": 33.812369,
+          "longitude": -117.915996,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "d252b408-1411-4822-a070-bee8a0ee6480",
+          "name": "Disneyland Railroad Main Street, U.S.A. Station",
+          "category": "RIDE",
+          "rideId": 71315652329739,
+          "latitude": 33.809998,
+          "longitude": -117.918989,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "8abfd370-4c29-4154-bb96-41e031b78d29",
+          "name": "Docking Bay 7 Food and Cargo",
+          "category": "RESTAURANT",
+          "latitude": 33.814742,
+          "longitude": -117.921432,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "cc980e8e-192f-48b6-848c-27784084e54b",
+          "name": "Dumbo the Flying Elephant",
+          "category": "RIDE",
+          "rideId": 275,
+          "latitude": 33.8136094534,
+          "longitude": -117.9188292111,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "fbee3a16-4be3-47f3-97a7-70ef09aff088",
+          "name": "Edelweiss Snacks",
+          "category": "RESTAURANT",
+          "latitude": 33.8137108075,
+          "longitude": -117.9177229106,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "8c36ff0b-3a32-4d7b-9388-0516c19277db",
+          "name": "Fantasmic!",
+          "category": "SHOW",
+          "latitude": 33.811687,
+          "longitude": -117.921151,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "645c11b7-51f7-41d5-9764-5a7fa9d2535c",
+          "name": "Fantasy Faire",
+          "category": "SHOW",
+          "latitude": 33.812591,
+          "longitude": -117.919379,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "64d44aaa-6857-4693-b24b-bcff6c6dcfa1",
+          "name": "Finding Nemo Submarine Voyage",
+          "category": "RIDE",
+          "rideId": 276,
+          "latitude": 33.812618,
+          "longitude": -117.916947,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "e9ef1443-c735-43b6-81c6-45e53527cf93",
+          "name": "Fire of the Rising Moons",
+          "category": "SHOW",
+          "latitude": 33.814816,
+          "longitude": -117.921212,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "eeafc865-a4e0-4dc5-9cea-446108bf7d48",
+          "name": "Flag Retreat Ceremony",
+          "category": "SHOW",
+          "latitude": 33.81034344,
+          "longitude": -117.9189595,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "e88cbd63-e385-423b-9565-fbe5faeb9050",
+          "name": "Galactic Grill",
+          "category": "RESTAURANT",
+          "latitude": 33.812449,
+          "longitude": -117.917296,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "a529bc93-e528-4e28-a7aa-47c168f90218",
+          "name": "Galactic Grill’s Seasonal Novelty Release",
+          "category": "RESTAURANT",
+          "latitude": 33.812449,
+          "longitude": -117.917296,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "2215958d-c6b0-4513-912c-706dbf3e46e9",
+          "name": "Gibson Girl Ice Cream Parlor",
+          "category": "RESTAURANT",
+          "latitude": 33.8111392429,
+          "longitude": -117.9190407415,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "92f45ae9-5e6d-4923-88d4-7f676c2d10b2",
+          "name": "Harbour Galley",
+          "category": "RESTAURANT",
+          "latitude": 33.8120188925,
+          "longitude": -117.921936614,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "ff52cb64-c1d5-4feb-9d43-5dbd429bac81",
+          "name": "Haunted Mansion Holiday",
+          "category": "RIDE",
+          "rideId": 13958,
+          "latitude": 33.811656,
+          "longitude": -117.921873,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "fb686e53-e10d-4cd5-836c-7a4a93207361",
+          "name": "Hungry Bear Barbecue Jamboree",
+          "category": "RESTAURANT",
+          "latitude": 33.812554,
+          "longitude": -117.922435,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "2aedc657-1ee2-4545-a1ce-14753f28cc66",
+          "name": "Indiana Jones™ Adventure",
+          "category": "RIDE",
+          "rideId": 326,
+          "latitude": 33.81130552,
+          "longitude": -117.9203269,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "3220fd76-38e4-49a4-afa3-4842c07203fa",
+          "name": "Jambalaya Jazz",
+          "category": "SHOW",
+          "latitude": 33.81136,
+          "longitude": -117.921742,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "640525ab-75db-4f3c-b917-27ecb7b5ef97",
+          "name": "Jambalaya Jazz Band on the Mark Twain Riverboat",
+          "category": "SHOW",
+          "latitude": 33.811687,
+          "longitude": -117.921151,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "d295c224-299f-4fda-9d14-1d7780401929",
+          "name": "Jolly Holiday Bakery Cafe",
+          "category": "RESTAURANT",
+          "latitude": 33.8117051187,
+          "longitude": -117.9193308949,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "1b83fda8-d60e-48e4-9a3d-90ddcbcd1001",
+          "name": "Jungle Cruise",
+          "category": "RIDE",
+          "rideId": 296,
+          "latitude": 33.81144,
+          "longitude": -117.920092,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "f7904912-3f08-4563-b99e-fd59f43cc9f2",
+          "name": "King Arthur Carrousel",
+          "category": "RIDE",
+          "rideId": 277,
+          "latitude": 33.813474,
+          "longitude": -117.918974,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "1cdd0f00-de40-4f7f-bf1b-014926d51aca",
+          "name": "Little Red Wagon",
+          "category": "RESTAURANT",
+          "latitude": 33.8114840141,
+          "longitude": -117.9186756938,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "e0cfed11-96d7-40f3-907f-5cfed172592a",
+          "name": "Mad Tea Party",
+          "category": "RIDE",
+          "rideId": 278,
+          "latitude": 33.8135273725,
+          "longitude": -117.9184149206,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "8b12916b-a384-4305-838a-c4b07affbb14",
+          "name": "Main Street Piano Player",
+          "category": "SHOW",
+          "latitude": 33.81144329,
+          "longitude": -117.9192024,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "6ac8a892-675d-4365-8d7a-2a3d7e0cd4ff",
+          "name": "Main Street, U.S.A. Holiday Tree Lighting",
+          "category": "SHOW",
+          "latitude": 33.8105,
+          "longitude": -117.918972,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "6c30d5b0-8c0a-406f-9258-0b6c55d4a5e4",
+          "name": "Mark Twain Riverboat",
+          "category": "RIDE",
+          "rideId": 456,
+          "latitude": 33.8122772066,
+          "longitude": -117.9204627872,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "faaa8be9-cc1e-4535-ac20-04a535654bd0",
+          "name": "Matterhorn Bobsleds",
+          "category": "RIDE",
+          "rideId": 279,
+          "latitude": 33.813453,
+          "longitude": -117.91782,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "33cbbd09-6d93-40d7-b758-9d7b7d3fd2eb",
+          "name": "Meet Disney Princesses at Royal Hall",
+          "category": "SHOW",
+          "latitude": 33.812669,
+          "longitude": -117.919419,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "cd670bff-81d1-4f34-8676-7bafdf49220a",
+          "name": "Mickey & Minnie's Runaway Railway",
+          "category": "RIDE",
+          "rideId": 11526,
+          "latitude": 33.815507,
+          "longitude": -117.91839,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "4076d728-03bd-47dd-b5b5-c0d79041b6e1",
+          "name": "Mickey and Minnie's Birthday Cavalcade",
+          "category": "SHOW",
+          "latitude": 33.81414244,
+          "longitude": -117.9179174,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "5a107a57-9174-4f3f-9be7-625a5d5bb899",
+          "name": "Mickey's House and Meet Mickey Mouse",
+          "category": "SHOW",
+          "latitude": 33.8154677877,
+          "longitude": -117.9191226037,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "d252d547-a3e4-4ae4-b6ea-e8e4b0849512",
+          "name": "Mickey's Mix Magic with Fireworks",
+          "category": "SHOW",
+          "latitude": 33.8123896,
+          "longitude": -117.9189732,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "3178251f-4570-4ebf-ae2f-fb28edc7534f",
+          "name": "Mickey's Mix Magic with Projection",
+          "category": "SHOW",
+          "latitude": 33.8123896,
+          "longitude": -117.9189732,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "94453dec-3f16-43a6-94c9-be55144606b8",
+          "name": "Milk Stand",
+          "category": "RESTAURANT",
+          "latitude": 33.814428,
+          "longitude": -117.92069,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "b2c2549c-e9da-4fdd-98ea-1dcff596fed7",
+          "name": "Millennium Falcon: Smugglers Run",
+          "category": "RIDE",
+          "rideId": 6339,
+          "latitude": 33.814867,
+          "longitude": -117.921379,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "2e0d0726-07c7-42f6-b839-68a56a41e268",
+          "name": "Mint Julep Bar",
+          "category": "RESTAURANT",
+          "latitude": 33.811176,
+          "longitude": -117.921656,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "9d401ad3-49b2-469f-ac73-93eb429428fb",
+          "name": "Mr. Toad's Wild Ride",
+          "category": "RIDE",
+          "rideId": 280,
+          "latitude": 33.8133812161,
+          "longitude": -117.9187763289,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "eb29424b-42ed-41a2-891c-d4c9494eab12",
+          "name": "Oga's Cantina at the Disneyland Resort",
+          "category": "RESTAURANT",
+          "latitude": 33.814717,
+          "longitude": -117.920943,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "9212c98b-3638-4f0b-bf42-2e2848330e1d",
+          "name": "Pearly Band at Castle Courtyard",
+          "category": "SHOW",
+          "latitude": 33.813093,
+          "longitude": -117.918967,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "4119dd28-6da8-46a0-9246-bea86e07ac61",
+          "name": "Pearly Band near \"it's a small world\"",
+          "category": "SHOW",
+          "latitude": 33.814016,
+          "longitude": -117.917863,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "c23af6ba-8515-406a-8a48-d0818ba0bfc9",
+          "name": "Peter Pan's Flight",
+          "category": "RIDE",
+          "rideId": 281,
+          "latitude": 33.8131949042,
+          "longitude": -117.9188762605,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "90ee50d4-7cc9-4824-b29d-2aac801acc29",
+          "name": "Pinocchio's Daring Journey",
+          "category": "RIDE",
+          "rideId": 282,
+          "latitude": 33.8132880704,
+          "longitude": -117.9190900509,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "82aeb29b-504a-416f-b13f-f41fa5b766aa",
+          "name": "Pirates of the Caribbean",
+          "category": "RIDE",
+          "rideId": 289,
+          "latitude": 33.811387,
+          "longitude": -117.920819,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "8deb6338-b65f-467c-9dd3-56ed8c02c355",
+          "name": "Plaza Inn",
+          "category": "RESTAURANT",
+          "latitude": 33.8117514713,
+          "longitude": -117.918622265,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "1db8443f-624c-4d95-967c-1766a52b24ec",
+          "name": "Red Rose Taverne",
+          "category": "RESTAURANT",
+          "latitude": 33.8134853951,
+          "longitude": -117.9194486939,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "27ab9530-4fd5-4e9c-a5b1-d553fed56655",
+          "name": "Refreshment Corner",
+          "category": "RESTAURANT",
+          "latitude": 33.8114464994,
+          "longitude": -117.9190483181,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "057872ed-3f27-496f-80e2-edd3639ba084",
+          "name": "River Belle Terrace",
+          "category": "RESTAURANT",
+          "latitude": 33.8116150928,
+          "longitude": -117.9205917872,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "6ce9cdd1-0a43-459e-83cd-f4cace9cfa7b",
+          "name": "Roger Rabbit's Car Toon Spin",
+          "category": "RIDE",
+          "rideId": 332,
+          "latitude": 33.815204,
+          "longitude": -117.918085,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "1822fb68-5f64-4329-b7e2-d4065f7159ac",
+          "name": "Ronto Roasters",
+          "category": "RESTAURANT",
+          "latitude": 33.814424,
+          "longitude": -117.921484,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "d2feb649-41ea-4097-a45b-10cfb48d13aa",
+          "name": "Royal Street Veranda",
+          "category": "RESTAURANT",
+          "latitude": 33.8112279116,
+          "longitude": -117.9209163877,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "c9e39189-7e99-4e0a-97e0-4a0d5654d257",
+          "name": "Sailing Ship Columbia",
+          "category": "RIDE",
+          "rideId": 328,
+          "latitude": 33.8122772066,
+          "longitude": -117.9204627872,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "fa0ef252-8002-4c39-934b-46c3231d206e",
+          "name": "Shadows of Memory: A Skywalker Saga",
+          "category": "SHOW",
+          "latitude": 33.814988,
+          "longitude": -117.921242,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "4f0053e7-b8db-4833-b02f-35e1c91b4523",
+          "name": "Snow White's Enchanted Wish",
+          "category": "RIDE",
+          "rideId": 283,
+          "latitude": 33.8131664471,
+          "longitude": -117.9190614653,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "9167db1d-e5e7-46da-a07f-ae30a87bc4c4",
+          "name": "Space Mountain",
+          "category": "RIDE",
+          "rideId": 284,
+          "latitude": 33.811548,
+          "longitude": -117.917056,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "fae2515c-777b-4f37-b647-06383c1904d3",
+          "name": "Stage Door Café",
+          "category": "RESTAURANT",
+          "latitude": 33.811889,
+          "longitude": -117.9203,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "cc718d11-fa15-44ee-87d0-ded989ad61bc",
+          "name": "Star Tours - The Adventures Continue",
+          "category": "RIDE",
+          "rideId": 286,
+          "latitude": 33.811997,
+          "longitude": -117.917978,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "34b1d70f-11c4-42df-935e-d5582c9f1a8e",
+          "name": "Star Wars: Rise of the Resistance",
+          "category": "RIDE",
+          "rideId": 6340,
+          "latitude": 33.813859,
+          "longitude": -117.923079,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "cb929138-d77a-4dd2-983c-f651bbd1bd92",
+          "name": "Storybook Land Canal Boats",
+          "category": "RIDE",
+          "rideId": 305,
+          "latitude": 33.8136306683,
+          "longitude": -117.9182008987,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "72340a8a-b6d2-474f-aca5-5ea7d2d52335",
+          "name": "Storytelling at Royal Theatre",
+          "category": "SHOW",
+          "latitude": 33.812495,
+          "longitude": -117.919443,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "34f7bd8a-ec8e-41ac-9d63-d94ffc54f1ef",
+          "name": "Tapestry of Happiness",
+          "category": "SHOW",
+          "latitude": 33.814359,
+          "longitude": -117.917926,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "8160b905-b318-41be-84bf-869fb6a55b14",
+          "name": "The Bootstrappers",
+          "category": "SHOW",
+          "latitude": 33.811384,
+          "longitude": -117.921011,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "fdf0e3b1-2eeb-42b4-9516-5d43463d021e",
+          "name": "The Dapper Dans",
+          "category": "SHOW",
+          "latitude": 33.810308,
+          "longitude": -117.918962,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "6b92f6ae-c794-484b-8621-92f8e05c28e3",
+          "name": "The Dickens Yuletide Band at Main Street",
+          "category": "SHOW",
+          "latitude": 33.81097757,
+          "longitude": -117.9189609,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "52a8ef64-d54c-4974-883f-027c3026e3f1",
+          "name": "The Many Adventures of Winnie the Pooh",
+          "category": "RIDE",
+          "rideId": 306,
+          "latitude": 33.812376,
+          "longitude": -117.922632,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "3c8d7efa-b0a5-4e2d-811e-9da29d65f2f0",
+          "name": "The Tropical Hideaway Express",
+          "category": "RESTAURANT",
+          "latitude": 33.81147,
+          "longitude": -117.91955,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "a9076acd-7630-4bad-a8da-e6bd689ddcac",
+          "name": "Tiana's Bayou Adventure",
+          "category": "RIDE",
+          "rideId": 14168,
+          "latitude": 33.812245,
+          "longitude": -117.922802,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "f0f57b5c-5bc5-49d6-8b7f-34e4aa03c2e8",
+          "name": "Tiana’s Palace",
+          "category": "RESTAURANT",
+          "latitude": 33.811266,
+          "longitude": -117.921516,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "c48369cc-e341-4066-96b8-3687ccad1e49",
+          "name": "Tiki Juice Bar",
+          "category": "RESTAURANT",
+          "latitude": 33.8118490285,
+          "longitude": -117.9195771195,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "3a63d923-413a-4512-b873-c690596fb479",
+          "name": "Troubadour Tavern",
+          "category": "RESTAURANT",
+          "latitude": 33.8145219838,
+          "longitude": -117.9187180102,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "2426de0a-55b7-4994-b31b-fc08b296c79a",
+          "name": "Troubadour Tavern's Seasonal Novelty Release",
+          "category": "RESTAURANT",
+          "latitude": 33.8145219838,
+          "longitude": -117.9187180102,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "66043687-d166-409d-a895-4f6a8e225939",
+          "name": "Wintertime Enchantment at Sleeping Beauty's Winter Castle",
+          "category": "SHOW",
+          "latitude": 33.81269609,
+          "longitude": -117.9189626,
+          "locationSource": "CURRENT_CATALOG"
+        }
+      ],
+      "missing": [],
+      "sourceEntityIds": [
+        "7340550b-c14d-4def-80bb-acdb51d49a66"
+      ]
+    },
+    "17": {
+      "name": "Disney California Adventure Park",
+      "points": [
+        {
+          "id": "98007d9f-67c5-45c5-8b35-aeeed82c27d6",
+          "name": "A Musical Christmas with Mariachi Alegría de Disneyland & Miguel!",
+          "category": "SHOW",
+          "latitude": 33.807657,
+          "longitude": -117.919083,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "72019b21-acae-4b9c-af19-d276741a8d85",
+          "name": "Adelaide",
+          "category": "SHOW",
+          "latitude": 33.8060787798,
+          "longitude": -117.9232652884,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "e8d7db35-0bc1-42e4-9e6b-a0bc7edbafb1",
+          "name": "Adorable Snowman Frosted Treats",
+          "category": "RESTAURANT",
+          "latitude": 33.8051566775,
+          "longitude": -117.9204788804,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "d97d095c-6da5-47da-9d57-f7c3b07a78e5",
+          "name": "Afro Peruvian Experience",
+          "category": "SHOW",
+          "latitude": 33.807854,
+          "longitude": -117.917317,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "a9ccd965-7c1c-4c28-a54d-8feb3fd04796",
+          "name": "Anibal Seminario & Peruvian Collective",
+          "category": "SHOW",
+          "latitude": 33.8060787798,
+          "longitude": -117.9232652884,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "29be8df3-70fa-478b-a772-098cf643936c",
+          "name": "Anna & Elsa's Royal Welcome",
+          "category": "SHOW",
+          "latitude": 33.80755877,
+          "longitude": -117.917503,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "778f814e-7113-4599-adce-b598a39d6cd9",
+          "name": "Aunt Cass Café",
+          "category": "RESTAURANT",
+          "latitude": 33.8058566014,
+          "longitude": -117.9200660233,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "3ee735b5-68dc-470a-a4a2-6ddd415b9cbd",
+          "name": "Avengers Headquarters",
+          "category": "SHOW",
+          "latitude": 33.806589,
+          "longitude": -117.917404,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "13dbf6c5-2118-4e2a-8609-a3600bf17d1f",
+          "name": "Award Wieners",
+          "category": "RESTAURANT",
+          "latitude": 33.807735,
+          "longitude": -117.918127,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "2f9b48bb-ad41-44e6-be57-82e62d154b0e",
+          "name": "Bayside Brews",
+          "category": "RESTAURANT",
+          "latitude": 33.8058437811,
+          "longitude": -117.9228553176,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "0ccdca1c-2e60-4f7c-8395-2adce67e34ba",
+          "name": "Boardwalk Pizza & Pasta",
+          "category": "RESTAURANT",
+          "latitude": 33.8057925204,
+          "longitude": -117.9232147336,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "abf8d3b2-fd72-4b10-8619-8c2e3df260e1",
+          "name": "Boardwalk Pizza & Pasta's Seasonal Novelty Release",
+          "category": "RESTAURANT",
+          "latitude": 33.805866,
+          "longitude": -117.923254,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "67c1d5f0-4bd2-44dd-b351-36800baac725",
+          "name": "Bountiful Valley Brews",
+          "category": "RESTAURANT",
+          "latitude": 33.807074,
+          "longitude": -117.919158,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "17f94015-f97b-44cd-b127-6a2fb6cac85d",
+          "name": "Buena Vista Street Holiday Tree Lighting",
+          "category": "SHOW",
+          "latitude": 33.80781,
+          "longitude": -117.918845,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "0eefcad3-0b3f-4cb9-b91a-9d493af7222a",
+          "name": "Cappuccino Cart",
+          "category": "RESTAURANT",
+          "latitude": 33.806019,
+          "longitude": -117.920722,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "1bef32e2-73b4-4de3-bb07-f71c3f301f22",
+          "name": "Carthay Circle Lounge",
+          "category": "RESTAURANT",
+          "latitude": 33.807494,
+          "longitude": -117.919021,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "753b558a-ff18-4ed9-a3c2-70e76b421618",
+          "name": "Carthay Circle Restaurant",
+          "category": "RESTAURANT",
+          "latitude": 33.807494,
+          "longitude": -117.919021,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "8d4b6d5f-558f-4210-82b5-02b0570232ea",
+          "name": "Citizens of Buena Vista Street",
+          "category": "SHOW",
+          "latitude": 33.807619,
+          "longitude": -117.919152,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "40217671-2e04-467b-b462-10d97fbca69d",
+          "name": "Clarabelle's Hand-Scooped Ice Cream",
+          "category": "RESTAURANT",
+          "latitude": 33.807958,
+          "longitude": -117.9191776264,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "0ab87798-02d9-4894-8f48-b976b346ede6",
+          "name": "Claudia de la Cruz Flamenco",
+          "category": "SHOW",
+          "latitude": 33.807854,
+          "longitude": -117.917317,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "33be9d07-5da1-42b4-a8bb-2486209693bc",
+          "name": "Cocina Cucamonga Mexican Grill",
+          "category": "RESTAURANT",
+          "latitude": 33.805545,
+          "longitude": -117.920195,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "2fdd02e8-3835-4ef8-bd07-4c3332fb84fa",
+          "name": "Confection Purrfection with the SuperKitties",
+          "category": "SHOW",
+          "latitude": 33.807887,
+          "longitude": -117.917374,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "4b7f57a0-c841-43d1-8abb-d13a3b7f2597",
+          "name": "Cookin' with the Jammin’ Chefs",
+          "category": "SHOW",
+          "latitude": 33.806115,
+          "longitude": -117.920878,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "c4034870-5e87-4514-832f-9da5506f9cf9",
+          "name": "Corn Dog Castle",
+          "category": "RESTAURANT",
+          "latitude": 33.8063363272,
+          "longitude": -117.9224435985,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "7025ea53-9d7f-4e7f-a0ad-0ea9523c3c01",
+          "name": "Cozy Cone Motel 1 - Churros",
+          "category": "RESTAURANT",
+          "latitude": 33.805873,
+          "longitude": -117.918645,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "a33c95f7-45f7-4d1b-b058-0045192d8a92",
+          "name": "Cozy Cone Motel 2 - Ice Cream Cones",
+          "category": "RESTAURANT",
+          "latitude": 33.805873,
+          "longitude": -117.918645,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "d5aabd66-6227-4956-a6da-df71d968abb7",
+          "name": "Cozy Cone Motel 3 - Chili Cone Queso",
+          "category": "RESTAURANT",
+          "latitude": 33.805873,
+          "longitude": -117.918645,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "baab0186-4b1e-4b38-af57-237ca65f8ece",
+          "name": "Cozy Cone Motel 4 - Frozen Cone-coctions",
+          "category": "RESTAURANT",
+          "latitude": 33.805873,
+          "longitude": -117.918645,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "dc2e7388-5618-4fe3-8287-096270978829",
+          "name": "Cozy Cone Motel 5 - Popcone",
+          "category": "RESTAURANT",
+          "latitude": 33.805873,
+          "longitude": -117.918645,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "8c0a4fdb-69e0-4e4e-ab80-d8247edabe3a",
+          "name": "Disney Jr. Mickey Mouse Clubhouse Live!",
+          "category": "SHOW",
+          "latitude": 33.8075887,
+          "longitude": -117.9183444,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "7cf3a265-bf29-43a4-bb91-810b1be48d85",
+          "name": "Disney ¡Viva Navidad! Street Party",
+          "category": "SHOW",
+          "latitude": 33.807667,
+          "longitude": -117.917885,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "12180467-471a-4f93-a7b1-7115aab487f2",
+          "name": "Disney® Visa® Cardmember Heroic Encounter",
+          "category": "SHOW",
+          "latitude": 33.808194,
+          "longitude": -117.917943,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "911ae05f-d3f5-4fd9-8e48-d5823f754910",
+          "name": "Festmeister Hans Und Die Sauerkrauts",
+          "category": "SHOW",
+          "latitude": 33.80807,
+          "longitude": -117.916777,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "449e351b-a05a-4a52-8893-0ed5c1f6fc48",
+          "name": "Five & Dime",
+          "category": "SHOW",
+          "latitude": 33.807657,
+          "longitude": -117.919083,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "85201274-b743-41ca-95a1-d575a07811d0",
+          "name": "Flo's V8 Cafe",
+          "category": "RESTAURANT",
+          "latitude": 33.8055498861,
+          "longitude": -117.9189880233,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "10a5fc6f-5ad3-414b-9bdd-e6bae097b6ad",
+          "name": "Golden Zephyr",
+          "category": "RIDE",
+          "rideId": 298,
+          "latitude": 33.8060334617,
+          "longitude": -117.9222742945,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "f44a5072-3cda-4c7c-8574-33ad09d16cca",
+          "name": "Goofy's Sky School",
+          "category": "RIDE",
+          "rideId": 319,
+          "latitude": 33.8063159054,
+          "longitude": -117.922805411,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "b1d285a7-2444-4a7c-b7bb-d2d4d6428a85",
+          "name": "Grizzly River Run",
+          "category": "RIDE",
+          "rideId": 302,
+          "latitude": 33.807491905,
+          "longitude": -117.9208812632,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "b7678dab-5544-48d5-8fdc-c1a0127cfbcd",
+          "name": "Guardians of the Galaxy - Mission: BREAKOUT!",
+          "category": "RIDE",
+          "rideId": 329,
+          "latitude": 33.8068702058,
+          "longitude": -117.9171870344,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "0c6c7664-94f0-48b0-91ce-7cc2108a72c9",
+          "name": "Guardians of the Galaxy: Awesome Dance Off!",
+          "category": "SHOW",
+          "latitude": 33.806978,
+          "longitude": -117.917055,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "e9c263c4-80dc-4431-bfc9-581a0ff1f578",
+          "name": "Holiday Toy Drummers",
+          "category": "SHOW",
+          "latitude": 33.806115,
+          "longitude": -117.920878,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "6ebd8340-ab75-468d-9ec0-c1abd039426e",
+          "name": "Hollywood Backlot Stage",
+          "category": "SHOW",
+          "latitude": 33.807854,
+          "longitude": -117.917317,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "8c153230-8203-4351-bc5a-485a67527b55",
+          "name": "Hollywood Lounge",
+          "category": "RESTAURANT",
+          "latitude": 33.808119,
+          "longitude": -117.917074,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "61f87846-5771-4f57-bb30-1103dd5b6ecc",
+          "name": "Hollywood Lounge's Seasonal Novelty Release",
+          "category": "RESTAURANT",
+          "latitude": 33.808068,
+          "longitude": -117.917007,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "f2260a7a-aab1-4bf2-ac8d-8e08d865727d",
+          "name": "Hālau Hula Keali'i O Nālani & Daniel Ho",
+          "category": "SHOW",
+          "latitude": 33.807854,
+          "longitude": -117.917317,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "a1007a70-5e74-431d-a5f5-1cb4871c7699",
+          "name": "In Tlanextli Tlacopan Aztec Dancers",
+          "category": "SHOW",
+          "latitude": 33.807854,
+          "longitude": -117.917317,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "5d07a2b1-49ca-4de7-9d32-6d08edf69b08",
+          "name": "Incredicoaster",
+          "category": "RIDE",
+          "rideId": 322,
+          "latitude": 33.8046241652,
+          "longitude": -117.9207961819,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "6d876f4c-c3ff-4ae3-a2d8-d4b831e1039b",
+          "name": "Inside Out Emotional Whirlwind",
+          "category": "RIDE",
+          "rideId": 6643,
+          "latitude": 33.805154,
+          "longitude": -117.922737,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "388ad3f1-5cf5-4a9d-8d0e-6dfb817d7822",
+          "name": "Jessie's Critter Carousel",
+          "category": "RIDE",
+          "rideId": 310,
+          "latitude": 33.804635558,
+          "longitude": -117.9211482245,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "2caa3c56-1e26-45a2-a2cf-cc18a6411b7d",
+          "name": "Joy",
+          "category": "SHOW",
+          "latitude": 33.80807,
+          "longitude": -117.916777,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "c8a4b7b1-c1b2-4dfe-b73c-4e834b4a73db",
+          "name": "Jumpin' Jellyfish",
+          "category": "RIDE",
+          "rideId": 300,
+          "latitude": 33.8061414361,
+          "longitude": -117.92253033,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "644845cf-8877-4ccb-ad49-085714052386",
+          "name": "Karmagraphy",
+          "category": "SHOW",
+          "latitude": 33.807854,
+          "longitude": -117.917317,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "1214912c-de6d-4493-9344-c245357f7af6",
+          "name": "Lamplight Lounge",
+          "category": "RESTAURANT",
+          "latitude": 33.8053994053,
+          "longitude": -117.9209410699,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "2459a357-2b20-4445-8476-6a9a7e5eab54",
+          "name": "Lamplight Lounge - Boardwalk Dining",
+          "category": "RESTAURANT",
+          "latitude": 33.8053994053,
+          "longitude": -117.9209410699,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "71db9bd1-761a-421f-8f00-c0a17cce64fa",
+          "name": "Le Ballet Dembaya",
+          "category": "SHOW",
+          "latitude": 33.807854,
+          "longitude": -117.917317,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "38df151c-f563-406f-8dbc-7e824c7afc75",
+          "name": "Lucky Fortune Cookery",
+          "category": "RESTAURANT",
+          "latitude": 33.8057921835,
+          "longitude": -117.9198476908,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "7a09a2f0-e226-4f3e-86f8-2598ab67ec44",
+          "name": "Luigi's Joy to the Whirl",
+          "category": "RIDE",
+          "rideId": 13961,
+          "latitude": 33.805534,
+          "longitude": -117.918544,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "a098bd7c-f1a9-4ffb-97db-e85925509f19",
+          "name": "Magic Key Terrace - Magic Key Holder Dining",
+          "category": "RESTAURANT",
+          "latitude": 33.806621,
+          "longitude": -117.919866,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "1c955643-bdfa-4635-a5f7-f40af441b106",
+          "name": "Malaya Filipino American Dance Arts",
+          "category": "SHOW",
+          "latitude": 33.807854,
+          "longitude": -117.917317,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "dc09bb2c-b61c-4c89-84f8-d651e4bc4a2a",
+          "name": "Mari’s World",
+          "category": "SHOW",
+          "latitude": 33.8060787798,
+          "longitude": -117.9232652884,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "46097afe-a1ea-4807-93d3-14d14f36e55f",
+          "name": "Mater's Jingle Jamboree",
+          "category": "RIDE",
+          "rideId": 315,
+          "latitude": 33.8062447301,
+          "longitude": -117.9192481607,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "a4374b75-7fa4-4205-9571-02099e08944f",
+          "name": "Meet Chef Goofy",
+          "category": "SHOW",
+          "latitude": 33.807889,
+          "longitude": -117.917,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "4c570f5a-c5da-4388-9804-dd56123d18ce",
+          "name": "Meet Disney Pals on Buena Vista Street",
+          "category": "SHOW",
+          "latitude": 33.807331,
+          "longitude": -117.919167,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "f71bfc6e-2f10-40a1-bf29-a4b98c5350f4",
+          "name": "Meet the Residents of Radiator Springs in Cars Land",
+          "category": "SHOW",
+          "latitude": 33.805908,
+          "longitude": -117.918787,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "4ff553fa-008a-4d99-b6b0-30dd69d3453f",
+          "name": "Mendocino Terrace",
+          "category": "RESTAURANT",
+          "latitude": 33.806546,
+          "longitude": -117.919842,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "20634d43-a2ae-4b4f-94ea-c97b87aa0e4f",
+          "name": "Mickey's Happy Holidays",
+          "category": "SHOW",
+          "latitude": 33.806115,
+          "longitude": -117.920878,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "0d13ec6b-b0bc-44bb-a16e-bca717f555a1",
+          "name": "Midnight Hour",
+          "category": "SHOW",
+          "latitude": 33.80807,
+          "longitude": -117.916777,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "dac70470-4a37-444b-8c13-2654fc13488e",
+          "name": "Mirabel's Gifts of the Season",
+          "category": "SHOW",
+          "latitude": 33.806154,
+          "longitude": -117.922802,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "40524fba-5d84-49e7-9204-f493dbe2d5a4",
+          "name": "Monsters, Inc. Mike & Sulley to the Rescue!",
+          "category": "RIDE",
+          "rideId": 291,
+          "latitude": 33.8081215045,
+          "longitude": -117.9173246541,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "01e8d7a4-985d-470f-a47b-e67ab9560dca",
+          "name": "Mostly Kosher",
+          "category": "SHOW",
+          "latitude": 33.80807,
+          "longitude": -117.916777,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "5f74a67c-84ee-4d26-9cb8-6dbe3ec9e911",
+          "name": "Nazara",
+          "category": "SHOW",
+          "latitude": 33.807854,
+          "longitude": -117.917317,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "af195dcb-a69e-499a-b659-6751ee871f79",
+          "name": "Operation: Playtime! - featuring the Green Army Patrol",
+          "category": "SHOW",
+          "latitude": 33.804866,
+          "longitude": -117.922465,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "19dad87e-2df8-4fe2-9562-c711d464e4b7",
+          "name": "Palisades Stage",
+          "category": "SHOW",
+          "latitude": 33.80564575,
+          "longitude": -117.9214083,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "dca741a6-3472-4d4f-a9aa-7774aae81754",
+          "name": "Paradise Garden Bandstand",
+          "category": "SHOW",
+          "latitude": 33.8060787798,
+          "longitude": -117.9232652884,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "f7ff4406-5bd6-4067-9ed1-92ea1efdcc63",
+          "name": "Paradise Garden Grill",
+          "category": "RESTAURANT",
+          "latitude": 33.8061043985,
+          "longitude": -117.9233857988,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "63300b29-920f-4b26-9d6a-534fc01add26",
+          "name": "Phat Cat Swinger",
+          "category": "SHOW",
+          "latitude": 33.807854,
+          "longitude": -117.917317,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "528016ef-db24-47fa-a0f2-b6d26d61e29f",
+          "name": "Pixar Pal-A-Round - Swinging",
+          "category": "RIDE",
+          "rideId": 311,
+          "latitude": 33.8050267246,
+          "longitude": -117.922378889,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "4ca6cdbf-4c5f-45bf-b0dc-db83393ec208",
+          "name": "Pixar Pal-A-Round – Non-Swinging",
+          "category": "RIDE",
+          "rideId": 5557,
+          "latitude": 33.8050267246,
+          "longitude": -117.922378889,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "0e795417-d8c0-4ce4-b0f7-3f10c76217ba",
+          "name": "Popcorn at Grizzly Peak Airfield",
+          "category": "RESTAURANT",
+          "latitude": 33.808192,
+          "longitude": -117.920446,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "884a2e75-ef8a-4676-b65c-67320e732bb1",
+          "name": "Port of San Fransokyo Cervecería",
+          "category": "RESTAURANT",
+          "latitude": 33.805683,
+          "longitude": -117.920311,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "ca4b4068-02a7-4d98-92a6-f781ad5711d3",
+          "name": "Pym Tasting Lab",
+          "category": "RESTAURANT",
+          "latitude": 33.806723,
+          "longitude": -117.917516,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "bbfe672e-075a-477a-b066-1117cf80030c",
+          "name": "Pym Test Kitchen",
+          "category": "RESTAURANT",
+          "latitude": 33.806726,
+          "longitude": -117.917696,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "c60c768b-3461-465c-8f4f-b44b087506fc",
+          "name": "Radiator Springs Racers",
+          "category": "RIDE",
+          "rideId": 295,
+          "latitude": 33.8051689198,
+          "longitude": -117.9186152283,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "431e008b-505c-42fd-9db1-a2e4d5feae78",
+          "name": "Rita's Turbine Blenders",
+          "category": "RESTAURANT",
+          "latitude": 33.805794,
+          "longitude": -117.919981,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "eabe9d9c-8801-439e-898d-5ee0de3c6358",
+          "name": "Rosalie Elena Trio (NEW)",
+          "category": "SHOW",
+          "latitude": 33.8060787798,
+          "longitude": -117.9232652884,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "82fb3f4a-c4cf-4ba2-a69d-b469e352c00b",
+          "name": "Santa Claus at Redwood Creek Challenge Trail",
+          "category": "SHOW",
+          "latitude": 33.80681,
+          "longitude": -117.92153,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "167199e4-933e-4647-9154-75b13975eea3",
+          "name": "Schmoozies!",
+          "category": "RESTAURANT",
+          "latitude": 33.807759,
+          "longitude": -117.917651,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "4f5b28d0-b78e-482b-8e2e-1f90756d6220",
+          "name": "Silly Symphony Swings",
+          "category": "RIDE",
+          "rideId": 301,
+          "latitude": 33.8056182721,
+          "longitude": -117.9228962027,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "5cd413b8-09da-4860-bdea-a88df9fe6c0d",
+          "name": "Smokejumpers Grill",
+          "category": "RESTAURANT",
+          "latitude": 33.8079285397,
+          "longitude": -117.9196943785,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "77f205a4-d482-4d91-a5ff-71e54a086ad2",
+          "name": "Soarin’ Across America",
+          "category": "RIDE",
+          "rideId": 17129,
+          "latitude": 33.8082495017,
+          "longitude": -117.9200000105,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "8e67e2b0-9b38-42bd-83f5-5b83d056a075",
+          "name": "Son Habana",
+          "category": "SHOW",
+          "latitude": 33.8060787798,
+          "longitude": -117.9232652884,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "13bc1b70-3a42-41eb-9cb5-7fa8615af2ca",
+          "name": "Sonoma Terrace",
+          "category": "RESTAURANT",
+          "latitude": 33.8063931592,
+          "longitude": -117.9203394055,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "ceb71f40-b730-4209-80be-ef89c114dfdf",
+          "name": "Studio Catering Co.",
+          "category": "RESTAURANT",
+          "latitude": 33.807889,
+          "longitude": -117.916958,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "fa8d8dd2-b0a1-4a86-9fc4-77d15297c47d",
+          "name": "The Amanda Castro Band",
+          "category": "SHOW",
+          "latitude": 33.80807,
+          "longitude": -117.916777,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "bdb0a3ec-eb7a-41c9-918f-ccee7194743e",
+          "name": "The Amazing Spider-Man!",
+          "category": "SHOW",
+          "latitude": 33.806802,
+          "longitude": -117.918828,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "c0d66a2a-307c-4585-8c30-084e88d807db",
+          "name": "The Hive",
+          "category": "SHOW",
+          "latitude": 33.8060787798,
+          "longitude": -117.9232652884,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "dd3d0f90-8cd8-41ad-a94d-d8cd7f9595e8",
+          "name": "The Ladies of R&B and Soul",
+          "category": "SHOW",
+          "latitude": 33.80807,
+          "longitude": -117.916777,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "419fb788-8865-4832-a2ed-2facba501a5a",
+          "name": "The Light Within",
+          "category": "SHOW",
+          "latitude": 33.807854,
+          "longitude": -117.917317,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "e1fbc7a1-2cd1-4282-b373-ac11d9d9d38a",
+          "name": "The Little Mermaid - Ariel's Undersea Adventure",
+          "category": "RIDE",
+          "rideId": 316,
+          "latitude": 33.80626,
+          "longitude": -117.92108,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "0f658595-034e-44b5-86d3-fcca01219f51",
+          "name": "The Wayu Band",
+          "category": "SHOW",
+          "latitude": 33.80807,
+          "longitude": -117.916777,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "f2025b1d-0d0c-4c5e-a350-1c98c4af8250",
+          "name": "Tina and the Sounds of Celebration!",
+          "category": "SHOW",
+          "latitude": 33.80807,
+          "longitude": -117.916777,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "86ab3069-110d-49c5-a7e7-29ddf28695a6",
+          "name": "Toy Story Midway Mania!",
+          "category": "RIDE",
+          "rideId": 313,
+          "latitude": 33.804645,
+          "longitude": -117.921839,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "1b6a816a-337c-431c-8df6-72f993e15e64",
+          "name": "Warriors of Wakanda: The Disciplines of the Dora Milaje",
+          "category": "SHOW",
+          "latitude": 33.806476,
+          "longitude": -117.917839,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "2295351d-ce6b-4c04-92d5-5b416372c5b5",
+          "name": "WEB SLINGERS: A Spider-Man Adventure",
+          "category": "RIDE",
+          "rideId": 8843,
+          "latitude": 33.806651,
+          "longitude": -117.918264,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "048f854a-97d8-4295-8b7f-2575605259c6",
+          "name": "Wine Country Trattoria",
+          "category": "RESTAURANT",
+          "latitude": 33.806478,
+          "longitude": -117.919877,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "73b3de7c-e39b-4064-9b13-e109e3b684cc",
+          "name": "World of Color",
+          "category": "SHOW",
+          "latitude": 33.80564575,
+          "longitude": -117.9214083,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "895a5be5-80ec-498e-a2a6-ec42b8ff96f2",
+          "name": "World of Color - Season of Light",
+          "category": "SHOW",
+          "latitude": 33.80564575,
+          "longitude": -117.9214083,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "e46d8982-4991-4b9e-8e4a-b519d3ca6060",
+          "name": "World of Color – ONE",
+          "category": "SHOW",
+          "latitude": 33.80564575,
+          "longitude": -117.9214083,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "51e90260-c25a-42ea-aaa1-d7ddfbff69c5",
+          "name": "Yamila Guerra Cuban Latin Band",
+          "category": "SHOW",
+          "latitude": 33.8060787798,
+          "longitude": -117.9232652884,
+          "locationSource": "CURRENT_CATALOG"
+        }
+      ],
+      "missing": [],
+      "sourceEntityIds": [
+        "832fcd51-ea19-4e77-85c7-75d5843b127c"
+      ]
+    },
+    "66": {
+      "name": "Universal Studios Hollywood",
+      "points": [
+        {
+          "id": "f678aebd-228f-48ec-aced-f2abc76b335d",
+          "name": "Art the Clown's Tinsel Bar",
+          "category": "RESTAURANT",
+          "latitude": 34.13761516274651,
+          "longitude": -118.35482770087161,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "b57bfc20-b0a9-4e28-8b05-89cdf2503b35",
+          "name": "Bumblebee Man's Taco Truck",
+          "category": "RESTAURANT",
+          "latitude": 34.139466,
+          "longitude": -118.354382,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "fd8bc74e-e300-41c9-b453-327b3fcb9938",
+          "name": "City Snack Shop",
+          "category": "RESTAURANT",
+          "latitude": 34.138266,
+          "longitude": -118.355409,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "b90936bd-2242-4ea8-a5fa-ca863439965a",
+          "name": "Cletus' Chicken Shack",
+          "category": "RESTAURANT",
+          "latitude": 34.1393,
+          "longitude": -118.354,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "9270a836-3ade-47fd-bb03-432591014fe7",
+          "name": "Clown Café",
+          "category": "RESTAURANT",
+          "latitude": 34.14084615842592,
+          "longitude": -118.35708626840078,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "5a8b420c-83b2-4b89-8943-f5969bee3b86",
+          "name": "Cocina Mexicana",
+          "category": "RESTAURANT",
+          "latitude": 34.138788,
+          "longitude": -118.354981,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "e67b90a3-c4cf-405e-82cb-12bb070e82a2",
+          "name": "Despicable Delights",
+          "category": "RESTAURANT",
+          "latitude": 34.1383675,
+          "longitude": -118.3560109,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "9e507da6-9427-4d7f-b315-250a2b2dde97",
+          "name": "Despicable Me Minion Mayhem",
+          "category": "RIDE",
+          "rideId": 6045,
+          "latitude": 34.13823316,
+          "longitude": -118.35609427,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "db5e35be-6413-45f8-825b-1492f7aca173",
+          "name": "Drift & Dine at Hollywood & Dine",
+          "category": "RESTAURANT",
+          "latitude": 34.137532,
+          "longitude": -118.355026,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "aae38e41-1e52-4aeb-904d-928b9cae7efd",
+          "name": "Duff Brewery Beer Garden",
+          "category": "RESTAURANT",
+          "latitude": 34.1395,
+          "longitude": -118.3546,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "4e28afed-86ae-4995-9130-4f6713fd2fa0",
+          "name": "Día de los Muertos at Universal Plaza",
+          "category": "RESTAURANT",
+          "latitude": 34.13861517380694,
+          "longitude": -118.3552042793903,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "c919c895-6108-46ce-b322-8a41db7f7fa3",
+          "name": "Fast & Furious: Hollywood Drift",
+          "category": "RIDE",
+          "rideId": 279594675957150,
+          "latitude": 34.1390329,
+          "longitude": -118.3549731,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "e7c69919-d73f-4418-9059-5b30495f3af1",
+          "name": "Flight of the Hippogriff™",
+          "category": "RIDE",
+          "rideId": 6047,
+          "latitude": 34.1380891,
+          "longitude": -118.3537738,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "eab68bb1-12a7-400e-af71-cd4ee5cd83e5",
+          "name": "French Street Bistro",
+          "category": "RESTAURANT",
+          "latitude": 34.138828,
+          "longitude": -118.355484,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "9a706e7e-1e52-4603-b170-86c9b8243fc6",
+          "name": "Harry Potter and the Forbidden Journey™",
+          "category": "RIDE",
+          "rideId": 6048,
+          "latitude": 34.138123,
+          "longitude": -118.3536618,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "a7e266ea-f54a-4b15-9548-f4735c67bf08",
+          "name": "Hog's Head™",
+          "category": "RESTAURANT",
+          "latitude": 34.1387454,
+          "longitude": -118.3541847,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "8de92a1f-6384-4c7e-9d88-2c540caca067",
+          "name": "Holiday Frog Choir",
+          "category": "SHOW",
+          "latitude": 34.13815982279264,
+          "longitude": -118.35396743832092,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "fc423279-1727-4c6a-9c0f-ac8f39411910",
+          "name": "Isla Nu-Bar",
+          "category": "RESTAURANT",
+          "latitude": 34.140527,
+          "longitude": -118.357177,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "49592039-ceca-47a5-980a-6d73ddcc4220",
+          "name": "Jurassic Cafe",
+          "category": "RESTAURANT",
+          "latitude": 34.140527,
+          "longitude": -118.357177,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "73cc9242-3eea-4a34-8553-9aded86329dc",
+          "name": "Jurassic World - The Ride",
+          "category": "RIDE",
+          "rideId": 6049,
+          "latitude": 34.140467,
+          "longitude": -118.357079,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "dd6387d7-336a-4e28-88dc-46f7efae833b",
+          "name": "Killer Snacks",
+          "category": "RESTAURANT",
+          "latitude": 34.137473458960045,
+          "longitude": -118.35337616525713,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "65639c42-cba4-41d8-9c1d-35a27b1fdf94",
+          "name": "Krusty Burger",
+          "category": "RESTAURANT",
+          "latitude": 34.1392,
+          "longitude": -118.3544,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "b41febea-dfde-4996-b3b8-01c8fb62a842",
+          "name": "Lard Lad Donuts",
+          "category": "RESTAURANT",
+          "latitude": 34.139149,
+          "longitude": -118.354556,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "6464804c-76d3-46be-b372-4137daea9ffd",
+          "name": "Luigi's Pizza",
+          "category": "RESTAURANT",
+          "latitude": 34.13935365190646,
+          "longitude": -118.35458278410155,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "da1191d8-63b0-45eb-bccf-968b0ea4c5d8",
+          "name": "Mario Kart™: Bowser’s Challenge",
+          "category": "RIDE",
+          "rideId": 11513,
+          "latitude": 34.140820030387964,
+          "longitude": -118.35797625191395,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "e35c59c4-0552-48e6-afbd-602c736d355f",
+          "name": "Meet & Greet with Max the Dog",
+          "category": "SHOW",
+          "latitude": 34.13841307371981,
+          "longitude": -118.35529294461355,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "30b36d68-c104-4136-9096-e58a867fe0da",
+          "name": "Meet & Greet With The Grinch™",
+          "category": "SHOW",
+          "latitude": 34.13841307371981,
+          "longitude": -118.35529294461355,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "24984d0f-ee6d-4e60-a91c-3d1af9fcf973",
+          "name": "Meet Bumblebee",
+          "category": "SHOW",
+          "latitude": 34.14102732703631,
+          "longitude": -118.3567810241876,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "785793f0-2777-4b3e-bb03-e5b8a2ccc273",
+          "name": "Meet Characters from Back to the Future",
+          "category": "SHOW",
+          "latitude": 34.13756439790754,
+          "longitude": -118.35527140017427,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "79862432-f1ce-44e8-acc9-597114ce834e",
+          "name": "Meet Characters from Illumination's Despicable Me",
+          "category": "SHOW",
+          "latitude": 34.138458053856205,
+          "longitude": -118.35622003160904,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "8ff6892f-b1d8-46f1-b3cf-706dee85c105",
+          "name": "Meet Characters from The Simpsons™",
+          "category": "SHOW",
+          "latitude": 34.139358054657016,
+          "longitude": -118.35391138348709,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "482f8aa5-10b7-493a-92f8-d384427a0deb",
+          "name": "Meet Donkey",
+          "category": "SHOW",
+          "latitude": 34.13857337238463,
+          "longitude": -118.35471663363347,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "97995a5c-3932-497e-a1d9-700b190d1763",
+          "name": "Meet Dracula",
+          "category": "SHOW",
+          "latitude": 34.13802226170721,
+          "longitude": -118.35494958533558,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "349505aa-0c4f-4226-8b50-153923669e5d",
+          "name": "Meet DreamWorks Trolls",
+          "category": "SHOW",
+          "latitude": 34.138548537995035,
+          "longitude": -118.35488711752498,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "05066355-a4d7-4edf-8ee3-9f1289225c01",
+          "name": "Meet Frankenstein's Monster and His Bride",
+          "category": "SHOW",
+          "latitude": 34.13802226170721,
+          "longitude": -118.354958533558,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "a80d5b97-2da1-47f9-9c88-5b7648ed8900",
+          "name": "Meet Gabby",
+          "category": "SHOW",
+          "latitude": 34.13828759512451,
+          "longitude": -118.3547524208377,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "8c30efb2-9dba-4ec3-ab8c-309b20acf190",
+          "name": "Meet Hello Kitty®",
+          "category": "SHOW",
+          "latitude": 34.137887821741955,
+          "longitude": -118.35497674710355,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "26efceb4-64e1-4084-9f78-94e191636e60",
+          "name": "Meet King Julien",
+          "category": "SHOW",
+          "latitude": 34.13858594896454,
+          "longitude": -118.35486394735494,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "829cdfa4-94bf-4ea9-b4ad-cb3080441cb6",
+          "name": "Meet Marilyn",
+          "category": "SHOW",
+          "latitude": 34.137651367430486,
+          "longitude": -118.35520845157305,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "bf4b4ea2-68da-435d-accb-69371bf44def",
+          "name": "Meet Mario and Luigi",
+          "category": "SHOW",
+          "latitude": 34.1410142,
+          "longitude": -118.3578013,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "0963f0db-cee8-4ec2-b523-0f8cddd1366d",
+          "name": "Meet Megatron",
+          "category": "SHOW",
+          "latitude": 34.14102732703631,
+          "longitude": -118.3567810241876,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "1dbbdd0e-e39d-4782-91a8-412307ee0727",
+          "name": "Meet Optimus Prime",
+          "category": "SHOW",
+          "latitude": 34.14102732703631,
+          "longitude": -118.3567810241876,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "a0ebecdf-2760-437f-830e-8ca0accd6865",
+          "name": "Meet Princess Peach",
+          "category": "SHOW",
+          "latitude": 34.1411918,
+          "longitude": -118.3576072,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "dc47fba8-19ed-4015-b2d7-3af958d82cc9",
+          "name": "Meet Scooby-Doo and the Mystery Gang",
+          "category": "SHOW",
+          "latitude": 34.13807593963227,
+          "longitude": -118.35514998836337,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "ce037d55-3d5a-40d9-9b13-a88c51d0c5fb",
+          "name": "Meet Shrek and Fiona",
+          "category": "SHOW",
+          "latitude": 34.13856101855887,
+          "longitude": -118.35489639997266,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "4cc20f4e-35c7-419e-afc9-28d548020bdf",
+          "name": "Meet Snowball",
+          "category": "SHOW",
+          "latitude": 34.13838028801793,
+          "longitude": -118.35576706478426,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "f7c231cc-53fa-4a9e-a010-a7fe21133462",
+          "name": "Meet Toad",
+          "category": "SHOW",
+          "latitude": 34.141204,
+          "longitude": -118.357554,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "d4a12a5a-4a82-48ee-bc3f-6a19110ad6dc",
+          "name": "Mel’s Diner",
+          "category": "RESTAURANT",
+          "latitude": 34.13855829,
+          "longitude": -118.35546521,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "90012709-3f06-49d3-a536-d39da2a8a408",
+          "name": "Minion Cafe",
+          "category": "RESTAURANT",
+          "latitude": 34.1385108660412,
+          "longitude": -118.35633303741609,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "0c647db8-2ada-4076-b1c0-13b8b554fc5d",
+          "name": "Moe's Tavern",
+          "category": "RESTAURANT",
+          "latitude": 34.1393,
+          "longitude": -118.3542,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "2634e664-4fc5-4e9e-8c49-58007722fbf5",
+          "name": "Mulligan's Irish Pub",
+          "category": "RESTAURANT",
+          "latitude": 34.138346,
+          "longitude": -118.356036,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "59a4661e-f729-403a-9825-eff954973c3f",
+          "name": "Mummy Eats",
+          "category": "RESTAURANT",
+          "latitude": 34.140578,
+          "longitude": -118.35664,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "cbd2fb11-e927-4e50-b2e7-559e00a7034d",
+          "name": "Ozzy's Bar",
+          "category": "RESTAURANT",
+          "latitude": 34.140496074757095,
+          "longitude": -118.3574129473754,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "412cb492-3f65-4922-8b5d-7139e6bb617c",
+          "name": "Palace Deli & Market",
+          "category": "RESTAURANT",
+          "latitude": 34.138387,
+          "longitude": -118.355518,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "e5de6511-9d6c-4d74-a54b-013354168300",
+          "name": "Panda Express",
+          "category": "RESTAURANT",
+          "latitude": 34.140931,
+          "longitude": -118.357139,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "01f65c90-8946-4a18-89cc-abe3bdf8466b",
+          "name": "Phineas Q. Butterfat's Ice Cream",
+          "category": "RESTAURANT",
+          "latitude": 34.1392704,
+          "longitude": -118.3546413,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "67528801-63ab-474f-84b5-0da4a93b5db1",
+          "name": "Post Office Charity Activity",
+          "category": "SHOW",
+          "latitude": 34.138575304035356,
+          "longitude": -118.35531463689613,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "5de642f3-389c-460b-94f2-6d7ce92fc493",
+          "name": "Power Up Cafe",
+          "category": "RESTAURANT",
+          "latitude": 34.1380464,
+          "longitude": -118.3547493,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "01b6ad76-93a5-46f2-b3d9-6121ab024326",
+          "name": "Raptor Encounter",
+          "category": "SHOW",
+          "latitude": 34.14023745618051,
+          "longitude": -118.35654465814534,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "8215f2cf-6356-421d-80fa-0e9b26f57bcd",
+          "name": "Revenge of the Mummy – The Ride",
+          "category": "RIDE",
+          "rideId": 6050,
+          "latitude": 34.140642,
+          "longitude": -118.356795,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "07e20279-c553-49dc-b6e0-8b4e099e958b",
+          "name": "Silly Swirly",
+          "category": "RIDE",
+          "rideId": 14926,
+          "latitude": 34.1387454,
+          "longitude": -118.3565712,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "04cff0f6-0792-47eb-9126-667c645f0039",
+          "name": "Starbucks",
+          "category": "RESTAURANT",
+          "latitude": 34.140749,
+          "longitude": -118.35682,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "52ec8755-226d-45e3-885f-05f33b5e88a7",
+          "name": "Starbucks",
+          "category": "RESTAURANT",
+          "latitude": 34.138009,
+          "longitude": -118.355147,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "0bd4f913-3288-4ca2-90e3-a65c82d7f666",
+          "name": "Storytime and Meet & Greet with Cindy-Lou Who",
+          "category": "SHOW",
+          "latitude": 34.138436157894375,
+          "longitude": -118.35532393358862,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "eb2b2b50-e929-4294-a6f5-e7ffb19716d5",
+          "name": "Strolling Characters",
+          "category": "SHOW",
+          "latitude": 34.1384489824331,
+          "longitude": -118.3551465217063,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "30430565-92f2-43e3-ade8-d1fa7e48cb15",
+          "name": "Studio Cafe",
+          "category": "RESTAURANT",
+          "latitude": 34.141087,
+          "longitude": -118.356956,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "c9c2c723-1ae4-492a-942b-b3d80d02062a",
+          "name": "Studio Scoop",
+          "category": "RESTAURANT",
+          "latitude": 34.140865,
+          "longitude": -118.356763,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "513ae5d3-477d-4d95-82a1-f4ac99678a8d",
+          "name": "Studio Tour",
+          "category": "RIDE",
+          "rideId": 6051,
+          "latitude": 34.138685,
+          "longitude": -118.35293,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "68b0a516-0869-4dc3-8eb1-42e46c1570ed",
+          "name": "Suds McDuff's Hot Dogs",
+          "category": "RESTAURANT",
+          "latitude": 34.139354,
+          "longitude": -118.3545,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "30449b4c-693f-48b9-935f-785c4fc6707e",
+          "name": "SUPER NINTENDO WORLD™ Popcorn and Drink Cart",
+          "category": "RESTAURANT",
+          "latitude": 34.14103501874658,
+          "longitude": -118.35746790603433,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "1c510c75-a5bd-412a-8ea0-233b404bebdc",
+          "name": "The Fah-Who 4 A's",
+          "category": "SHOW",
+          "latitude": 34.13861826616161,
+          "longitude": -118.3551899062714,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "c9d54307-d124-416c-bd37-abc2b7d25618",
+          "name": "The Magic of Christmas at Hogwarts™ Castle",
+          "category": "SHOW",
+          "latitude": 34.13813,
+          "longitude": -118.3537,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "cc17465b-4ee2-49ef-b0bc-3065ecae28f7",
+          "name": "The Secret Life of Pets: Off the Leash",
+          "category": "RIDE",
+          "rideId": 7332,
+          "latitude": 34.138241,
+          "longitude": -118.355945,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "225f5fbf-3e7e-4fca-a94a-4a3a747c5103",
+          "name": "The Simpsons Ride™",
+          "category": "RIDE",
+          "rideId": 6053,
+          "latitude": 34.139487,
+          "longitude": -118.353919,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "29e4f283-c421-41e7-b56d-2ffee9c37c96",
+          "name": "The Tree Lot Craft Area",
+          "category": "SHOW",
+          "latitude": 34.138547090089816,
+          "longitude": -118.35495903840705,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "e34b1ac3-79c9-41d8-aeb7-6ee93df4532f",
+          "name": "Three Broomsticks™",
+          "category": "RESTAURANT",
+          "latitude": 34.1387454,
+          "longitude": -118.3541847,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "78a6fe7a-921f-444e-9b3d-833efd084c6f",
+          "name": "Toadstool Cafe™",
+          "category": "RESTAURANT",
+          "latitude": 34.1410412,
+          "longitude": -118.3580317,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "2f6f1b8f-d420-4096-8975-fcccfd7fc74c",
+          "name": "TRANSFORMERS™: The Ride-3D",
+          "category": "RIDE",
+          "rideId": 6055,
+          "latitude": 34.14127,
+          "longitude": -118.356849,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "e3a5690d-3261-4119-81b1-04a891110e74",
+          "name": "Tree Lighting and Winter Snowfall",
+          "category": "SHOW",
+          "latitude": 34.138626602094035,
+          "longitude": -118.35507757123673,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "31733d97-622a-418c-bdf4-04558419f6ab",
+          "name": "Triwizard Spirit Rally",
+          "category": "SHOW",
+          "latitude": 34.13815835394636,
+          "longitude": -118.35399471529436,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "9fea9496-3d2d-46ab-8d5e-b4ffda54ea11",
+          "name": "Universal Tower Snack Bar",
+          "category": "RESTAURANT",
+          "latitude": 34.1381814,
+          "longitude": -118.3551419,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "3ee11862-1f2b-4a4f-8abd-9b96bc9e3787",
+          "name": "WaterWorld",
+          "category": "SHOW",
+          "latitude": 34.137142,
+          "longitude": -118.354626,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "e9bdd34c-f5d8-4a96-b908-f754108f0f63",
+          "name": "Who-bilicious Treats",
+          "category": "RESTAURANT",
+          "latitude": 34.13836236754587,
+          "longitude": -118.35497983166398,
+          "locationSource": "CURRENT_CATALOG"
+        }
+      ],
+      "missing": [],
+      "sourceEntityIds": [
+        "bc4005c5-8c7e-41d7-b349-cdddf1796427"
       ]
     }
   }
