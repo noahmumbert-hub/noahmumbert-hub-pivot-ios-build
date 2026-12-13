@@ -1,23 +1,25 @@
 # PIVOT SideStore updates
 
-Add this source in SideStore → Sources → +:
+In SideStore, open Sources, tap **+** and add this URL.
 
 https://raw.githubusercontent.com/noahmumbert-hub/noahmumbert-hub-pivot-ios-build/ipa-builds/source.json
 
-Current update: **1.18.14 / build 100.411.1**, iOS 17.0+.
+**1.19.0 / build 100.458.1**, iOS 17.0+.
 
-If a ride closes or its posted wait rises at least 15 minutes above your saved wait, Plan lets you compare waits, walking time and the impact on your next fixed stop. Choose Keep my plan or tap Swap next stop. Undo restores the previous order without losing new completions.
+Find parks by photo or search for a city. Waits, Plan, Shows and Map now share the same layout and controls.
 
-Plan protects your must-dos, lunch, shows, return windows and departure time. If no swap fits, it explains why. When service drops, saved waits are labeled and your ride order stays put.
+Open a ride to see its current wait, recent wait history, ride stats and rider requirements. Tap the artwork to zoom, star a favorite for Plan or share the ride with a friend.
 
-IPA SHA-256: `e35d4ff7a17063437a5afe9bc5e8e6a54209609e3806a1e6147814a3ff105a82`. [Tested build](https://github.com/noahmumbert-hub/noahmumbert-hub-pivot-ios-build/actions/runs/48914170653).
+Update in place to keep your saved plans, favorites and downloaded artwork.
+
+SHA-256 `274f59deb226076f61d8b1f21ea4f619e4b20467a6e7c69c4a082cf273b83dab`. [Tested build](https://github.com/noahmumbert-hub/noahmumbert-hub-pivot-ios-build/actions/runs/49031370833).
 The unsigned IPA preserves `com.noahmumbert.PIVOT` and its Live Activity extension.
-Install as an update using the same signing identity; keep the existing app installed to retain saved data.
+Install as an update using the same signing identity. Keep the existing app installed to retain saved data.
 Native unit and simulator UI tests passed for this build. Physical SideStore installation remains untested.
-This update contains native changes; installing it does not deploy backend fixes.
+Backend updates are released separately.
 
 This branch hosts downloads permanently, independently of expiring Actions artifacts.
-The source URL remains constant; IPA URLs are pinned to immutable Git commits.
+The source URL stays the same. Each IPA URL points to an immutable Git commit.
 The old 1.13.0 file is retained for history but is not listed in the source.
 
 ## Publish a future update

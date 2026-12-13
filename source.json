@@ -7,8 +7,8 @@
   "localizedDescription": "PIVOT updates for SideStore. Uses the existing PIVOT app identity.",
   "website": "https://github.com/noahmumbert-hub/noahmumbert-hub-pivot-ios-build",
   "websiteURL": "https://github.com/noahmumbert-hub/noahmumbert-hub-pivot-ios-build",
-  "iconURL": "https://raw.githubusercontent.com/noahmumbert-hub/noahmumbert-hub-pivot-ios-build/fc335a4d6241f8d2eca195be1aa36747739f1e18/icon.png",
-  "tintColor": "70DFC0",
+  "iconURL": "https://raw.githubusercontent.com/noahmumbert-hub/noahmumbert-hub-pivot-ios-build/0ff14ed6920d3c7f1a081f7abf92f33fb9d84992/icon.png",
+  "tintColor": "78E3BF",
   "apps": [
     {
       "name": "PIVOT",
@@ -16,14 +16,23 @@
       "developerName": "Noah Mumbert",
       "subtitle": "Theme park companion",
       "localizedDescription": "Park wait times, ride status, weather observations, planning, shows and Live Activities.",
-      "iconURL": "https://raw.githubusercontent.com/noahmumbert-hub/noahmumbert-hub-pivot-ios-build/fc335a4d6241f8d2eca195be1aa36747739f1e18/icon.png",
-      "tintColor": "70DFC0",
-      "version": "1.18.14",
-      "versionDate": "2026-12-12T10:41:03Z",
-      "versionDescription": "If a ride closes or its posted wait rises at least 15 minutes above your saved wait, Plan lets you compare waits, walking time and the impact on your next fixed stop. Choose Keep my plan or tap Swap next stop. Undo restores the previous order without losing new completions.\n\nPlan protects your must-dos, lunch, shows, return windows and departure time. If no swap fits, it explains why. When service drops, saved waits are labeled and your ride order stays put.",
-      "downloadURL": "https://raw.githubusercontent.com/noahmumbert-hub/noahmumbert-hub-pivot-ios-build/fc335a4d6241f8d2eca195be1aa36747739f1e18/PIVOT-1.18.14-100.411.1.ipa",
-      "size": 8748659,
+      "iconURL": "https://raw.githubusercontent.com/noahmumbert-hub/noahmumbert-hub-pivot-ios-build/0ff14ed6920d3c7f1a081f7abf92f33fb9d84992/icon.png",
+      "tintColor": "78E3BF",
+      "version": "1.19.0",
+      "versionDate": "2026-12-13T02:39:33Z",
+      "versionDescription": "Find parks by photo or search for a city. Waits, Plan, Shows and Map now share the same layout and controls.\n\nOpen a ride to see its current wait, recent wait history, ride stats and rider requirements. Tap the artwork to zoom, star a favorite for Plan or share the ride with a friend.\n\nUpdate in place to keep your saved plans, favorites and downloaded artwork.",
+      "downloadURL": "https://raw.githubusercontent.com/noahmumbert-hub/noahmumbert-hub-pivot-ios-build/0ff14ed6920d3c7f1a081f7abf92f33fb9d84992/PIVOT-1.19.0-100.458.1.ipa",
+      "size": 9286338,
       "versions": [
+        {
+          "version": "1.19.0",
+          "buildVersion": "100.458.1",
+          "date": "2026-12-13T02:39:33Z",
+          "localizedDescription": "Find parks by photo or search for a city. Waits, Plan, Shows and Map now share the same layout and controls.\n\nOpen a ride to see its current wait, recent wait history, ride stats and rider requirements. Tap the artwork to zoom, star a favorite for Plan or share the ride with a friend.\n\nUpdate in place to keep your saved plans, favorites and downloaded artwork.",
+          "downloadURL": "https://raw.githubusercontent.com/noahmumbert-hub/noahmumbert-hub-pivot-ios-build/0ff14ed6920d3c7f1a081f7abf92f33fb9d84992/PIVOT-1.19.0-100.458.1.ipa",
+          "size": 9286338,
+          "minOSVersion": "17.0"
+        },
         {
           "version": "1.18.14",
           "buildVersion": "100.411.1",
