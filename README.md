@@ -1,6 +1,6 @@
 # PIVOT iOS builds
 
-**PIVOT 1.19.1** adds Disneyland, Disney California Adventure and Universal Studios Hollywood to the park browser, Waits, Plan, Shows and Map. See the [release notes](docs/pivot-1.19.1-notes.txt), [dashboard walkthrough](docs/dashboard-review.md) and [Plan checks](docs/plan-next-stop.md). The [SideStore source](https://raw.githubusercontent.com/noahmumbert-hub/noahmumbert-hub-pivot-ios-build/ipa-builds/source.json) lists the latest published build.
+**PIVOT 1.19.2** uses shared park history for hourly wait predictions, even on a first visit. Ride information shows the last sampled day’s low and recent confirmed reopenings. The 35-park catalog from 1.19.1 is preserved. See the [release notes](docs/pivot-1.19.2-notes.txt), [dashboard walkthrough](docs/dashboard-review.md) and [Plan checks](docs/plan-next-stop.md). The [SideStore source](https://raw.githubusercontent.com/noahmumbert-hub/noahmumbert-hub-pivot-ios-build/ipa-builds/source.json) lists the latest published build.
 
 Public iOS source and GitHub-hosted macOS builds for installing PIVOT through
 SideStore. The web application, backend implementation, and private repository
@@ -9,7 +9,7 @@ history are not included here. The app uses the existing PIVOT backend.
 ## Build an IPA
 
 1. Open **Actions → Build SideStore IPA → Run workflow**.
-2. Select `release/pivot-ios-1.19.1` and the `all` scope. Wait for all three iPhone checks and the archive to finish successfully.
+2. Select `release/pivot-ios-1.19.2` and the `all` scope. Wait for all three iPhone checks and the archive to finish successfully.
 3. Download the **PIVOT-SideStore** artifact at the bottom of the run page.
 4. Extract the downloaded ZIP. It contains an `.ipa`, `SHA256SUMS`, and
    `build-info.json` identifying the source commit and app version.
@@ -30,7 +30,7 @@ public, although GitHub may require login to download Actions artifacts.
 ## Build from a cloud chat
 
 ```bash
-gh workflow run build-ipa.yml --repo noahmumbert-hub/noahmumbert-hub-pivot-ios-build --ref release/pivot-ios-1.19.1 -f scope=all
+gh workflow run build-ipa.yml --repo noahmumbert-hub/noahmumbert-hub-pivot-ios-build --ref release/pivot-ios-1.19.2 -f scope=all
 gh run list --repo noahmumbert-hub/noahmumbert-hub-pivot-ios-build --workflow build-ipa.yml
 gh run download RUN_ID --repo noahmumbert-hub/noahmumbert-hub-pivot-ios-build --name ARTIFACT_NAME
 ```

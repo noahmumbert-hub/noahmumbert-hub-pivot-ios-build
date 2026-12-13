@@ -922,7 +922,7 @@ final class PIVOTUITests: XCTestCase {
     }
 
     func testObservedWaitDotsKeepEveryValueAndOpenLowestWaitForecast() {
-        let app = rootFixture(["--reference-ui-park=5", "--ride-history-ui-test", "--ride-history-supported"])
+        let app = rootFixture(["--reference-ui-park=5", "--ride-history-ui-test", "--shared-wait-history"])
         let search = app.textFields["Ride search"]
         reveal(search, in: app); search.tap(); search.typeText("Guardians\n")
         let history = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Recent observed waits'")).firstMatch
@@ -940,6 +940,9 @@ final class PIVOTUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["wait-sample-row-10916-4"].label.contains("0 min"), "A supplied zero is preserved")
         let lowest = app.staticTexts["ride-lowest-wait-window"]
         reveal(lowest, in: app); XCTAssertTrue(lowest.label.contains("about 10 min"))
+        let evidence = app.staticTexts["lowest-wait-shared-history"]
+        reveal(evidence, in: app)
+        XCTAssertTrue(evidence.label.contains("7 previous days"), "Works from the collector with no device history")
         screenshot("Supported lowest wait prediction beside observed history", app: app)
         let hourly = app.buttons["ride-history-hourly-estimates"]
         reveal(hourly, in: app); hourly.tap()
@@ -4304,7 +4307,7 @@ final class PIVOTUITests: XCTestCase {
         app.tabBars.buttons["More"].tap()
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Settings'")).firstMatch.tap()
         XCTAssertEqual(app.buttons["accent-purple"].value as? String, "Selected")
-        let version = app.staticTexts["PIVOT 1.19.1"]
+        let version = app.staticTexts["PIVOT 1.19.2"]
         reveal(version, in: app)
         XCTAssertTrue(version.exists)
         let build = app.staticTexts["PIVOT build number"]

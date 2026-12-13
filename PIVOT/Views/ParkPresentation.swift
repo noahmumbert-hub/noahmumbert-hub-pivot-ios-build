@@ -396,6 +396,14 @@ enum ReferenceParkUITestFixture {
             if ProcessInfo.processInfo.arguments.contains("--ride-history-ui-test") {
                 ride["waitHistory"] = historySamples(at: now)
             }
+            if ProcessInfo.processInfo.arguments.contains("--shared-wait-history"), index == 0 {
+                let t = now.timeIntervalSince1970
+                let forecastPoint: [String: Any] = ["start": t + 600, "end": t + 3600, "minutes": 10,
+                    "lower": 5, "upper": 25, "days": 7, "sameWeekday": false, "crowdAdjusted": false,
+                    "latestObservationAt": t - 86400, "correctionMinutes": 0, "scoredDays": 2]
+                let model: [String: Any] = ["generatedAt": t - 7200, "observedDays": 10, "points": [forecastPoint]]
+                ride["learning"] = ["parkId": park.id, "rideId": point.rideId!, "waitForecast": model] as [String: Any]
+            }
             if park == .magicKingdom && point.rideId == 138 &&
                 ProcessInfo.processInfo.arguments.contains("--ride-detail-review") {
                 ride["land"] = "Tomorrowland"

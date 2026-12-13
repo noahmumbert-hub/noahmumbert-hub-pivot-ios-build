@@ -52,6 +52,73 @@ final class NativeWaitForecastTests: XCTestCase {
     }
 
     @MainActor
+    func testSharedForecastWinsOnFirstLaunchAndDoesNotDoubleCountLocalHistory() throws {
+        let json = """
+        {"parkId":6,"rideId":1,"waitForecast":{"generatedAt":"2026-10-13T08:00:00.000Z","observedDays":16,
+         "points":[{"start":"2026-10-13T14:00:00Z","end":"2026-10-13T15:00:00Z","minutes":35,
+         "lower":20,"upper":50,"days":4,"sameWeekday":true,"crowdAdjusted":false,
+         "latestObservationAt":"2026-10-06T14:55:00Z","correctionMinutes":0,"scoredDays":0},
+         {"start":"2026-10-13T16:00:00Z","end":"2026-10-13T17:00:00Z","minutes":15,
+         "lower":10,"upper":35,"days":12,"sameWeekday":false,"crowdAdjusted":false,
+         "latestObservationAt":"2026-10-12T16:55:04.123Z","correctionMinutes":-5,"scoredDays":6}]},
+         "lastLow":{"at":"2026-10-12T14:30:00Z","minutes":0,"samples":14},"reopeningCount":5,
+         "latestReopenings":[{"reopenedAt":"2026-10-12T16:05:00Z","confirmedAt":"2026-10-12T16:11:00Z","kind":"WEATHER"}]}
+        """
+        func shared(_ value: String) throws -> SharedRideLearning {
+            try PivotAPIClient.makeDecoder().decode(SharedRideLearning.self, from: Data(value.utf8))
+        }
+        var snapshot = try liveSnapshot()
+        snapshot.rides[0].learning = try shared(json)
+        func resolve(_ history: WaitLearningHistory = WaitLearningHistory(), failed: Bool = false) -> LowestWaitPrediction {
+            LowestWaitPrediction.resolve(history: history, rideID: 1, park: park, hours: hours(),
+                snapshot: snapshot, failed: failed, now: now)
+        }
+        let result = resolve()
+        XCTAssertEqual(result, resolve(seeded()))
+        XCTAssertEqual(result.points.map(\.minutes), [35, 15])
+        XCTAssertEqual(result.points.first?.start, now)
+        XCTAssertEqual(result.window?.start, date("2026-10-13T16:00:00Z"))
+        XCTAssertEqual(result.window?.days, 12)
+        XCTAssertEqual(result.window?.correctionMinutes, -5)
+        XCTAssertEqual(result.window?.scoredDays, 6)
+        XCTAssertEqual(result.window?.shared, true)
+        let learning = try XCTUnwrap(snapshot.rides[0].learning)
+        XCTAssertEqual(learning.lastLow?.minutes, 0)
+        XCTAssertEqual(learning.confirmed(park: 6, ride: 1, at: now).first?.reopenedAt, date("2026-10-12T16:05:00Z"))
+        XCTAssertTrue(learning.confirmed(park: 7, ride: 1, at: now).isEmpty)
+        XCTAssertTrue(learning.confirmed(park: 6, ride: 1, at: date("2026-10-12T16:05:00Z")).isEmpty)
+        XCTAssertNil(resolve(failed: true).window)
+        snapshot.rides[0].reopenPending = true
+        XCTAssertNil(resolve().window)
+        snapshot.rides[0].reopenPending = false
+        for (old, new) in [("\"parkId\":6", "\"parkId\":5"), ("\"rideId\":1", "\"rideId\":2"),
+                           ("\"days\":12", "\"days\":2"), ("\"lower\":10", "\"lower\":40"),
+                           ("\"scoredDays\":6", "\"scoredDays\":1"), ("16:00:00Z", "14:30:00Z"),
+                           ("2026-10-12T16", "2026-10-14T16"), ("08:00:00.000Z", "bad-date")] {
+            snapshot.rides[0].learning = try shared(json.replacingOccurrences(of: old, with: new))
+            XCTAssertNil(resolve(seeded()).window, "Reject invalid shared estimates without mixing in local data")
+        }
+    }
+
+    @MainActor
+    func testUnavailableSharedHistoryDoesNotBreakTheLiveRideOrClaimLocalDays() throws {
+        let blocks: [Any] = ["unexpected", ["parkId": 6, "rideId": 1, "waitForecast": ["observedDays": 1,
+                            "generatedAt": now.timeIntervalSince1970, "points": []] as [String: Any]] as [String: Any]]
+        for block in blocks {
+            let snapshot = try liveSnapshot { payload in
+                var rides = payload["rides"] as! [[String: Any]]
+                rides[0]["learning"] = block
+                payload["rides"] = rides
+            }
+            XCTAssertEqual(snapshot.rides[0].waitTime, 20)
+            let result = LowestWaitPrediction.resolve(history: seeded(), rideID: 1, park: park,
+                hours: hours(), snapshot: snapshot, failed: false, now: now)
+            XCTAssertNil(result.window)
+            XCTAssertTrue(result.points.isEmpty)
+        }
+    }
+
+    @MainActor
     func testLowestWaitSummaryUsesSupportedWindowAndWithholdsUnavailableStates() throws {
         let snapshot = try liveSnapshot()
         func resolve(_ value: LiveParkSnapshot?, failed: Bool = false, history: WaitLearningHistory? = nil,

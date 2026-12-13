@@ -93,7 +93,7 @@ struct NativeParkCrowdBrowser: View {
                     } label: {
                         Label(store.isCrowdLoading(for: park) ? "Checking park…" : "Refresh this park", systemImage: "arrow.clockwise")
                     }.disabled(store.isCrowdLoading(for: park)).tint(Color.pivotMint)
-                    Text("PIVOT learns from this device’s fresh park observations and recent wait history while you use the app. Open different parks here to build their histories. Future dates use previous observed days; holidays, events, weather, and ride capacity can change the result.")
+                    Text("Crowd comparisons use the parks and days saved on this device. Ride forecasts use shared park history collected even when the app is closed. Events, weather and ride capacity can change waits.")
                         .font(.caption).foregroundStyle(Color.pivotMuted)
                     Text("All parks").font(.title3.weight(.semibold))
                     TextField("Search parks", text: $search).textFieldStyle(.roundedBorder)
@@ -426,7 +426,15 @@ private struct WaitPredictionEvidence: View {
                 Text("History last observed \(ParkTimeFormatter.dateTime(latest, timeZone: timeZone)).")
                     .accessibilityIdentifier("lowest-wait-history-time")
             }
-            Text("Based on observations saved on this device\(point.crowdAdjusted ? " and today’s posted-wait crowd pressure" : "; no current crowd adjustment"). Waits can change with weather, events, and operations.")
+            if point.shared {
+                Text("PIVOT collects posted waits in the background. This hour uses \(point.days) previous days of shared ride history.")
+                    .accessibilityIdentifier("lowest-wait-shared-history")
+                if point.correctionMinutes != 0 {
+                    Text("Adjusted \(point.correctionMinutes > 0 ? "+" : "")\(point.correctionMinutes) min after comparing forecasts with posted waits on \(point.scoredDays) days.")
+                }
+            } else {
+                Text("Based on observations saved on this device. The shared forecast is unavailable.")
+            }
         }
         .font(.caption2).foregroundStyle(Color.pivotMuted)
         .fixedSize(horizontal: false, vertical: true)

@@ -309,6 +309,10 @@ struct RideDetailContent: View {
                     if let details = ride.details { RideInformationView(details: details) }
                     NativeWaitHistoryView(ride: ride, timeZone: timeZone, initiallyExpanded: true)
                         .pivotCard(padding: PivotLayout.gutter)
+                    if let learning = ride.learning, let park = store.selectedPark,
+                       learning.parkId == park.id, learning.rideId == ride.id {
+                        RecordedRideHistory(learning: learning, park: park, ride: ride.id)
+                    }
                     credits
                 }
                 .frame(width: width, alignment: .leading)
@@ -519,5 +523,47 @@ struct RideDetailContent: View {
                 .font(.subheadline.weight(.medium)).foregroundStyle(Color.pivotMuted)
         }
         .disclosureGroupStyle(PivotDisclosureStyle(identifier: "ride-credits-toggle"))
+    }
+}
+
+private struct RecordedRideHistory: View {
+    let learning: SharedRideLearning
+    let park: FloridaPark
+    let ride: Int
+
+    var body: some View {
+        let now = Date()
+        let reopenings = learning.confirmed(park: park.id, ride: ride, at: now)
+        let low = learning.lastLow.flatMap { value in
+            value.at < now && value.samples > 0 && (0...1440).contains(value.minutes) ? value : nil
+        }
+        if low != nil || !reopenings.isEmpty {
+            VStack(alignment: .leading, spacing: 10) {
+                PivotSectionTitle("Recorded by PIVOT")
+                if let low {
+                    Text("Lowest posted wait on the last sampled day")
+                        .font(.subheadline.weight(.semibold))
+                    Text("\(low.minutes) min · \(ParkTimeFormatter.dateTime(low.at, timeZone: park.timeZone))")
+                    Text("From \(low.samples) \(low.samples == 1 ? "reading" : "readings"). Waits between checks can differ.")
+                        .font(.caption).foregroundStyle(Color.pivotMuted)
+                }
+                if let count = learning.reopeningCount, !reopenings.isEmpty {
+                    if low != nil { Divider() }
+                    Text("\(count) confirmed \(count == 1 ? "reopening" : "reopenings")")
+                        .font(.subheadline.weight(.semibold))
+                    ForEach(reopenings) { event in
+                        Text(ParkTimeFormatter.dateTime(event.reopenedAt, timeZone: park.timeZone))
+                            .monospacedDigit()
+                    }
+                    Text("Most recent returns to service in park time. A second open check confirms each recorded time.")
+                        .font(.caption).foregroundStyle(Color.pivotMuted)
+                }
+            }
+            .font(.subheadline)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityIdentifier("shared-ride-history-\(ride)")
+            .pivotCard(padding: PivotLayout.gutter)
+        }
     }
 }

@@ -1,0 +1,5 @@
+See the lowest predicted wait on your first visit. PIVOT now uses shared posted waits that it collects even when the app is closed. Each predicted hour needs readings from at least three previous days.
+
+Open ride information to see the last sampled day’s lowest posted wait and recent confirmed reopenings. Forecasts are estimates and can change as new observations come in.
+
+Update in place to keep your favorites, plans and downloaded artwork. Includes Disneyland, Disney California Adventure and Universal Studios Hollywood.

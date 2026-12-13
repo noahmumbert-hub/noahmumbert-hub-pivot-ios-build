@@ -632,6 +632,8 @@ struct LiveRide: Codable, Identifiable, Sendable {
     var operatingWindow: AttractionOperatingWindow?
     /// Real timestamped API observations; legacy trend values have no timestamps.
     var waitHistory: [WaitHistorySample]? = nil
+    /// Computed by the park collector, including for devices with no local history.
+    var learning: SharedRideLearning? = nil
 
     var isRadarDown: Bool {
         status == .down && radarEligible

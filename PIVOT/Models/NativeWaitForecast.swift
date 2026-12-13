@@ -23,7 +23,84 @@ struct WaitForecastPoint: Identifiable, Equatable, Sendable {
     let sameWeekday: Bool
     let crowdAdjusted: Bool
     var latestObservationAt: Date? = nil
+    var shared = false
+    var correctionMinutes = 0
+    var scoredDays = 0
     var id: Date { start }
+}
+
+/// Only the small, scored forecast and recent confirmations travel with a live
+/// ride. Raw observations and training stay on the server. A malformed extension
+/// must never prevent decoding the live wait or a reopening forecast.
+struct SharedRideLearning: Codable, Sendable {
+    struct Point: Codable, Sendable {
+        let start, end, latestObservationAt: Date
+        let minutes, lower, upper, days, correctionMinutes, scoredDays: Int
+        let sameWeekday, crowdAdjusted: Bool
+    }
+    struct Forecast: Codable, Sendable {
+        let generatedAt: Date
+        let observedDays: Int
+        let points: [Point]
+    }
+    struct Reopening: Codable, Sendable, Identifiable {
+        let reopenedAt, confirmedAt: Date
+        let kind: String
+        var id: Date { reopenedAt }
+    }
+    struct ObservedLow: Codable, Sendable {
+        let at: Date
+        let minutes, samples: Int
+    }
+    let parkId, rideId: Int?
+    let waitForecast: Forecast?
+    let lastLow: ObservedLow?
+    let reopeningCount: Int?
+    let latestReopenings: [Reopening]?
+
+    enum CodingKeys: String, CodingKey { case parkId, rideId, waitForecast, lastLow, reopeningCount, latestReopenings }
+    init(from decoder: Decoder) throws {
+        let fields = try? decoder.container(keyedBy: CodingKeys.self)
+        parkId = try? fields?.decode(Int.self, forKey: .parkId)
+        rideId = try? fields?.decode(Int.self, forKey: .rideId)
+        waitForecast = try? fields?.decode(Forecast.self, forKey: .waitForecast)
+        lastLow = try? fields?.decode(ObservedLow.self, forKey: .lastLow)
+        reopeningCount = try? fields?.decode(Int.self, forKey: .reopeningCount)
+        latestReopenings = try? fields?.decode([Reopening].self, forKey: .latestReopenings)
+    }
+
+    func confirmed(park: Int?, ride: Int, at now: Date) -> [Reopening] {
+        guard let park, parkId == park, rideId == ride, let list = latestReopenings,
+              list.count <= 3, let count = reopeningCount, count >= list.count,
+              Set(list.map(\.reopenedAt)).count == list.count else { return [] }
+        return list.filter { $0.reopenedAt <= $0.confirmedAt && $0.confirmedAt <= now.addingTimeInterval(120) }
+            .sorted { $0.reopenedAt > $1.reopenedAt }
+    }
+
+    func remaining(park: FloridaPark, ride: Int, period: ParkHoursPeriod?, at now: Date) -> [WaitForecastPoint] {
+        guard parkId == park.id, rideId == ride, let forecast = waitForecast, let period,
+              forecast.generatedAt <= now.addingTimeInterval(120),
+              forecast.generatedAt >= period.openingTime.addingTimeInterval(-86_400),
+              (0...56).contains(forecast.observedDays), forecast.points.count <= 25 else { return [] }
+        var result: [WaitForecastPoint] = []
+        var previousEnd = period.openingTime
+        for p in forecast.points {
+            guard p.start >= previousEnd, p.end <= period.closingTime, p.end > p.start,
+                  p.end.timeIntervalSince(p.start) <= 3600, p.days >= 3, p.days <= forecast.observedDays,
+                  p.latestObservationAt < period.openingTime, p.latestObservationAt <= forecast.generatedAt,
+                  now.timeIntervalSince(p.latestObservationAt) <= 58 * 86_400,
+                  p.lower >= 0, p.lower <= p.minutes, p.minutes <= p.upper, p.upper <= 1440,
+                  (-10...10).contains(p.correctionMinutes), (0...56).contains(p.scoredDays),
+                  p.correctionMinutes == 0 || p.scoredDays >= 3 else { return [] }
+            previousEnd = p.end
+            guard p.end > now else { continue }
+            result.append(WaitForecastPoint(start: max(now, p.start), end: p.end, minutes: p.minutes,
+                lower: p.lower, upper: p.upper, days: p.days, sameWeekday: p.sameWeekday,
+                crowdAdjusted: p.crowdAdjusted, latestObservationAt: p.latestObservationAt, shared: true,
+                correctionMinutes: p.correctionMinutes, scoredDays: p.scoredDays))
+        }
+        return result
+    }
 }
 
 /// A lowest-wait window is supported only among hours with enough observed days.
@@ -37,8 +114,14 @@ struct LowestWaitPrediction: Equatable {
 
     static func resolve(history: WaitLearningHistory, rideID: Int, park: FloridaPark,
                         hours: ParkHoursSnapshot?, snapshot: LiveParkSnapshot?, failed: Bool, now: Date) -> Self {
-        let points = history.forecast(rideID: rideID, park: park, hours: hours,
-            snapshot: snapshot, failed: failed, now: now)
+        let period = WaitLearningHistory.interval(hours, park: park, now: now)
+        let shared = snapshot?.rides.first(where: { $0.id == rideID })?.learning
+        // Never add overlapping local samples to the collector's day counts.
+        // Preserve the old calculation for snapshots from pre-upgrade servers.
+        let points = shared.map { data -> [WaitForecastPoint] in
+            guard snapshot?.parkId == park.id else { return [] }
+            return data.remaining(park: park, ride: rideID, period: period, at: now)
+        } ?? history.forecast(rideID: rideID, park: park, hours: hours, snapshot: snapshot, failed: failed, now: now)
         func unavailable(_ detail: String) -> Self {
             Self(window: nil, points: points, sourceCheckedAt: nil, detail: detail)
         }
@@ -53,12 +136,20 @@ struct LowestWaitPrediction: Equatable {
               version <= min(now, snapshot.fetchedAt).addingTimeInterval(120) else {
             return unavailable("A fresh posted wait for an operating ride is required. This does not predict reopening.")
         }
-        guard WaitLearningHistory.interval(hours, park: park, now: now) != nil else {
+        guard period != nil else {
             return unavailable("Fresh operating hours are unavailable, or today’s session has ended.")
         }
         let best = points.min { a, b in a.minutes == b.minutes ? a.start < b.start : a.minutes < b.minutes }
         guard let best else {
-            return unavailable("Learning this ride’s pattern. At least three previous observed days per hour are needed; missing hours are not filled in.")
+            if let shared {
+                guard shared.parkId == park.id, shared.rideId == rideID, let forecast = shared.waitForecast,
+                      (0...56).contains(forecast.observedDays), forecast.points.isEmpty else {
+                    return unavailable("No shared forecast is available for the remaining hours.")
+                }
+                let days = forecast.observedDays
+                return unavailable("PIVOT recorded waits on \(days) prior \(days == 1 ? "day" : "days"). A remaining hour needs three days of readings. Collection continues while the app is closed.")
+            }
+            return unavailable("This device has too little history. Each hour needs readings from three previous days.")
         }
         return Self(window: best, points: points,
                     sourceCheckedAt: min(snapshot.fetchedAt, snapshot.themeParksWiki?.fetchedAt ?? snapshot.fetchedAt),
