@@ -1273,6 +1273,11 @@ final class PIVOTTests: XCTestCase {
             let decoded = try JSONDecoder().decode(LiveRide.self, from: JSONEncoder().encode(ride))
             XCTAssertEqual(decoded.weatherHoldActive, true)
             XCTAssertTrue(decoded.hasWeatherHold)
+            let wait = RideWaitPresentation.resolve(rideID: decoded.id, parkID: 6,
+                snapshot: makeSnapshot(sourceOffset: 0, ride: decoded), refreshFailed: false, at: start)
+            XCTAssertEqual(wait.rowStatus(for: decoded.status, parkActive: true), "Down")
+            XCTAssertEqual(wait.title, "Down")
+            XCTAssertNil(wait.waitMinutes)
             XCTAssertEqual(decoded.downStatusLabel, "Weather delay · lightning hold")
             XCTAssertNotNil(decoded.retainedOperationalWeatherNote)
             XCTAssertEqual(decoded.delayType, "RIDE")
