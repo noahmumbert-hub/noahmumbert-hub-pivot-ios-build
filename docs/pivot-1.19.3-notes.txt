@@ -1,0 +1,5 @@
+Waits now shows Down when a ride temporarily stops, including during a weather hold. Scheduled closures and refurbishments still show Closed. If the live feed is missing or out of date, Waits shows Data unavailable.
+
+Ride details, Map, favorites, Plan, Reopen Radar and alerts now use consistent wording for downtime. Tap Down in Waits to see the affected rides and any available reopening estimates.
+
+Update PIVOT in place to keep your favorites, plans and downloaded artwork.

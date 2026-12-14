@@ -620,6 +620,25 @@ extension NativeDayExperienceTests {
         return down
     }
 
+    func testPlanDistinguishesDownFromScheduledWhileOfferingTheSameSafeSwap() throws {
+        let a = ride(1, location: location)
+        let b = ride(2, location: location)
+        let day = NativeDayState(start: "ride:1")
+        let original = try order([a, b], day)
+        let down = closed(a)
+        var scheduled = down
+        scheduled.status = .scheduled
+        let outage = NativePlanReview.evaluate(original, day: day, feed: feed([down, b]))
+        let maintenance = NativePlanReview.evaluate(original, day: day, feed: feed([scheduled, b]))
+        XCTAssertEqual(outage.choice?.keep.wait.label, "Down")
+        XCTAssertTrue(outage.issue?.contains("Ride 1 is down.") == true)
+        XCTAssertEqual(maintenance.choice?.keep.wait.label, "Closed")
+        XCTAssertTrue(maintenance.issue?.contains("Ride 1 is closed.") == true)
+        XCTAssertEqual(outage.choice?.swap?.id, b.id)
+        XCTAssertEqual(maintenance.choice?.swap?.id, b.id)
+        XCTAssertEqual(feed([down], live: false)[a.id], .unknown)
+    }
+
     @MainActor
     func testClosureNeedsConsentAndUndoRestoresExactOrderAfterRelaunchEvenOffline() throws {
         try withStore { store, directory, defaults in
@@ -648,7 +667,7 @@ extension NativeDayExperienceTests {
             try store.savePack(snapshot: snap, park: park, route: original.route, sourceIsLive: true, now: now)
             let update = feed([closed(a), b, c], after: 2)
             let comparison = try XCTUnwrap(NativePlanReview.evaluate(original, day: day, feed: update).choice)
-            XCTAssertEqual(comparison.keep.wait, .closed)
+            XCTAssertEqual(comparison.keep.wait, .down)
             XCTAssertNil(comparison.keep.margin, "An outage has no assumed end time")
             XCTAssertEqual(comparison.keep.walkMinutes, 1)
             XCTAssertEqual(comparison.savedWait, 5)
@@ -913,7 +932,7 @@ extension NativeDayExperienceTests {
         let both = try order([a, b], day)
         let allClosed = NativePlanReview.evaluate(both, day: day, feed: feed([closed(a), closed(b)]))
         XCTAssertNil(allClosed.choice?.swap)
-        XCTAssertTrue(allClosed.choice?.reason?.contains("other remaining rides are closed") == true)
+        XCTAssertTrue(allClosed.choice?.reason?.contains("None of your other remaining rides are operating") == true)
     }
 
     func testMissingCompletedRideLocationDoesNotAssumeTheEntrance() throws {

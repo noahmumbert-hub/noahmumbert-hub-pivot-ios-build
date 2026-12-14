@@ -54,7 +54,7 @@ struct AlertSettingsView: View {
                 Section("Live Reopen Radar") {
                     Text(store.selectedPark == nil
                          ? "Choose a park to use the Lock Screen and Notification Center Live Activity."
-                         : "The Lock Screen shows the most popular closed ride or a ride you pin in Closures & park weather. Live Activities work even with notifications off.")
+                         : "The Lock Screen shows the most popular ride currently down or a ride you pin in Closures & park weather. Live Activities work even with notifications off.")
                 }
                 .listRowBackground(Color.pivotSurface)
                 Section("While PIVOT is open") {

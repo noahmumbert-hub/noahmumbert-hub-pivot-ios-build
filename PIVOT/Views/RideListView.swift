@@ -301,7 +301,7 @@ struct RideListView: View {
     private var stackFilters: Bool { dynamicTypeSize >= .accessibility3 }
 
     private func rideFilterButton(_ option: RideListFilter) -> some View {
-        let title = option == .all ? "All" : option == .radar ? "Down" : "Open"
+        let title = option == .all ? "All" : option == .radar ? RideWaitPresentation.downTitle : "Open"
         let count = switch option {
         case .all: store.reviewedRides.count
         case .open: store.reviewedRides.filter { $0.status == .open }.count
@@ -360,6 +360,8 @@ private struct RideRowView: View {
         ActiveScreenTimeline(every: ride.status == .down || ride.status == .stale ? 1 : 15) { date in
             let current = RideWaitPresentation.resolve(rideID: ride.id, parkID: store.selectedPark?.id,
                 snapshot: store.snapshot, refreshFailed: store.errorMessage != nil, at: date)
+            let downtime = showReopening && current.isCurrent && store.snapshot?.parkActive == true
+                ? ride.downTimePresentation(referenceDate: date) : nil
             VStack(alignment: .leading, spacing: 0) {
                 Button(action: onSelect) {
                     Group {
@@ -370,12 +372,12 @@ private struct RideRowView: View {
                                     Spacer(minLength: 0)
                                     waitDisplay(current)
                                 }
-                                rideDescription(current)
+                                rideDescription(downtime)
                             }
                         } else {
                             HStack(spacing: PivotLayout.rowSpacing) {
                                 RideThumbnailView(ride: ride, parkID: store.selectedPark?.id)
-                                rideDescription(current)
+                                rideDescription(downtime)
                                 waitDisplay(current).layoutPriority(1)
                             }
                         }
@@ -385,7 +387,7 @@ private struct RideRowView: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(accessibilitySummary(current))
+                .accessibilityLabel(accessibilitySummary(current, downtime: downtime))
                 .accessibilityHint("Opens ride information")
                 .accessibilityIdentifier("ride-row-action-\(ride.id)")
 
@@ -441,13 +443,13 @@ private struct RideRowView: View {
         }
     }
 
-    private func rideDescription(_ current: RideWaitPresentation) -> some View {
+    private func rideDescription(_ downtime: DownTimePresentation?) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(ride.name).font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
             if !ride.land.isEmpty {
                 Text(ride.land).font(.caption).foregroundStyle(Color.pivotMuted)
             }
-            if showReopening, current.isCurrent, let downtime = ride.downTimePresentation {
+            if let downtime {
                 Text(downtime.text).font(.caption.weight(.medium)).foregroundStyle(.primary)
             }
         }
@@ -477,7 +479,7 @@ private struct RideRowView: View {
                 .multilineTextAlignment(.trailing)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: typeSize.isAccessibilitySize ? .infinity : statusWidth, alignment: .trailing)
-                .foregroundStyle(Color.pivotMuted)
+                .foregroundStyle(current.isCurrent && ride.status == .down ? statusColor : Color.pivotMuted)
                 .accessibilityHidden(true)
         }
     }
@@ -485,13 +487,13 @@ private struct RideRowView: View {
     private var statusColor: Color {
         switch ride.status {
         case .open: .pivotMint
-        case .down where ride.hasWeatherHold: .pivotWeather
-        case .down: .pivotPink
+        case .down where ride.hasWeatherHold: PivotAccent.blue.color
+        case .down: .pivotDestructive
         default: .pivotMuted
         }
     }
 
-    private func accessibilitySummary(_ current: RideWaitPresentation) -> String {
+    private func accessibilitySummary(_ current: RideWaitPresentation, downtime: DownTimePresentation?) -> String {
         var parts = [ride.name]
         if let wait = current.waitMinutes {
             parts.append("\(wait) minute wait")
@@ -501,7 +503,7 @@ private struct RideRowView: View {
             parts.append(current.title)
         }
         if !ride.land.isEmpty { parts.append(ride.land) }
-        if showReopening, current.isCurrent, let downtime = ride.downTimePresentation {
+        if let downtime {
             parts.append(downtime.accessibilityLabel)
         }
         return parts.joined(separator: ". ")

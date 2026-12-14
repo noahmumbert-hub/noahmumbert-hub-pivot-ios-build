@@ -94,7 +94,7 @@ struct ParkMapRidePresentation: Equatable {
             let checked = min(snapshot.fetchedAt, snapshot.themeParksWiki?.fetchedAt ?? snapshot.fetchedAt)
             return Self(title: wait == 0 ? "0 min · walk-on" : "\(wait) min",
                 detail: "Open · checked \(ParkTimeFormatter.age(checked, relativeTo: now)) · value changed \(ParkTimeFormatter.age(observed, relativeTo: now))", waitMinutes: wait)
-        case .down: return Self(title: "Temporarily closed", detail: "No current wait while this ride is closed", waitMinutes: nil)
+        case .down: return Self(title: RideWaitPresentation.downTitle, detail: "No current wait while this ride is down", waitMinutes: nil)
         case .scheduled: return Self(title: "Not operating now", detail: "No current wait outside operation", waitMinutes: nil)
         case .parkInactive: return Self(title: "Park inactive", detail: "No current wait available", waitMinutes: nil)
         case .stale: return unavailable("Ride update is stale")
@@ -1229,7 +1229,7 @@ struct NativeParkMapUITestScreen: View {
         let now = date.timeIntervalSince1970
         let cases: [(String, String, Int?, Double)] = [
             ("Current wait ride", "OPEN", 35, 0), ("Walk-on ride", "OPEN", 0, 0),
-            ("Unposted wait ride", "OPEN", nil, 0), ("Closed ride", "DOWN", 99, -3600),
+            ("Unposted wait ride", "OPEN", nil, 0), ("Delayed ride", "DOWN", 99, -3600),
             ("Scheduled ride", "SCHEDULED", 99, 0), ("Inactive ride", "PARK_INACTIVE", 99, 0),
             ("Old wait ride", "OPEN", 80, -901), ("Stale ride", "STALE", 99, 0),
             ("Unknown ride", "NEW_STATUS", 99, 0), ("Unmapped ride", "OPEN", 10, 0)

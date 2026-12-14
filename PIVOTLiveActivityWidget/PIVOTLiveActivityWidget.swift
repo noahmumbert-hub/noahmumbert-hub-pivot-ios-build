@@ -240,7 +240,7 @@ private struct PIVOTClosureDurationView: View {
             if let closureStartedAt = state.closureStartedAt {
                 HStack(spacing: 3) {
                     if showsPrefix {
-                        Text(state.closureDurationIsMinimum ? "Closed ≥" : "Closed")
+                        Text(state.closureDurationIsMinimum ? "Down ≥" : "Down")
                     } else if state.closureDurationIsMinimum {
                         Text("≥")
                     }
@@ -262,8 +262,8 @@ private struct PIVOTClosureDurationView: View {
             return Text(state.closureDurationAccessibilityLabel)
         }
         let prefix = state.closureDurationIsMinimum
-            ? Text("Closed for at least ")
-            : Text("Closed for ")
+            ? Text("Down for at least ")
+            : Text("Down for ")
         return prefix + Text(closureStartedAt, style: .timer)
     }
 }

@@ -61,7 +61,12 @@ struct NativePlanChoiceCard: View {
     }
 
     private var heading: some View {
-        let title = choice.keep.wait.minutes.map { "Wait up \($0 - choice.savedWait) min" } ?? "Ride closed"
+        let title = switch choice.keep.wait {
+        case .posted(let wait): "Wait up \(wait - choice.savedWait) min"
+        case .down: "Ride down"
+        case .closed: "Ride closed"
+        case .unknown: "No fresh wait"
+        }
         let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 5))
                                                  : AnyLayout(HStackLayout(spacing: 8))
         return layout {
@@ -91,13 +96,12 @@ struct NativePlanChoiceCard: View {
     }
 
     private func option(_ leg: NativePlanOption, current: Bool) -> some View {
-        let posted = leg.wait.minutes.map { "\($0) min posted wait" } ?? "Closed"
         let onward = leg.transferMinutes.map { "\($0) min walk to \(choice.fixedName) · " } ?? ""
         return VStack(alignment: .leading, spacing: 4) {
             Label(leg.name, systemImage: current ? "location.circle" : "arrow.triangle.swap")
                 .font(.headline).foregroundStyle(current ? Color.primary : accent)
                 .accessibilityLabel(current ? "Keep \(leg.name)" : "Swap to \(leg.name)")
-            Text("\(posted) · \(leg.walkMinutes) min walk").font(.subheadline)
+            Text("\(leg.wait.label) · \(leg.walkMinutes) min walk").font(.subheadline)
             if current {
                 Text("Saved wait \(choice.savedWait) min").font(.caption).foregroundStyle(.secondary)
             }
@@ -109,7 +113,7 @@ struct NativePlanChoiceCard: View {
                 Text(onward + impact(margin))
                     .font(.footnote.weight(.medium)).foregroundStyle(margin < 0 ? Color.primary : accent)
             } else {
-                Text(leg.wait == .closed ? "Arrival depends on when the ride reopens." : "Arrival can’t be verified.")
+                Text(leg.wait.isInterrupted ? "Arrival depends on when the ride reopens." : "Arrival can’t be verified.")
                     .font(.footnote).foregroundStyle(.secondary)
             }
         }

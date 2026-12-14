@@ -59,7 +59,7 @@ final class NotificationService: ObservableObject {
             content.title = alert.summary
             switch alert.kind {
             case .closed:
-                content.body = "\(park.name) · PIVOT now confirms this ride is closed."
+                content.body = "\(park.name) · PIVOT now confirms this ride is down."
             case .reopened:
                 content.body = "\(park.name) · PIVOT now confirms this ride is open again."
             case .waitBelow:

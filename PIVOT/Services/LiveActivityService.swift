@@ -84,10 +84,7 @@ enum PIVOTLiveActivityTargetBuilder {
         // observation for ActivityKit freshness, duration copy, and staleness.
         let snapshotObservedAt = min(snapshot.fetchedAt, snapshot.themeParksWiki?.fetchedAt ?? snapshot.fetchedAt,
                                      featuredRide.statusObservedAt ?? snapshot.fetchedAt)
-        let duration = featuredRide.downTimePresentation(referenceDate: snapshotObservedAt) ?? DownTimePresentation(
-            text: "Closed · duration unavailable",
-            accessibilityLabel: "Ride closed; closure duration is unavailable"
-        )
+        let duration = featuredRide.downTimePresentation(referenceDate: snapshotObservedAt) ?? .unavailable
         let closureStartedAt: Date?
         let closureDurationIsMinimum: Bool
         if let downSince = featuredRide.downSince {

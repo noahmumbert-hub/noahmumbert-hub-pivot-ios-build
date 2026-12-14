@@ -55,6 +55,8 @@ struct DashboardFeedHealth: Equatable, Sendable {
 
 /// Search results always resolve the exact ride from the current park snapshot.
 struct RideWaitPresentation: Equatable {
+    static let downTitle = "Down"
+
     let title: String
     let waitMinutes: Int?
     let isCurrent: Bool
@@ -65,7 +67,8 @@ struct RideWaitPresentation: Equatable {
         guard isCurrent else { return "Data unavailable" }
         if !parkActive { return "Closed" }
         switch status {
-        case .down, .scheduled, .parkInactive: return "Closed"
+        case .down: return Self.downTitle
+        case .scheduled, .parkInactive: return "Closed"
         case .open, .stale, .unknown: return "Data unavailable"
         }
     }
@@ -112,7 +115,7 @@ struct RideWaitPresentation: Equatable {
             }
             guard wait >= 0 else { return unavailable() }
             return Self(title: wait == 0 ? "0 min wait · walk-on" : "\(wait) min wait", waitMinutes: wait, isCurrent: true)
-        case .down: return Self(title: "Temporarily closed", waitMinutes: nil, isCurrent: true)
+        case .down: return Self(title: downTitle, waitMinutes: nil, isCurrent: true)
         case .scheduled: return Self(title: "Not operating now", waitMinutes: nil, isCurrent: true)
         case .parkInactive: return Self(title: "Park not active", waitMinutes: nil, isCurrent: true)
         case .stale: return stale()
@@ -251,7 +254,7 @@ enum RadarObservation {
         let status: String
         let at: Date
         if let observed = observedAt(ride, in: snapshot), observed <= now {
-            status = ride.status == .open ? "Open" : "Closed"
+            status = ride.status == .open ? "Open" : RideWaitPresentation.downTitle
             at = observed
         } else if let saved = ride.lastVerifiedStatus, ["OPEN", "CLOSED"].contains(saved.status),
                   saved.observedAt <= now, saved.observedAt <= snapshot.fetchedAt {
@@ -295,7 +298,7 @@ struct ClosedRideAdvice {
             if guidance.range != nil, let estimate = observed.estimate {
                 decision = now < estimate.windowStart
                     ? "Try another ride first and check again near the start of the estimated window. Reopening could be earlier or later."
-                    : "If this is your priority, ask the entrance team before waiting nearby. The ride could stay closed beyond the estimated window."
+                    : "If this is your priority, ask the entrance team before waiting nearby. The ride could stay down beyond the estimated window."
             } else {
                 decision = "Check back for a verified open status before returning."
             }
@@ -386,7 +389,7 @@ struct ReopeningGuidance: Equatable, Sendable {
             if let observed = ride.statusObservedAt, observed > estimate.windowEnd, observed <= now,
                RadarObservation.fresh(observed, at: now), ride.statusEpisodeAnchorAt == estimate.episodeAnchorAt {
                 return uncertain("Result pending. Delayed source updates may change the outcome.",
-                                 title: "Still closed on the latest source update")
+                                 title: "Still down on the latest source update")
             }
             return uncertain("The previous window ended. Waiting for a fresh ride update.",
                              title: "Window ended · waiting for a fresh ride update")
@@ -419,7 +422,7 @@ struct ReopeningGuidance: Equatable, Sendable {
                         bestPredictionHasPassed: showPrediction && now > estimate.historicalMedianAt)
         }
         guard estimate.startQuality == "observed", estimate.closureSignal == "confirmed" else {
-            return uncertain("The closure start or a second closed observation is not confirmed yet.")
+            return uncertain("Waiting for the downtime start or a second report that the ride is down.")
         }
         func recent(_ timestamp: String?) -> Bool {
             guard let timestamp,
@@ -480,6 +483,9 @@ struct ReopeningGuidance: Equatable, Sendable {
 struct DownTimePresentation: Equatable, Sendable {
     let text: String
     let accessibilityLabel: String
+
+    static let unavailable = Self(text: "Down · duration unavailable",
+                                  accessibilityLabel: "Ride down. Duration unavailable.")
 }
 
 enum ShowScheduleState: Equatable, Sendable {
@@ -847,7 +853,7 @@ extension ReopeningEstimate {
         let time = ParkTimeFormatter.dateTime(issuedAt)
         guard revision > 0 else { return "Initial forecast issued \(time)." }
         if revisionReason == "CLOSURE_CONFIRMED" {
-            return "Revision \(revision) issued \(time) after a second live observation confirmed the ride was still closed."
+            return "Revision \(revision) issued \(time) after a second live observation confirmed the ride was still down."
         }
         return "Revision \(revision) issued \(time)."
     }
@@ -878,7 +884,7 @@ extension ReopeningEstimate {
                     headline: "Revised reopening window",
                     range: range,
                     bestGuess: best,
-                    detail: "Updated after a later closed observation · \(range) · best guess \(best)",
+                    detail: "Ride still down at last check · \(range) · best guess \(best)",
                     inline: "Revised window · \(range) · best guess \(best)"
                 )
             }
@@ -1336,30 +1342,27 @@ extension LiveRide {
         guard status == .down else { return nil }
         if let downSince, downSince <= referenceDate {
             let elapsed = max(0, Int(referenceDate.timeIntervalSince(downSince) / 60))
-            let text = "Closed for \(ClosureDurationFormatter.duration(minutes: elapsed))"
+            let text = "Down for \(ClosureDurationFormatter.duration(minutes: elapsed))"
             return DownTimePresentation(
                 text: text,
                 accessibilityLabel: text
             )
         }
         if let elapsedDownMinutes, elapsedDownMinutes >= 0 {
-            let text = "Closed for \(ClosureDurationFormatter.duration(minutes: elapsedDownMinutes))"
+            let text = "Down for \(ClosureDurationFormatter.duration(minutes: elapsedDownMinutes))"
             return DownTimePresentation(
                 text: text,
                 accessibilityLabel: text
             )
         }
         if let minimumDownMinutes, minimumDownMinutes >= 0 {
-            let text = "Closed for at least \(ClosureDurationFormatter.duration(minutes: minimumDownMinutes))"
+            let text = "Down for at least \(ClosureDurationFormatter.duration(minutes: minimumDownMinutes))"
             return DownTimePresentation(
                 text: text,
-                accessibilityLabel: "\(text); the exact closure start time is unavailable"
+                accessibilityLabel: "\(text). The exact downtime start is unavailable."
             )
         }
-        return DownTimePresentation(
-            text: "Closed · duration unavailable",
-            accessibilityLabel: "Ride closed; closure duration is unavailable"
-        )
+        return .unavailable
     }
 
     var downTimePresentation: DownTimePresentation? {
@@ -1383,10 +1386,8 @@ extension LiveRide {
             return "Weather delay likely · waiting for ride confirmation"
         case .down where delayEvidence?.label == "Weather possible; awaiting nearby lightning confirmation":
             return "Weather check pending · awaiting the newest NOAA lightning frame"
-        case .down where delayType == "RIDE":
-            return "Ride delay · cause not published"
         case .down:
-            return "Delay cause not published"
+            return "Down · cause not published"
         case .scheduled:
             if let operatingWindow {
                 return operatingWindow.label

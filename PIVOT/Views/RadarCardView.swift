@@ -59,7 +59,7 @@ struct RadarCardView: View {
     private func radar(_ ride: LiveRide, at now: Date) -> some View {
         let health = store.feedHealth(at: now)
         let confirmed = health.isLive && ride.isRadarDown && store.snapshot.map { snapshot in
-            RadarObservation.currentRide(ride, in: snapshot) != nil &&
+            snapshot.parkActive && RadarObservation.currentRide(ride, in: snapshot) != nil &&
                 RadarObservation.fresh(RadarObservation.observedAt(ride, in: snapshot), at: now)
         } == true
         let downTime = confirmed ? ride.downTimePresentation(referenceDate: now) : nil
@@ -86,7 +86,7 @@ struct RadarCardView: View {
 
             HStack(alignment: .center, spacing: 16) {
                 VStack(alignment: .leading, spacing: 7) {
-                    Text(!confirmed ? "Saved observation" : ride.trend.isEmpty ? "Featured closed ride" : "Most popular closed ride")
+                    Text(!confirmed ? "Saved observation" : ride.trend.isEmpty ? "Featured ride" : "Most popular ride currently down")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                     Text(ride.name)
@@ -137,7 +137,7 @@ struct RadarCardView: View {
                             if ride.delayEvidence?.weatherOriginSignal == "RADAR_CLOSURE_WAVE" {
                                 Text("\(estimate.modelVersion) · \(basisName(estimate.basis)). The park’s lightning-density layer was not current, so PIVOT required a synchronized exposed-ride closure wave plus live NOAA radar and NWS storm context. \(closureWaveOpenCopy)An older pre-storm breakdown is never relabeled. This limited range reserves a modeled restart buffer; the scalar radar trend does not measure when storm cells leave and does not claim verified lightning clearance.")
                             } else if ride.isPostOperationalWeatherConstraint {
-                                Text("\(estimate.modelVersion) · \(basisName(estimate.basis)). This ride closed before the later lightning period, so its original ride-recovery window stayed primary. Only after that window expired with a fresh still-closed report did lightning clearance constrain the next range. Complete NOAA frames run the 30-minute clear clock across PIVOT’s modeled five-mile zone.")
+                                Text("\(estimate.modelVersion) · \(basisName(estimate.basis)). This ride went down before the lightning period, so its original estimate stayed in effect. After that window expired, a fresh report confirmed the ride was still down. Lightning clearance then limited the next range. Complete NOAA frames run the 30-minute clear clock across PIVOT’s modeled five-mile zone.")
                             } else {
                                 Text("\(estimate.modelVersion) · \(basisName(estimate.basis)). Complete NOAA lightning-density frames run a 30-minute clear clock across PIVOT’s modeled five-mile zone; the scalar NOAA radar trend describes intensity changes, not storm movement or the final lightning strike.")
                             }
@@ -179,10 +179,10 @@ struct RadarCardView: View {
                         } else if estimate.revisionReason == "MODEL_UPDATE" {
                             Text("Revision \(estimate.revision) issued \(ParkTimeFormatter.dateTime(estimate.issuedAt)) with the newly calibrated PIVOT model. The earlier forecast remains retained for scoring.")
                         } else if estimate.revisionReason == "WINDOW_MISSED" {
-                            Text("Revision \(estimate.revision) issued \(ParkTimeFormatter.dateTime(estimate.issuedAt)) after a later live source check beyond the prior window still reported the ride closed. The prior forecast remains retained for scoring.")
+                            Text("Revision \(estimate.revision) issued \(ParkTimeFormatter.dateTime(estimate.issuedAt)) after a later live source check beyond the prior window still reported the ride down. The prior forecast remains retained for scoring.")
                         } else if estimate.revisionReason == "NEW_LIGHTNING" {
                             Text(ride.isPostOperationalWeatherConstraint
-                                ? "Revision \(estimate.revision) issued \(ParkTimeFormatter.dateTime(estimate.issuedAt)) after the original ride-recovery window expired, a later live park-feed check still showed the ride closed, and a later five-mile lightning restriction remained active."
+                                ? "Revision \(estimate.revision) issued \(ParkTimeFormatter.dateTime(estimate.issuedAt)) after the original ride-recovery window expired, a later live park-feed check still showed the ride down, and a later five-mile lightning restriction remained active."
                                 : "Revision \(estimate.revision) issued \(ParkTimeFormatter.dateTime(estimate.issuedAt)) after a new NOAA lightning frame reset the clear clock. Earlier forecasts remain retained for scoring.")
                         } else if estimate.revisionReason == "CLEAR_INTERVAL_CONFIRMED" {
                             Text("Revision \(estimate.revision) issued \(ParkTimeFormatter.dateTime(estimate.issuedAt)) after complete NOAA frames verified 30 continuous lightning-clear minutes. Earlier forecasts remain retained for scoring.")
@@ -190,7 +190,7 @@ struct RadarCardView: View {
                             Text(estimate.issuanceDescription)
                         }
                         if estimate.lockedForOutage {
-                            Text("This issued window is fixed. It does not slide with the clock; a later closed observation can create a separate conditional revision while the prior result remains pending.")
+                            Text("This issued window is fixed. It does not slide with the clock; a later report that the ride is still down can trigger a revised estimate while the prior result remains pending.")
                         }
                         if let lightningAt = ride.delayEvidence?.lastLightningDensityAt {
                             let clearMinutes = ride.delayEvidence?.clearMinutes ?? 0

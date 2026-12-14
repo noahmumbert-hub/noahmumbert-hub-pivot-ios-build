@@ -53,16 +53,24 @@ final class PIVOTTests: XCTestCase {
         XCTAssertFalse(ParkBrowser.matches(.magicKingdom, query: "sandusky"))
     }
 
-    func testWaitRowsDistinguishARealClosureFromMissingData() {
-        func label(_ status: RideStatus, wait: Int? = nil, failed: Bool = false) -> String? {
-            let ride = makeRide(status: status, waitTime: wait)
+    func testWaitRowsDistinguishDowntimeFromScheduledClosuresAndMissingData() {
+        func label(_ status: RideStatus, wait: Int? = nil, failed: Bool = false,
+                   active: Bool = true, age: TimeInterval = 0) -> String? {
+            var ride = makeRide(status: status)
+            ride.waitTime = wait // Even a leftover wait must not override a non-operating status.
             let value = RideWaitPresentation.resolve(rideID: ride.id, parkID: 6,
-                snapshot: makeSnapshot(sourceOffset: 0, ride: ride), refreshFailed: failed, at: start)
-            return value.rowStatus(for: status, parkActive: true)
+                snapshot: makeSnapshot(sourceOffset: 0, parkActive: active, ride: ride),
+                refreshFailed: failed, at: start.addingTimeInterval(age))
+            return value.rowStatus(for: status, parkActive: active)
         }
+        XCTAssertEqual(label(.down), "Down")
+        XCTAssertEqual(label(.down, wait: 45), "Down")
+        XCTAssertEqual(label(.down, active: false), "Closed")
+        XCTAssertEqual(label(.scheduled, wait: 45), "Closed")
+        XCTAssertEqual(label(.parkInactive, wait: 45), "Closed")
         for status in [RideStatus.down, .scheduled, .parkInactive] {
-            XCTAssertEqual(label(status, wait: 45), "Closed")
             XCTAssertEqual(label(status, wait: 45, failed: true), "Data unavailable")
+            XCTAssertEqual(label(status, age: 300), "Data unavailable")
         }
         for status in [RideStatus.open, .stale, .unknown("No status")] {
             XCTAssertEqual(label(status), "Data unavailable")
@@ -70,6 +78,35 @@ final class PIVOTTests: XCTestCase {
         XCTAssertEqual(label(.open, wait: -1), "Data unavailable")
         XCTAssertNil(label(.open, wait: 0))
         XCTAssertNil(label(.open, wait: 105))
+    }
+
+    func testNormalizedDowntimeAcrossWaitsMapAndPlanIsIndependentOfRawProviderWording() throws {
+        let point = ParkMapPoint(id: "space", name: "Space Mountain", category: .ride,
+                                 latitude: 28.4, longitude: -81.5, rideId: 138)
+        for providerStatus in ["DOWN", "CLOSED"] {
+            let provider = ThemeParksWikiRideStatus(entityId: point.id, entityName: point.name,
+                status: providerStatus, sourceUpdatedAt: start, matchedBy: "ENTITY_ID", sourceAgeSeconds: 3100)
+            let now = start.addingTimeInterval(3100)
+            var ride = makeRide(id: 138, status: .down, downSince: start, themeParksWikiStatus: provider)
+            ride.providerEntityId = point.id
+            let poll = makeSnapshot(sourceOffset: 3100, themeParksWiki: makeThemeParksWikiSummary(fetchedAt: now), ride: ride)
+            let encoder = JSONEncoder()
+            encoder.dateEncodingStrategy = .iso8601
+            let snapshot = try PivotAPIClient.makeDecoder().decode(LiveParkSnapshot.self, from: encoder.encode(poll))
+            let row = try XCTUnwrap(snapshot.rides.first)
+            XCTAssertTrue(row.isRadarDown)
+            let wait = RideWaitPresentation.resolve(rideID: row.id, parkID: 6, snapshot: snapshot, refreshFailed: false, at: now)
+            XCTAssertEqual(wait.rowStatus(for: row.status, parkActive: snapshot.parkActive), "Down")
+            XCTAssertEqual(wait.title, "Down")
+            XCTAssertNil(wait.waitMinutes)
+            let map = ParkMapRidePresentation.resolve(point: point, parkID: 6, snapshot: snapshot, refreshFailed: false, at: now)
+            XCTAssertEqual(map.title, "Down")
+            XCTAssertNil(map.waitMinutes)
+            XCTAssertFalse(map.detail.localizedCaseInsensitiveContains("closed"))
+            XCTAssertEqual(NativePlanFeed(park: .magicKingdom, snapshot: snapshot, sourceIsLive: true, now: now)[row.id].label, "Down")
+            XCTAssertTrue(RadarObservation.lastVerified(row, in: snapshot, at: now, timeZone: FloridaPark.magicKingdom.timeZone)
+                .hasPrefix("Last verified · Down ·"))
+        }
     }
 
     func testRideSearchWaitsFollowLatestSnapshotAndOperatingStates() {
@@ -82,7 +119,7 @@ final class PIVOTTests: XCTestCase {
         XCTAssertEqual(present(makeRide(status: .open, waitTime: 0)).title, "0 min wait · walk-on")
         XCTAssertEqual(present(makeRide(status: .open, waitTime: nil)).title, "Open · wait not posted")
         XCTAssertNil(present(makeRide(status: .open, waitTime: -1)).waitMinutes)
-        for (state, title) in [(RideStatus.down, "Temporarily closed"), (.scheduled, "Not operating now"),
+        for (state, title) in [(RideStatus.down, "Down"), (.scheduled, "Not operating now"),
                                (.parkInactive, "Park not active"), (.stale, "Wait stale"), (.unknown("UNREPORTED"), "Wait unavailable")] {
             let value = present(makeRide(status: state))
             XCTAssertEqual(value.title, title)
@@ -114,7 +151,7 @@ final class PIVOTTests: XCTestCase {
         }
         let closure = resolve(makeSnapshot(sourceOffset: 901, ride: makeRide(status: .down)),
             now: start.addingTimeInterval(901))
-        XCTAssertEqual(closure.title, "Temporarily closed", "Fresh snapshots confirm a continuing closure even with an old ride-version timestamp")
+        XCTAssertEqual(closure.title, "Down", "A fresh snapshot can confirm downtime even when the ride last changed earlier")
         XCTAssertTrue(closure.isCurrent)
     }
 
@@ -551,7 +588,7 @@ final class PIVOTTests: XCTestCase {
         let cases: [(RideStatus, Int?, String, Int?)] = [
             (.open, 35, "35 min", 35), (.open, 0, "0 min · walk-on", 0),
             (.open, nil, "Open · wait not posted", nil), (.open, -1, "Open · wait unavailable", nil),
-            (.down, 99, "Temporarily closed", nil), (.scheduled, 99, "Not operating now", nil),
+            (.down, 99, "Down", nil), (.scheduled, 99, "Not operating now", nil),
             (.parkInactive, 99, "Park inactive", nil), (.stale, 99, "Wait unavailable", nil),
             (.unknown("NEW_STATUS"), 99, "Wait unavailable", nil)
         ]
@@ -587,7 +624,7 @@ final class PIVOTTests: XCTestCase {
         XCTAssertNil(resolve(makeSnapshot(sourceOffset: 121, ride: ride)).waitMinutes)
     }
 
-    func testMapWaitAgesWhileFreshClosureRemainsClosed() {
+    func testMapWaitAgesWhileFreshDowntimeRemainsDown() {
         let point = ParkMapPoint(id: "map-1", name: "Ride", category: .ride,
                                  latitude: 28.4, longitude: -81.5, rideId: 1)
         let later = start.addingTimeInterval(901)
@@ -596,7 +633,7 @@ final class PIVOTTests: XCTestCase {
             let value = ParkMapRidePresentation.resolve(point: point, parkID: 6,
                 snapshot: snapshot, refreshFailed: false, at: later)
             XCTAssertNil(value.waitMinutes)
-            XCTAssertEqual(value.title, status == .open ? "Open · wait unavailable" : "Temporarily closed")
+            XCTAssertEqual(value.title, status == .open ? "Open · wait unavailable" : "Down")
         }
         let future = ParkMapRidePresentation.resolve(point: point, parkID: 6,
             snapshot: makeSnapshot(sourceOffset: -121, ride: makeRide(id: 1, status: .open)),
@@ -1689,30 +1726,30 @@ final class PIVOTTests: XCTestCase {
         let ride = makeRide(status: .down, minimumDownMinutes: 50)
         let display = ride.downTimePresentation
 
-        XCTAssertEqual(display?.text, "Closed for at least 50 min")
+        XCTAssertEqual(display?.text, "Down for at least 50 min")
         XCTAssertFalse(display?.text.contains("+") ?? true)
         XCTAssertFalse(display?.text.localizedCaseInsensitiveContains("seen") ?? true)
         XCTAssertTrue(display?.accessibilityLabel.contains("at least 50 min") ?? false)
     }
 
-    func testExactDowntimeUsesClearClosedForWording() {
+    func testExactDowntimeUsesDownForWording() {
         let ride = makeRide(status: .down, elapsedDownMinutes: 42, minimumDownMinutes: 50)
 
-        XCTAssertEqual(ride.downTimePresentation?.text, "Closed for 42 min")
+        XCTAssertEqual(ride.downTimePresentation?.text, "Down for 42 min")
     }
 
     func testDowntimeFormatsHoursAndMinutes() {
         let exact = makeRide(status: .down, elapsedDownMinutes: 125)
         let minimum = makeRide(status: .down, minimumDownMinutes: 60)
 
-        XCTAssertEqual(exact.downTimePresentation?.text, "Closed for 2 hr 5 min")
-        XCTAssertEqual(minimum.downTimePresentation?.text, "Closed for at least 1 hr")
+        XCTAssertEqual(exact.downTimePresentation?.text, "Down for 2 hr 5 min")
+        XCTAssertEqual(minimum.downTimePresentation?.text, "Down for at least 1 hr")
     }
 
     func testMissingDowntimeUsesExplicitUnavailableWording() {
         let ride = makeRide(status: .down)
 
-        XCTAssertEqual(ride.downTimePresentation?.text, "Closed · duration unavailable")
+        XCTAssertEqual(ride.downTimePresentation?.text, "Down · duration unavailable")
         XCTAssertFalse(ride.downTimePresentation?.text.localizedCaseInsensitiveContains("unknown") ?? true)
     }
 
@@ -1726,12 +1763,26 @@ final class PIVOTTests: XCTestCase {
 
         XCTAssertEqual(
             ride.downTimePresentation(referenceDate: start)?.text,
-            "Closed for 1 hr 5 min"
+            "Down for 1 hr 5 min"
         )
         XCTAssertEqual(
             ride.downTimePresentation(referenceDate: start.addingTimeInterval(60))?.text,
-            "Closed for 1 hr 6 min"
+            "Down for 1 hr 6 min"
         )
+    }
+
+    @MainActor
+    func testDowntimeAlertKeepsItsEventIdentityAndNamesTheTemporaryStatus() async throws {
+        var submissions: [UNNotificationRequest] = []
+        let service = NotificationService(authorizedForTest: .authorized) { submissions.append($0) }
+        let alert = NativeSmartAlert(kind: .closed, parkId: 6, rideId: 138, rideName: "Space Mountain",
+                                     waitTime: nil, observationAt: start)
+        let delivered = await service.deliver(alerts: [alert], park: .magicKingdom, shouldDeliver: { _ in true })
+        XCTAssertEqual(delivered, [alert])
+        let request = try XCTUnwrap(submissions.first)
+        XCTAssertEqual(request.content.title, "Space Mountain is down")
+        XCTAssertTrue(request.content.body.contains("ride is down"))
+        XCTAssertEqual(request.content.userInfo["kind"] as? String, "CLOSED")
     }
 
     @MainActor
@@ -2061,7 +2112,7 @@ final class PIVOTTests: XCTestCase {
         let second = makeEstimate(phase: .upcoming, revision: 1, revisionReason: "CLOSURE_CONFIRMED")
         let other = makeEstimate(phase: .upcoming, revision: 2, revisionReason: "FUTURE_REASON")
         XCTAssertEqual(initial.issuanceDescription, "Initial forecast issued \(ParkTimeFormatter.dateTime(initial.issuedAt)).")
-        XCTAssertEqual(second.issuanceDescription, "Revision 1 issued \(ParkTimeFormatter.dateTime(second.issuedAt)) after a second live observation confirmed the ride was still closed.")
+        XCTAssertEqual(second.issuanceDescription, "Revision 1 issued \(ParkTimeFormatter.dateTime(second.issuedAt)) after a second live observation confirmed the ride was still down.")
         XCTAssertEqual(other.issuanceDescription, "Revision 2 issued \(ParkTimeFormatter.dateTime(other.issuedAt)).")
     }
 
@@ -2732,7 +2783,9 @@ final class PIVOTTests: XCTestCase {
         XCTAssertEqual(target?.state.animationKey, target?.episodeIdentifier)
         XCTAssertEqual(target?.state.closureStartedAt, start)
         XCTAssertEqual(target?.state.closureDurationIsMinimum, false)
-        XCTAssertEqual(target?.state.closureDurationText, "Closed for 42 min")
+        XCTAssertEqual(target?.state.closureDurationText, "Down for 42 min")
+        XCTAssertEqual(target?.state.closureDurationAccessibilityLabel, "Down for 42 min")
+        XCTAssertEqual(target?.state.statusSummary, "Down · cause not published")
         XCTAssertNil(target?.state.windowStart)
         XCTAssertNil(target?.state.bestGuess)
         XCTAssertNil(target?.state.windowEnd)
@@ -2855,7 +2908,7 @@ final class PIVOTTests: XCTestCase {
             target?.state.closureStartedAt,
             ride.estimate?.episodeAnchorAt
         )
-        XCTAssertEqual(target?.state.closureDurationText, "Closed for at least 8 min")
+        XCTAssertEqual(target?.state.closureDurationText, "Down for at least 8 min")
 
         let laterSnapshot = makeSnapshot(sourceOffset: 70, ride: ride)
         let laterTarget = PIVOTLiveActivityTargetBuilder.makeTarget(
@@ -3226,7 +3279,7 @@ final class PIVOTTests: XCTestCase {
         let result = try advice([valid])
         XCTAssertTrue(result.alternative?.contains(name) == true)
         XCTAssertTrue(result.alternative?.contains("35 min standby") == true)
-        XCTAssertTrue(result.lastVerified?.contains("Closed") == true)
+        XCTAssertTrue(result.lastVerified?.contains("Last verified · Down ·") == true)
         XCTAssertTrue(normalizedDisplaySpaces(result.lastVerified)?.contains("5:09 PM") == true)
         XCTAssertTrue(try advice([option(wait: 0, posted: 0)]).alternative?.contains("0 min standby") == true)
         for rows in try [[option(wait: nil)], [option(age: 310)], [option(status: "CLOSED")], [option(pending: true)],
@@ -3243,7 +3296,8 @@ final class PIVOTTests: XCTestCase {
         XCTAssertNil(try advice([valid], failed: true).alternative)
         closed.status = .stale
         closed.lastVerifiedStatus = VerifiedRideStatus(status: "CLOSED", observedAt: fetched)
-        XCTAssertEqual(try advice([valid]).lastVerified, result.lastVerified)
+        // A saved generic closure alone cannot establish a current outage.
+        XCTAssertTrue(try advice([valid]).lastVerified?.contains("Last verified · Closed ·") == true)
         XCTAssertEqual(RadarObservation.savedClosure(in: snapshot, pinned: nil, at: now)?.id, closed.id)
         XCTAssertNil(PIVOTLiveActivityRideSelector.featuredClosedRide(in: snapshot.rides, pinnedRideID: closed.id))
         XCTAssertFalse(closed.isRadarDown)
@@ -3538,7 +3592,7 @@ final class PIVOTTests: XCTestCase {
         json["themeParksWiki"] = provider
         XCTAssertEqual(try result().headline, "Current ride status unavailable")
         rides[0]["statusObservedAt"] = now.timeIntervalSinceReferenceDate
-        XCTAssertEqual(try result().headline, "Still closed on the latest source update")
+        XCTAssertEqual(try result().headline, "Still down on the latest source update")
         XCTAssertTrue(try result().detail.contains("Result pending"))
         rides[0]["statusEpisodeAnchorAt"] = now.timeIntervalSinceReferenceDate
         XCTAssertEqual(try result().headline, "Window ended · waiting for a fresh ride update")

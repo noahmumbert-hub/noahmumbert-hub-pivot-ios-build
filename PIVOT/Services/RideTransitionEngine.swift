@@ -187,7 +187,7 @@ struct NativeSmartAlert: Equatable, Sendable {
     }
     var summary: String {
         switch kind {
-        case .closed: "\(rideName) closed"
+        case .closed: "\(rideName) is down"
         case .reopened: "\(rideName) reopened"
         case .waitBelow: "\(rideName) is now \(waitTime.map(String.init) ?? "unknown") min"
         }

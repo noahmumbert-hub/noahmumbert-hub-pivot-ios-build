@@ -501,8 +501,8 @@ struct NativeDayPlannerView: View {
                             .font(.caption).foregroundStyle(Color.pivotMuted)
                     } else {
                         switch feed[stop.id] {
-                        case .closed: Text("Live · Closed").font(.subheadline.bold())
-                        case let .posted(wait): Text("Live · \(wait) min posted wait").font(.subheadline)
+                        case .down, .closed: Text("Live · \(feed[stop.id].label)").font(.subheadline.bold())
+                        case .posted: Text("Live · \(feed[stop.id].label)").font(.subheadline)
                         case .unknown: Text("No fresh wait").font(.subheadline)
                         }
                         Text("Saved wait \(stop.expectedWaitMinutes) min · \(stop.walkMinutes) min walk")

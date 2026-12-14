@@ -438,7 +438,10 @@ struct RideDetailContent: View {
 
     private func guidance(at date: Date) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            if store.feedHealth(at: date).isLive, let downtime = ride.downTimePresentation { Text(downtime.text).accessibilityLabel(downtime.accessibilityLabel) }
+            if let snapshot = store.snapshot, snapshot.parkActive, store.feedHealth(at: date).isLive,
+               let downtime = RadarObservation.currentRide(ride, in: snapshot)?.downTimePresentation(referenceDate: date) {
+                Text(downtime.text).accessibilityLabel(downtime.accessibilityLabel)
+            }
             if ride.hasWeatherHold, let clearance = ride.delayEvidence?.rideWeatherClearanceDescription {
                 Label(clearance, systemImage: "bolt.shield.fill").foregroundStyle(Color.pivotWeather)
             }

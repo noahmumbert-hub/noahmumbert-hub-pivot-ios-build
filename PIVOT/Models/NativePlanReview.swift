@@ -15,8 +15,21 @@ struct NativePlanSession: Codable, Equatable {
 
 enum NativePlanWait: Equatable {
     case posted(Int)
+    case down
     case closed
     case unknown
+
+    // Both interrupt the itinerary, but only a temporary outage is Down.
+    var isInterrupted: Bool { self == .down || self == .closed }
+
+    var label: String {
+        switch self {
+        case let .posted(minutes): "\(minutes) min posted wait"
+        case .down: RideWaitPresentation.downTitle
+        case .closed: "Closed"
+        case .unknown: "No fresh wait"
+        }
+    }
 
     var minutes: Int? {
         if case let .posted(value) = self { return value }
@@ -56,7 +69,7 @@ struct NativePlanFeed {
             let wait: NativePlanWait
             if current.isCurrent && !ride.isOpen && !ride.reopenPending
                 && (ride.status == .down || ride.status == .scheduled) {
-                wait = .closed
+                wait = ride.status == .down ? .down : .closed
             } else if ride.status == .open, ride.isOpen, !ride.reopenPending,
                       let value = current.waitMinutes, (0...240).contains(value) {
                 wait = .posted(value)
@@ -141,7 +154,7 @@ struct NativePlanReview {
         let disrupted = route.stops.first { stop in
             guard planner.remaining.contains(stop.id) else { return false }
             switch feed[stop.id] {
-            case .closed: return true
+            case .down, .closed: return true
             case let .posted(wait): return wait >= stop.expectedWaitMinutes + waitJumpMinutes
             case .unknown: return false
             }
@@ -161,15 +174,15 @@ struct NativePlanReview {
                 proposedRoute: proposal?.route, reason: reason)
             return Self(liveRoute: keep.route, issue: keep.issue, choice: choice)
         }
-        if keepLeg.wait == .closed && isMustDo {
+        if keepLeg.wait.isInterrupted && isMustDo {
             return result(reason: "\(disrupted.rideName) is a must-do. Its reopening time is unknown.")
         }
         let later = planner.otherRideIDs(after: index)
         guard !later.isEmpty else {
             return result(reason: "There are no other selected rides left to swap.")
         }
-        if later.allSatisfy({ feed[$0] == .closed }) {
-            return result(reason: "All other remaining rides are closed. Their reopening times are unknown.")
+        if later.allSatisfy({ feed[$0].isInterrupted }) {
+            return result(reason: "None of your other remaining rides are operating. Their reopening times are unknown.")
         }
         var best: Projection?
         var rejection: String?
@@ -178,7 +191,7 @@ struct NativePlanReview {
             var trial = planner.steps
             trial[index] = .ride(candidate.id)
             if let other = trial.lastIndex(of: .ride(candidate.id)), other != index {
-                if keepLeg.wait == .closed { trial.remove(at: other) }
+                if keepLeg.wait.isInterrupted { trial.remove(at: other) }
                 else { trial[other] = .ride(disrupted.id) }
             } else if isMustDo {
                 rejection = rejection ?? "There’s no later slot for your must-do \(disrupted.rideName)."
@@ -307,7 +320,9 @@ private struct OrderedVisit {
                 if target == id { comparedWalk = walk.minutes }
                 else if comparedWalk != nil && margin == nil { interveningRides += 1 }
                 guard let wait = feed[id].minutes else {
-                    if feed[id] == .closed { return result("\(ride.name) is closed. Its reopening time is unknown.") }
+                    if feed[id].isInterrupted {
+                        return result("\(ride.name) is \(feed[id].label.lowercased()). Its reopening time is unknown.")
+                    }
                     return result("No fresh wait for \(ride.name). Refresh the park before changing this stop.")
                 }
                 let arrival = cursor.addingTimeInterval(Double(walk.minutes) * 60)

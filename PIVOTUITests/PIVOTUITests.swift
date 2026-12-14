@@ -430,9 +430,10 @@ final class PIVOTUITests: XCTestCase {
             reveal(search, in: app); search.tap(); search.typeText("Spaceship\n")
             let closed = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Spaceship Earth'")).firstMatch
             reveal(closed, in: app)
-            XCTAssertTrue(closed.label.contains(expired ? "Wait stale" : "Temporarily closed"))
+            XCTAssertTrue(closed.label.contains(expired ? "Wait stale" : "Down"))
             XCTAssertFalse(closed.label.contains("0 minute wait"))
-            if expired { XCTAssertFalse(closed.label.contains("Closed for")) }
+            XCTAssertFalse(closed.label.localizedCaseInsensitiveContains("closed"))
+            if expired { XCTAssertFalse(closed.label.contains("Down")) }
             app.terminate()
         }
     }
@@ -498,7 +499,8 @@ final class PIVOTUITests: XCTestCase {
         search.tap(); search.typeText("Spaceship\n")
         assertWaitsControlsJoinedToResult(app, rideID: 159)
         let closed = app.buttons["ride-row-action-159"]
-        XCTAssertTrue(closed.label.contains("Temporarily closed"))
+        XCTAssertTrue(closed.label.contains("Spaceship Earth. Down."), closed.label)
+        XCTAssertFalse(closed.label.localizedCaseInsensitiveContains("closed"))
         XCTAssertFalse(closed.label.contains("0 minute wait"))
         XCTAssertFalse(app.buttons["ride-row-action-10916"].exists)
         screenshot("Waits shared group filtered down status", app: app)
@@ -1720,6 +1722,8 @@ final class PIVOTUITests: XCTestCase {
         let ride = app.buttons["ride-row-action-5994"]
         reveal(ride, in: app)
         XCTAssertTrue(ride.isHittable)
+        XCTAssertTrue(ride.label.contains("Not operating now"), ride.label)
+        XCTAssertFalse(ride.label.contains("Down"), ride.label)
         ride.tap()
         XCTAssertTrue(app.navigationBars["Ride information"].waitForExistence(timeout: 5))
         let day = app.staticTexts["scheduled-reopen-5994"]
@@ -1772,8 +1776,20 @@ final class PIVOTUITests: XCTestCase {
             checkPrediction()
             screenshot("Reopening best prediction \(mode) row", app: app)
             let ride = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Spaceship Earth'")).firstMatch
-            reveal(ride, in: app); ride.tap()
+            reveal(ride, in: app)
+            if mode == "supported" {
+                XCTAssertTrue(ride.label.contains(". Down."), ride.label)
+                XCTAssertTrue(ride.label.contains("Down for "), ride.label)
+                XCTAssertFalse(ride.label.localizedCaseInsensitiveContains("closed"), ride.label)
+            }
+            ride.tap()
             XCTAssertTrue(app.navigationBars["Ride information"].waitForExistence(timeout: 5))
+            if mode == "supported" {
+                let status = app.staticTexts["ride-live-status"]
+                XCTAssertTrue(status.waitForExistence(timeout: 5))
+                XCTAssertEqual(status.label, "Down")
+                screenshot("Temporary downtime in ride information", app: app)
+            }
             checkPrediction()
             if ["supported", "missing", "stale"].contains(mode) {
                 let decision = app.staticTexts["closed-ride-decision-159"]
@@ -1945,7 +1961,7 @@ final class PIVOTUITests: XCTestCase {
             let closed = app.switches["favorite-ride-159"]
             reveal(closed, in: app)
             XCTAssertTrue(closed.isHittable)
-            XCTAssertTrue(closed.label.contains(mode == "expired" ? "Wait stale" : mode == "unavailable" ? "Wait unavailable" : "Temporarily closed"))
+            XCTAssertTrue(closed.label.contains(mode == "expired" ? "Wait stale" : mode == "unavailable" ? "Wait unavailable" : "Down"))
             XCTAssertGreaterThanOrEqual(closed.frame.height, 44)
             screenshot("Favorite search \(mode) waits and status", app: app)
             let endSearch = app.buttons.matching(NSPredicate(format: "label IN %@", ["Cancel", "close"])).firstMatch
@@ -3405,7 +3421,7 @@ final class PIVOTUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Close full screen map"].waitForExistence(timeout: 5))
         let cases: [(String, Int, String)] = [
             ("Walk-on ride", 2, "0 min · walk-on"), ("Unposted wait ride", 3, "Open · wait not posted"),
-            ("Closed ride", 4, "Temporarily closed"), ("Scheduled ride", 5, "Not operating now"),
+            ("Delayed ride", 4, "Down"), ("Scheduled ride", 5, "Not operating now"),
             ("Inactive ride", 6, "Park inactive"), ("Old wait ride", 7, "Open · wait unavailable"),
             ("Stale ride", 8, "Wait unavailable"), ("Unknown ride", 9, "Wait unavailable"),
             ("Unmapped ride", 10, "Wait unavailable")
@@ -3414,7 +3430,7 @@ final class PIVOTUITests: XCTestCase {
             selectMapFixture(name, id: id, app: app)
             XCTAssertEqual(app.staticTexts["Selected ride wait"].label, expected)
             XCTAssertTrue(app.staticTexts["Selected ride wait"].isHittable)
-            if id == 4 { screenshot("Full screen map closed ride", app: app) }
+            if id == 4 { screenshot("Full screen map down ride", app: app) }
         }
         screenshot("Full screen map unavailable ride", app: app)
     }
@@ -3854,7 +3870,7 @@ final class PIVOTUITests: XCTestCase {
             XCTAssertTrue((button.value as? String)?.contains("ride") == true)
         }
         for (id, spoken) in [("10916", "45 minute wait"), ("160", "105 minute wait"),
-                             ("159", "Temporarily closed"), ("155", "Data unavailable")] {
+                             ("159", ". Down."), ("155", "Data unavailable")] {
             let action = app.buttons["ride-row-action-\(id)"]
             centerFullyVisible(action, in: app)
             assertParkBannerTouchTarget(action.frame)
@@ -4363,7 +4379,7 @@ final class PIVOTUITests: XCTestCase {
         app.tabBars.buttons["More"].tap()
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Settings'")).firstMatch.tap()
         XCTAssertEqual(app.buttons["accent-purple"].value as? String, "Selected")
-        let version = app.staticTexts["PIVOT 1.19.2"]
+        let version = app.staticTexts["PIVOT 1.19.3"]
         reveal(version, in: app)
         XCTAssertTrue(version.exists)
         let build = app.staticTexts["PIVOT build number"]
@@ -5244,12 +5260,12 @@ extension PIVOTUITests {
         let app = planFixture("closure")
         let swap = app.buttons["plan-swap"]
         XCTAssertTrue(swap.waitForExistence(timeout: 5), app.debugDescription)
-        XCTAssertEqual(app.staticTexts["plan-change"].label, "Ride closed")
+        XCTAssertEqual(app.staticTexts["plan-change"].label, "Ride down")
         XCTAssertEqual(app.staticTexts["plan-ride-138"].label, "1. Space Mountain")
         XCTAssertFalse(app.buttons["plan-undo"].exists)
         let keepCost = app.descendants(matching: .any)["plan-keep-cost"].firstMatch.label
         let swapCost = app.descendants(matching: .any)["plan-swap-cost"].firstMatch.label
-        XCTAssertTrue(keepCost.contains("Closed") && keepCost.contains("Saved wait 10 min") && keepCost.contains("2 min walk"), keepCost)
+        XCTAssertTrue(keepCost.contains("Down") && keepCost.contains("Saved wait 10 min") && keepCost.contains("2 min walk"), keepCost)
         XCTAssertTrue(swapCost.contains("Tomorrowland Speedway") && swapCost.contains("5 min posted wait")
             && swapCost.contains("min walk to Castle show") && swapCost.contains("min to spare"), swapCost)
         XCTAssertTrue(app.descendants(matching: .any)["plan-fixed"].firstMatch.label.contains("15 min early"))
