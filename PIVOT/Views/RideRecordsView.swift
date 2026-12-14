@@ -1,0 +1,278 @@
+import SwiftUI
+
+/// Only the requested ride is read. Additional history is loaded one page
+/// at a time, and a day's individual readings only when the user opens it.
+struct RideRecordsView: View {
+    let park: FloridaPark
+    let rideID: Int
+    let name: String
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var textSize
+    @State private var showingReturns = false
+    @State private var current: RideRecordPage.Day?
+    @State private var checkedAt: Date?
+    @State private var days: [RideRecordPage.Day] = []
+    @State private var reopenings: [RideRecordPage.Opening] = []
+    @State private var other: [RideRecordPage.Opening] = []
+    @State private var planned: [RideRecordPage.PlannedReturn] = []
+    @State private var earlierDays: String?
+    @State private var earlierOpenings: String?
+    @State private var loading: RideRecordRequest? = .recent
+    @State private var failed: RideRecordRequest?
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(name).font(.headline)
+                        Text("\(park.name) · Park time").font(.subheadline).foregroundStyle(.secondary)
+                        if let checkedAt {
+                            Text("Records checked \(stamp(checkedAt))").font(.caption).foregroundStyle(.secondary)
+                        }
+                    }.fixedSize(horizontal: false, vertical: true)
+                    if textSize.isAccessibilitySize {
+                        selection.pickerStyle(.menu)
+                    } else {
+                        selection.pickerStyle(.segmented)
+                    }
+                }
+                if checkedAt != nil {
+                    if showingReturns { openingList } else { dailyList }
+                }
+                if loading != nil {
+                    ProgressView("Loading records…")
+                } else if let failed {
+                    Section {
+                        Text("Couldn’t load those records. Check your connection and try again.")
+                        Button("Try again") { loading = failed }
+                    }
+                }
+                Section {
+                    if let url = URL(string: "https://pivot-reopen-radar.akpotato.chatgpt.site/learning?park=\(park.id)") {
+                        Link("Check background collection", destination: url)
+                    }
+                    if let url = URL(string: "https://www.themeparks.wiki/") {
+                        Link("Powered by ThemeParks.wiki", destination: url)
+                    }
+                } footer: {
+                    Text("PIVOT keeps collecting when the app is closed. Short interruptions between checks can go unseen.")
+                }
+            }
+            .scrollContentBackground(.hidden).background(Color.pivotBackground)
+            .navigationTitle("Ride records").navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+            .task(id: loading) {
+                if let loading { await load(loading) }
+            }
+        }
+    }
+
+    private var selection: some View {
+        Picker("Records", selection: $showingReturns) {
+            Text("Waits").tag(false)
+            Text("Reopenings").tag(true)
+        }
+    }
+
+    private func stamp(_ value: Date) -> String {
+        var format = Date.FormatStyle.dateTime.year().month().day().hour().minute().timeZone()
+        format.timeZone = park.timeZone
+        return value.formatted(format)
+    }
+
+    private func hour(_ value: Int) -> String {
+        "\(value % 12 == 0 ? 12 : value % 12) \(value < 12 ? "AM" : "PM")"
+    }
+
+    @ViewBuilder
+    private var dailyList: some View {
+        if let current {
+            Section("Today so far") { dayRow(current) }
+        }
+        Section {
+            if days.isEmpty {
+                Text("No completed days with posted waits on this page.").foregroundStyle(.secondary)
+            }
+            ForEach(days) { day in dayRow(day) }
+            if let earlierDays {
+                Button("Earlier days") { loading = .olderDays(earlierDays) }.disabled(loading != nil)
+            }
+        } header: {
+            Text("Lowest posted waits")
+        } footer: {
+            Text("Tap a day for individual readings. Forecast checks compare hourly averages after the prediction was issued. A single posted low can be shorter.")
+        }
+    }
+
+    private func dayRow(_ record: RideRecordPage.Day) -> some View {
+        NavigationLink {
+            RideReadingsView(park: park, rideID: rideID, day: record.day)
+        } label: {
+            VStack(alignment: .leading, spacing: 6) {
+                if let low = record.lowestPostedWait {
+                    Text("\(low.minutes) min · \(stamp(low.observedAt))").font(.headline)
+                    Text("\(record.samples) \(record.samples == 1 ? "reading" : "readings") during regular hours")
+                        .font(.subheadline).foregroundStyle(.secondary)
+                } else {
+                    Text(record.day).font(.headline)
+                    Text("No verified wait during regular hours.").font(.subheadline).foregroundStyle(.secondary)
+                }
+                if let check = record.lowestHourComparison {
+                    Text("Predicted \(hour(check.predictedHour)) · Lowest average \(hour(check.observedHour))")
+                        .font(.subheadline.weight(.medium))
+                    Text("Across \(check.comparedHours) hours, the predicted hour averaged \(check.extraMinutes, format: .number.precision(.fractionLength(0...2))) min above the lowest average.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityElement(children: .combine)
+        }
+        .accessibilityIdentifier("recorded-waits-\(record.day)")
+    }
+
+    @ViewBuilder
+    private var openingList: some View {
+        Section {
+            if reopenings.isEmpty {
+                Text("No confirmed reopenings on this page.").foregroundStyle(.secondary)
+            }
+            ForEach(reopenings) { event in
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(stamp(event.reopenedAt)).font(.headline)
+                    Text(event.source == "PROVIDER" ? "Provider time" :
+                            event.source == "OBSERVATION" ? "First observed open" : "Recorded return")
+                        .font(.subheadline).foregroundStyle(.secondary)
+                    Text("Confirmed \(stamp(event.confirmedAt))").font(.caption).foregroundStyle(.secondary)
+                    if let estimate = event.earliestScoredForecast {
+                        let start = ParkTimeFormatter.time(estimate.windowStart, timeZone: park.timeZone)
+                        let end = ParkTimeFormatter.time(estimate.windowEnd, timeZone: park.timeZone)
+                        Text("First checked prediction · \(start)–\(end)").font(.subheadline)
+                        Text(estimate.outcome == "IN_WINDOW" ? "Reopened within the window" :
+                                estimate.outcome == "EARLY" ? "Reopened earlier" : "Reopened later")
+                            .font(.subheadline.weight(.semibold))
+                            .accessibilityIdentifier("recorded-reopening-outcome")
+                    }
+                }.fixedSize(horizontal: false, vertical: true)
+            }
+            if let earlierOpenings {
+                Button("Earlier openings") { loading = .olderOpenings(earlierOpenings) }.disabled(loading != nil)
+            }
+        } header: {
+            Text("Confirmed reopenings")
+        } footer: {
+            Text("A second open check confirms the return. PIVOT checks the earliest eligible forecast once for each reopening.")
+        }
+        if !planned.isEmpty {
+            Section("Returns from refurbishment") {
+                ForEach(planned) { event in Text(stamp(event.providerOperatingAt)) }
+            }
+        }
+        if !other.isEmpty {
+            Section {
+                DisclosureGroup("Other opening records (\(other.count))") {
+                    Text("These may include routine first openings. PIVOT keeps them out of reopening predictions.")
+                        .font(.subheadline).foregroundStyle(.secondary)
+                    ForEach(other) { event in Text(stamp(event.reopenedAt)) }
+                }
+            }
+        }
+    }
+
+    @MainActor
+    private func load(_ query: RideRecordRequest) async {
+        do {
+            let page = try await PivotAPIClient.shared.rideRecords(park: park, ride: rideID, query: query)
+            try Task.checkCancellation()
+            if case .recent = query {
+                current = page.currentDay
+                planned = page.refurbishmentReturns
+            }
+            // Day and opening cursors advance independently.
+            switch query {
+            case .recent, .olderDays:
+                let known = Set(days.map(\.day))
+                days.append(contentsOf: page.days.filter { !known.contains($0.day) })
+                earlierDays = page.nextDayBefore
+            default: break
+            }
+            switch query {
+            case .recent, .olderOpenings:
+                let known = Set((reopenings + other).map(\.id))
+                reopenings.append(contentsOf: page.reopenings.filter { !known.contains($0.id) })
+                other.append(contentsOf: page.otherOpenings.filter { !known.contains($0.id) })
+                earlierOpenings = page.nextBefore
+            default: break
+            }
+            checkedAt = page.checkedAt
+            failed = nil
+        } catch {
+            if Task.isCancelled { return }
+            failed = query
+        }
+        loading = nil
+    }
+}
+
+private struct RideReadingsView: View {
+    let park: FloridaPark
+    let rideID: Int
+    let day: String
+    @State private var data: RideRecordLog?
+    @State private var failed = false
+    @State private var attempt = 0
+
+    var body: some View {
+        List {
+            if let data {
+                let eligible = data.readings.filter { !data.excluded($0) }
+                let excluded = (data.readings.filter(data.excluded) + data.otherReadings).sorted { $0.observedAt < $1.observedAt }
+                if data.matchesCompletedDay == false { Text("Some original readings are unavailable.") }
+                Section("Regular hours · \(eligible.count)") {
+                    ForEach(eligible) { reading in row(reading) }
+                }
+                if !excluded.isEmpty {
+                    Section {
+                        ForEach(excluded) { reading in row(reading) }
+                    } header: {
+                        Text("Excluded from predictions · \(excluded.count)")
+                    } footer: {
+                        Text("These readings also stay out of the daily low.")
+                    }
+                }
+                if let url = URL(string: "https://www.themeparks.wiki/") {
+                    Link("Powered by ThemeParks.wiki", destination: url)
+                }
+            } else if failed {
+                Text("Couldn’t load these readings.")
+                Button("Try again") { failed = false; attempt += 1 }
+            } else {
+                ProgressView("Loading observations…")
+            }
+        }
+        .scrollContentBackground(.hidden).background(Color.pivotBackground)
+        .navigationTitle(day).navigationBarTitleDisplayMode(.inline)
+        .task(id: attempt) {
+            guard data == nil else { return }
+            do {
+                let log = try await PivotAPIClient.shared.rideReadings(park: park, ride: rideID, day: day)
+                try Task.checkCancellation()
+                data = log
+            } catch {
+                if !Task.isCancelled { failed = true }
+            }
+        }
+    }
+
+    private func row(_ reading: RideRecordLog.Reading) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("\(reading.minutes) min · \(ParkTimeFormatter.waitHistoryTimestamp(reading.observedAt, timeZone: park.timeZone))")
+                .monospacedDigit()
+            if reading.pendingReopening == true {
+                Text("Reopening pending").font(.caption).foregroundStyle(.secondary)
+            } else if data?.excluded(reading) == true {
+                Text("Outside verified regular hours").font(.caption).foregroundStyle(.secondary)
+            }
+        }.fixedSize(horizontal: false, vertical: true)
+    }
+}

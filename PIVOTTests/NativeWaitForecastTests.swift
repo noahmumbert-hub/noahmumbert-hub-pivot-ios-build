@@ -6,6 +6,63 @@ final class NativeWaitForecastTests: XCTestCase {
     private func date(_ value: String) -> Date { ISO8601DateFormatter().date(from: value)! }
     private var now: Date { date("2026-10-13T14:30:00Z") }
 
+    func testOvernightServiceUsesOnlyAnActiveVerifiedWindow() throws {
+        let midnight = date("2027-01-01T05:30:00Z")
+        var schedule = hours(open: "2027-01-01T14:00:00Z", close: "2027-01-02T03:00:00Z", at: midnight)
+        let previous = ParkHoursPeriod(openingTime: date("2026-12-31T14:00:00Z"),
+            closingTime: date("2027-01-01T06:00:00Z"), label: "Park hours", type: "OPERATING")
+        schedule.continuingRegular = previous
+        XCTAssertEqual(WaitLearningHistory.interval(schedule, park: park, now: midnight)?.openingTime, previous.openingTime)
+        XCTAssertEqual(WaitLearningHistory.interval(schedule, park: park, now: previous.closingTime)?.openingTime, schedule.regular?.openingTime)
+        schedule.continuingRegular = ParkHoursPeriod(openingTime: previous.openingTime, closingTime: previous.closingTime,
+            label: "Event", type: "TICKETED_EVENT")
+        XCTAssertEqual(WaitLearningHistory.interval(schedule, park: park, now: midnight)?.openingTime, schedule.regular?.openingTime)
+    }
+
+    func testRecordedWaitPagesKeepTheRideAndCursorsSeparate() throws {
+        let base = try XCTUnwrap(URL(string: "https://example.invalid"))
+        let when = "2026-10-12T16:05:00.321Z"
+        for (query, name, value) in [(RideRecordRequest.olderDays("2026-10-12"),"beforeDay","2026-10-12"),
+                                      (.olderOpenings(when),"before",when),(.readings("2026-10-10"),"day","2026-10-10")] {
+            let url = try query.url(base: base, park: 5, ride: 10916)
+            XCTAssertEqual(url.path, "/api/ride-history")
+            let fields = try XCTUnwrap(URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems)
+            XCTAssertEqual(fields, [.init(name: "park", value: "5"), .init(name: "ride", value: "10916"), .init(name: name, value: value)])
+        }
+        let data = try RideRecordRequest.recent.fixture(park: 5, ride: 10916)
+        let decoder = PivotAPIClient.makeDecoder()
+        let page = try decoder.decode(RideRecordPage.self, from: data)
+        let check = date("2026-10-14T14:00:00Z")
+        try page.validate(parkID: 5, rideID: 10916, now: check)
+        XCTAssertEqual(page.days.first?.lowestPostedWait?.minutes,0)
+        XCTAssertEqual(page.days.first?.lowestHourComparison?.extraMinutes,25)
+        XCTAssertEqual(page.reopenings.first?.earliestScoredForecast?.outcome,"IN_WINDOW")
+        XCTAssertThrowsError(try page.validate(parkID: 6, rideID: 10916, now: check))
+        XCTAssertThrowsError(try page.validate(parkID: 5, rideID: 1, now: check))
+        XCTAssertThrowsError(try page.validate(parkID: 5, rideID: 10916, now: check.addingTimeInterval(-3600)))
+        let json = String(decoding: data, as: UTF8.self).replacingOccurrences(of: "15:10:00.000Z", with: "15:44:00.000Z")
+        let invalid = try decoder.decode(RideRecordPage.self, from: Data(json.utf8))
+        XCTAssertThrowsError(try invalid.validate(parkID: 5, rideID: 10916, now: check))
+    }
+
+    func testRecordedWaitLogExcludesEarlyEntryAndUnconfirmedOpeningsAndKeepsZero() throws {
+        let day = "2026-10-13"
+        let json = """
+        {"park":6,"ride":138,"day":"2026-10-13","checkedAt":"2026-10-14T10:34:00Z","matchesCompletedDay":true,
+        "legacyReview":{"openingTime":"2026-10-13T13:00:00Z","closingTime":"2026-10-14T00:00:00Z","excluded":1},
+        "readings":[{"observedAt":"2026-10-13T12:55:00Z","minutes":0,"legacy":true},
+                    {"observedAt":"2026-10-13T13:00:00Z","minutes":0,"legacy":true},
+                    {"observedAt":"2026-10-13T14:00:00Z","minutes":20,"legacy":false}],
+        "otherReadings":[{"observedAt":"2026-10-13T13:55:00Z","minutes":5,"pendingReopening":true}]}
+        """
+        let log = try PivotAPIClient.makeDecoder().decode(RideRecordLog.self, from: Data(json.utf8))
+        let checked = date("2026-10-14T10:35:00Z")
+        try log.validate(parkID: 6, rideID: 138, requestedDay: day, now: checked)
+        XCTAssertEqual(log.readings.filter { !log.excluded($0) }.map(\.minutes),[0,20])
+        XCTAssertEqual((log.readings + log.otherReadings).filter(log.excluded).map(\.minutes),[0,5])
+        XCTAssertThrowsError(try log.validate(parkID: 6, rideID: 138, requestedDay: "2026-10-14", now: checked))
+    }
+
     func hours(open: String = "2026-10-13T13:00:00Z", close: String = "2026-10-13T23:00:00Z", at: Date? = nil) -> ParkHoursSnapshot {
         ParkHoursSnapshot(parkId: 6, parkName: park.name, timezone: park.timeZoneIdentifier,
             date: "2026-10-13", fetchedAt: at ?? now, sourceUpdatedAt: at ?? now, cacheAgeSeconds: 0, cacheHit: false,

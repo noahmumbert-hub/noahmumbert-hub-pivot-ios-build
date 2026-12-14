@@ -1,0 +1,172 @@
+import Foundation
+
+/// Read-only PIVOT records. A ride and its operating day always belong to a
+/// specific park, even when the phone is in a different time zone.
+enum RideRecordRequest: Equatable, Sendable {
+    case recent
+    case olderDays(String)
+    case olderOpenings(String)
+    case readings(String)
+
+    func url(base: URL, park: Int, ride: Int) throws -> URL {
+        let path = base.appendingPathComponent("api/ride-history")
+        guard var parts = URLComponents(url: path, resolvingAgainstBaseURL: false) else { throw PivotAPIError.invalidURL }
+        var items = [URLQueryItem(name: "park", value: String(park)), URLQueryItem(name: "ride", value: String(ride))]
+        switch self {
+        case .recent: break
+        case .olderDays(let day): items.append(URLQueryItem(name: "beforeDay", value: day))
+        case .olderOpenings(let date): items.append(URLQueryItem(name: "before", value: date))
+        case .readings(let day): items.append(URLQueryItem(name: "day", value: day))
+        }
+        parts.queryItems = items
+        guard let url = parts.url else { throw PivotAPIError.invalidURL }
+        return url
+    }
+}
+
+struct RideRecordPage: Decodable, Sendable {
+    struct Low: Decodable, Sendable {
+        let minutes: Int
+        let observedAt: Date
+    }
+    struct Comparison: Decodable, Sendable {
+        let predictedHour, observedHour, comparedHours: Int
+        let extraMinutes: Double
+    }
+    struct Day: Decodable, Identifiable, Sendable {
+        let day: String
+        let samples: Int
+        let recordedSamples: Int?
+        let lowestPostedWait: Low?
+        let lowestHourComparison: Comparison?
+        var id: String { day }
+    }
+    struct Estimate: Decodable, Sendable {
+        let issuedAt, windowStart, windowEnd: Date
+        let outcome: String
+    }
+    struct Opening: Decodable, Identifiable, Sendable {
+        let reopenedAt, confirmedAt: Date
+        let firstOpenObservedAt: Date?
+        let verified: Bool
+        let source: String
+        let earliestScoredForecast: Estimate?
+        var id: Date { reopenedAt }
+    }
+    struct PlannedReturn: Decodable, Identifiable, Sendable {
+        let scheduledReopenAt, providerOperatingAt: Date
+        var id: Date { scheduledReopenAt }
+    }
+    let park, ride: Int
+    let checkedAt: Date
+    let currentDay: Day?
+    let days: [Day]
+    let reopenings, otherOpenings: [Opening]
+    let refurbishmentReturns: [PlannedReturn]
+    let nextBefore, nextDayBefore: String?
+
+    func validate(parkID: Int, rideID: Int, now: Date) throws {
+        guard park == parkID, ride == rideID, checkedAt <= now.addingTimeInterval(120),
+              days.count <= 14, reopenings.count + otherOpenings.count <= 50,
+              Set(days.map(\.day)).count == days.count,
+              Set((reopenings + otherOpenings).map(\.reopenedAt)).count == reopenings.count + otherOpenings.count,
+              reopenings.allSatisfy(\.verified), otherOpenings.allSatisfy({ !$0.verified }),
+              refurbishmentReturns.allSatisfy({ $0.scheduledReopenAt <= $0.providerOperatingAt && $0.providerOperatingAt <= checkedAt })
+        else { throw PivotAPIError.invalidResponse }
+        for item in days + [currentDay].compactMap({ $0 }) {
+            guard item.day.count == 10, item.samples >= 0, (item.recordedSamples ?? item.samples) >= item.samples,
+                  (item.lowestPostedWait != nil) == (item.samples > 0) else { throw PivotAPIError.invalidResponse }
+            if let low = item.lowestPostedWait {
+                guard low.observedAt <= checkedAt, (0...1440).contains(low.minutes) else { throw PivotAPIError.invalidResponse }
+            }
+            if let check = item.lowestHourComparison {
+                guard (0...23).contains(check.predictedHour), (0...23).contains(check.observedHour),
+                      (2...24).contains(check.comparedHours), (0...1440).contains(check.extraMinutes)
+                else { throw PivotAPIError.invalidResponse }
+            }
+        }
+        for event in reopenings + otherOpenings {
+            guard event.reopenedAt <= event.confirmedAt, event.confirmedAt <= checkedAt else { throw PivotAPIError.invalidResponse }
+            if let first = event.firstOpenObservedAt {
+                guard event.reopenedAt <= first, first <= event.confirmedAt else { throw PivotAPIError.invalidResponse }
+            }
+            if let estimate = event.earliestScoredForecast {
+                guard estimate.issuedAt < event.reopenedAt, estimate.windowStart <= estimate.windowEnd,
+                      ["EARLY", "IN_WINDOW", "LATE"].contains(estimate.outcome) else { throw PivotAPIError.invalidResponse }
+            }
+        }
+    }
+}
+
+struct RideRecordLog: Decodable, Sendable {
+    struct Reading: Decodable, Identifiable, Sendable {
+        let observedAt: Date
+        let minutes: Int
+        let legacy, pendingReopening: Bool?
+        var id: Date { observedAt }
+    }
+    struct Review: Decodable, Sendable {
+        let openingTime, closingTime: Date?
+        let excluded: Int
+    }
+    let park, ride: Int
+    let day: String
+    let checkedAt: Date
+    let readings, otherReadings: [Reading]
+    let legacyReview: Review?
+    let matchesCompletedDay: Bool?
+
+    func excluded(_ row: Reading) -> Bool {
+        if row.pendingReopening != nil { return true }
+        guard row.legacy == true, let review = legacyReview else { return false }
+        guard let open = review.openingTime, let close = review.closingTime else { return true }
+        return row.observedAt < open || row.observedAt >= close
+    }
+
+    func validate(parkID: Int, rideID: Int, requestedDay: String, now: Date) throws {
+        let all = readings + otherReadings
+        guard park == parkID, ride == rideID, day == requestedDay, checkedAt <= now.addingTimeInterval(120),
+              Set(all.map(\.observedAt)).count == all.count,
+              all.allSatisfy({ $0.observedAt <= checkedAt && (0...1440).contains($0.minutes) }),
+              readings.allSatisfy({ $0.legacy != nil && $0.pendingReopening == nil }),
+              otherReadings.allSatisfy({ $0.pendingReopening != nil })
+        else { throw PivotAPIError.invalidResponse }
+        if let review = legacyReview {
+            guard review.excluded == readings.filter(excluded).count else { throw PivotAPIError.invalidResponse }
+        }
+    }
+}
+
+#if DEBUG
+extension RideRecordRequest {
+    func fixture(park: Int, ride: Int) throws -> Data {
+        var data: [String: Any] = ["park": park, "ride": ride, "checkedAt": "2026-10-14T14:00:00.000Z"]
+        let day = "2026-10-13"
+        switch self {
+        case .readings(let requestedDay):
+            data["day"] = requestedDay
+            data["readings"] = [
+                ["observedAt": "2026-10-13T15:05:00.000Z", "minutes": 25, "legacy": false],
+                ["observedAt": "2026-10-13T15:25:00.000Z", "minutes": 25, "legacy": false],
+                ["observedAt": "2026-10-13T16:05:00.000Z", "minutes": 0, "legacy": false],
+                ["observedAt": "2026-10-13T16:25:00.000Z", "minutes": 0, "legacy": false],
+            ]
+            data["otherReadings"] = [["observedAt": "2026-10-13T15:42:00.000Z", "minutes": 5, "pendingReopening": true]]
+            data["matchesCompletedDay"] = true
+        default:
+            let low: [String: Any] = ["minutes": 0, "observedAt": "2026-10-13T16:05:00.000Z"]
+            let check = ["predictedHour": 11, "observedHour": 12, "comparedHours": 2, "extraMinutes": 25]
+            let returnTime: [String: Any] = ["reopenedAt": "2026-10-13T15:41:00.000Z", "verified": true,
+                "firstOpenObservedAt": "2026-10-13T15:42:00.000Z", "confirmedAt": "2026-10-13T15:48:00.000Z",
+                "source": "PROVIDER", "earliestScoredForecast": ["issuedAt": "2026-10-13T15:10:00.000Z",
+                "windowStart": "2026-10-13T15:30:00.000Z", "windowEnd": "2026-10-13T15:55:00.000Z", "outcome": "IN_WINDOW"]]
+            data["days"] = [["day": day, "samples": 4, "recordedSamples": 4, "lowestPostedWait": low,
+                             "lowestHourComparison": check] as [String: Any]]
+            data["reopenings"] = [returnTime]
+            data["otherOpenings"] = []
+            data["refurbishmentReturns"] = []
+        }
+        return try JSONSerialization.data(withJSONObject: data)
+    }
+}
+#endif

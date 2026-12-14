@@ -166,6 +166,36 @@ actor PivotAPIClient {
         }
     }
 
+    private func recordedData(park: FloridaPark, ride: Int, query: RideRecordRequest) async throws -> Data {
+#if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("--saved-records-ui-test") {
+            return try query.fixture(park: park.id, ride: ride)
+        }
+#endif
+        let url = try query.url(base: baseURL, park: park.id, ride: ride)
+        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 20)
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        let (data, response) = try await session.data(for: request)
+        try Task.checkCancellation()
+        guard let http = response as? HTTPURLResponse, http.statusCode == 200,
+              http.url?.host == baseURL.host, data.count <= 1_000_000 else { throw PivotAPIError.invalidResponse }
+        return data
+    }
+
+    func rideRecords(park: FloridaPark, ride: Int, query: RideRecordRequest) async throws -> RideRecordPage {
+        let data = try await recordedData(park: park, ride: ride, query: query)
+        let page = try Self.makeDecoder().decode(RideRecordPage.self, from: data)
+        try page.validate(parkID: park.id, rideID: ride, now: Date())
+        return page
+    }
+
+    func rideReadings(park: FloridaPark, ride: Int, day: String) async throws -> RideRecordLog {
+        let data = try await recordedData(park: park, ride: ride, query: .readings(day))
+        let log = try Self.makeDecoder().decode(RideRecordLog.self, from: data)
+        try log.validate(parkID: park.id, rideID: ride, requestedDay: day, now: Date())
+        return log
+    }
+
     func parkHours(for park: FloridaPark) async throws -> ParkHoursSnapshot? {
         let endpoint = baseURL.appendingPathComponent("api/hours")
         guard var components = URLComponents(url: endpoint, resolvingAgainstBaseURL: false) else {

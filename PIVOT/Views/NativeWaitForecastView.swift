@@ -209,6 +209,7 @@ struct NativeRideLowWaitSummary: View {
     let ride: LiveRide
     let timeZone: TimeZone
     @State private var showForecast = false
+    @State private var showRecords = false
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 60)) { context in
@@ -253,6 +254,11 @@ struct NativeRideLowWaitSummary: View {
                     Button("See hourly estimates") { showForecast = true }
                         .font(.caption).buttonStyle(PivotTextButtonStyle())
                         .accessibilityIdentifier("ride-history-hourly-estimates")
+                    if let shared = ride.learning, shared.parkId == park.id, shared.rideId == ride.id {
+                        Button("Saved waits and reopenings") { showRecords = true }
+                            .font(.caption).buttonStyle(PivotTextButtonStyle())
+                            .accessibilityIdentifier("ride-saved-records")
+                    }
                 } else {
                     Text("Prediction unavailable · choose a park").font(.caption)
                 }
@@ -260,7 +266,13 @@ struct NativeRideLowWaitSummary: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("ride-lowest-wait-summary")
-        .onChange(of: store.selectedPark) { _, _ in showForecast = false }
+        .onChange(of: store.selectedPark) { _, _ in showForecast = false; showRecords = false }
+        .sheet(isPresented: $showRecords) {
+            if let park = store.selectedPark {
+                RideRecordsView(park: park, rideID: ride.id, name: ride.name)
+                    .modifier(PivotUITestTypeSize(probeIdentifier: "Recorded waits body size"))
+            }
+        }
         .sheet(isPresented: $showForecast) {
             NavigationStack {
                 ScrollView {

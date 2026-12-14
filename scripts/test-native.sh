@@ -316,6 +316,7 @@ case "${PIVOT_TEST_SCOPE:-all}" in
   lowest-waits)
     test_options+=(
       -only-testing:PIVOTTests/NativeWaitForecastTests
+      -only-testing:PIVOTUITests/PIVOTUITests/testArchivedWaitsAndConfirmedReopeningsOpenWithoutDeviceHistory
       -only-testing:PIVOTUITests/PIVOTUITests/testObservedWaitDotsKeepEveryValueAndOpenLowestWaitForecast
       -only-testing:PIVOTUITests/PIVOTUITests/testHistoryLowestWaitPredictionWithholdsMissingAndStaleEvidence
       -only-testing:PIVOTUITests/PIVOTUITests/testLowestWaitEvidenceAndHourlySheetStayConsistentAtAccessibilityTextSize

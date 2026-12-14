@@ -921,6 +921,34 @@ final class PIVOTUITests: XCTestCase {
         return (count, badge, freshnessValue, rideValue, diagnostic)
     }
 
+    func testArchivedWaitsAndConfirmedReopeningsOpenWithoutDeviceHistory() {
+        let app = observedHistoryFixture(["--shared-wait-history", "--saved-records-ui-test"])
+        let records = app.buttons["ride-saved-records"].firstMatch
+        reveal(records, in: app)
+        records.tap()
+        XCTAssertTrue(app.navigationBars["Ride records"].waitForExistence(timeout: 8))
+        let day = app.descendants(matching: .any).matching(identifier: "recorded-waits-2026-10-13").firstMatch
+        XCTAssertTrue(day.waitForExistence(timeout: 8))
+        screenshot("Shared daily low and original forecast result", app: app)
+        day.tap()
+        XCTAssertTrue(app.navigationBars["2026-10-13"].waitForExistence(timeout: 6))
+        let pending = app.staticTexts["Reopening pending"].firstMatch
+        reveal(pending, in: app)
+        XCTAssertTrue(pending.isHittable)
+        screenshot("Shared day separates unconfirmed openings", app: app)
+        app.navigationBars["2026-10-13"].buttons.firstMatch.tap()
+        let returns = app.segmentedControls.buttons["Reopenings"].firstMatch
+        XCTAssertTrue(returns.waitForExistence(timeout: 6))
+        returns.tap()
+        let outcome = app.staticTexts["recorded-reopening-outcome"].firstMatch
+        XCTAssertTrue(outcome.waitForExistence(timeout: 6))
+        XCTAssertEqual(outcome.label,"Reopened within the window")
+        screenshot("Confirmed return and first checked forecast", app: app)
+        app.buttons["Done"].firstMatch.tap()
+        XCTAssertTrue(records.waitForExistence(timeout: 5))
+        app.terminate()
+    }
+
     func testObservedWaitDotsKeepEveryValueAndOpenLowestWaitForecast() {
         let app = rootFixture(["--reference-ui-park=5", "--ride-history-ui-test", "--shared-wait-history"])
         let search = app.textFields["Ride search"]

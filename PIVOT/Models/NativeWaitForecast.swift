@@ -218,8 +218,16 @@ struct WaitLearningHistory: Codable, Equatable, Sendable {
         guard let hours, hours.parkId == park.rawValue, !hours.stale,
               hours.fetchedAt.timeIntervalSince1970.isFinite,
               now.timeIntervalSince(hours.fetchedAt) >= -120, now.timeIntervalSince(hours.fetchedAt) < 36 * 3600,
-              hours.sourceUpdatedAt.map({ $0.timeIntervalSince1970.isFinite && $0 <= now.addingTimeInterval(120) }) != false,
-              let period = hours.regular,
+              hours.sourceUpdatedAt.map({ $0.timeIntervalSince1970.isFinite && $0 <= now.addingTimeInterval(120) }) != false else { return nil }
+        // The dated calendar advances at midnight. A published previous
+        // session can still be operating, notably on New Year's Eve.
+        let continuing = hours.continuingRegular.flatMap { session -> ParkHoursPeriod? in
+            guard session.type == "OPERATING", session.openingTime <= now, session.closingTime > now,
+                  calendar(for: park).component(.hour, from: now) < 4,
+                  dayKey(session.openingTime, park: park) != dayKey(now, park: park) else { return nil }
+            return session
+        }
+        guard let period = continuing ?? hours.regular,
               period.openingTime.timeIntervalSince1970.isFinite,
               period.closingTime.timeIntervalSince1970.isFinite,
               period.closingTime > period.openingTime,

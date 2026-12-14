@@ -1,5 +1,7 @@
 # PIVOT iOS builds
 
+In a ride’s **Recent observed waits**, choose **Saved waits and reopenings** to inspect the daily lows, open an individual day, compare earlier recommendations with later averages or look through confirmed returns. The sheet reads one park and ride from the shared history. Opening the sheet never refreshes the provider. The collection link shows the park’s latest background check. Park data is [Powered by ThemeParks.wiki](https://www.themeparks.wiki/).
+
 **PIVOT 1.19.2** uses shared park history for hourly wait predictions, even on a first visit. Ride information shows the last sampled day’s low and recent confirmed reopenings. The 35-park catalog from 1.19.1 is preserved. See the [release notes](docs/pivot-1.19.2-notes.txt), [dashboard walkthrough](docs/dashboard-review.md) and [Plan checks](docs/plan-next-stop.md). The [SideStore source](https://raw.githubusercontent.com/noahmumbert-hub/noahmumbert-hub-pivot-ios-build/ipa-builds/source.json) lists the latest published build.
 
 Public iOS source and GitHub-hosted macOS builds for installing PIVOT through

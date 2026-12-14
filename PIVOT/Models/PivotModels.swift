@@ -731,6 +731,7 @@ struct ParkHoursSnapshot: Codable, Sendable {
     let regular: ParkHoursPeriod?
     let earlyEntry: ParkHoursPeriod?
     let source: ThemeParksWikiAttribution
+    var continuingRegular: ParkHoursPeriod? = nil
 }
 
 struct ThemeParksWikiUnmatchedRide: Codable, Sendable {
