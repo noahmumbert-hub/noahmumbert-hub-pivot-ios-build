@@ -4,15 +4,15 @@ In SideStore, open Sources, tap **+** and add this URL.
 
 https://raw.githubusercontent.com/noahmumbert-hub/noahmumbert-hub-pivot-ios-build/ipa-builds/source.json
 
-**1.19.0 / build 100.458.1**, iOS 17.0+.
+**1.19.1 / build 100.459.2**, iOS 17.0+.
 
-Find parks by photo or search for a city. Waits, Plan, Shows and Map now share the same layout and controls.
+Explore Disneyland, Disney California Adventure and Universal Studios Hollywood with 68 ride queues, park hours, shows and maps.
 
-Open a ride to see its current wait, recent wait history, ride stats and rider requirements. Tap the artwork to zoom, star a favorite for Plan or share the ride with a friend.
+Search for Anaheim or Universal Hollywood, or use your location to pick the nearest park. Each Disneyland Railroad station has its own queue.
 
-Update in place to keep your saved plans, favorites and downloaded artwork.
+Update in place to keep your favorites, saved plans and downloaded artwork.
 
-SHA-256 `274f59deb226076f61d8b1f21ea4f619e4b20467a6e7c69c4a082cf273b83dab`. [Tested build](https://github.com/noahmumbert-hub/noahmumbert-hub-pivot-ios-build/actions/runs/49031370833).
+SHA-256 `75128126b9acba4ce84fbe7d601c25e5f24e6f7a454ad042f5e92d8c3f5e6da1`. [Tested build](https://github.com/noahmumbert-hub/noahmumbert-hub-pivot-ios-build/actions/runs/49158876586).
 The unsigned IPA preserves `com.noahmumbert.PIVOT` and its Live Activity extension.
 Install as an update using the same signing identity. Keep the existing app installed to retain saved data.
 Native unit and simulator UI tests passed for this build. Physical SideStore installation remains untested.

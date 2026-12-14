@@ -7,7 +7,7 @@
   "localizedDescription": "PIVOT updates for SideStore. Uses the existing PIVOT app identity.",
   "website": "https://github.com/noahmumbert-hub/noahmumbert-hub-pivot-ios-build",
   "websiteURL": "https://github.com/noahmumbert-hub/noahmumbert-hub-pivot-ios-build",
-  "iconURL": "https://raw.githubusercontent.com/noahmumbert-hub/noahmumbert-hub-pivot-ios-build/0ff14ed6920d3c7f1a081f7abf92f33fb9d84992/icon.png",
+  "iconURL": "https://raw.githubusercontent.com/noahmumbert-hub/noahmumbert-hub-pivot-ios-build/c67ce2cd06370e89bf4b95553b119cb49ed84611/icon.png",
   "tintColor": "78E3BF",
   "apps": [
     {
@@ -16,14 +16,23 @@
       "developerName": "Noah Mumbert",
       "subtitle": "Theme park companion",
       "localizedDescription": "Park wait times, ride status, weather observations, planning, shows and Live Activities.",
-      "iconURL": "https://raw.githubusercontent.com/noahmumbert-hub/noahmumbert-hub-pivot-ios-build/0ff14ed6920d3c7f1a081f7abf92f33fb9d84992/icon.png",
+      "iconURL": "https://raw.githubusercontent.com/noahmumbert-hub/noahmumbert-hub-pivot-ios-build/c67ce2cd06370e89bf4b95553b119cb49ed84611/icon.png",
       "tintColor": "78E3BF",
-      "version": "1.19.0",
-      "versionDate": "2026-12-13T02:39:33Z",
-      "versionDescription": "Find parks by photo or search for a city. Waits, Plan, Shows and Map now share the same layout and controls.\n\nOpen a ride to see its current wait, recent wait history, ride stats and rider requirements. Tap the artwork to zoom, star a favorite for Plan or share the ride with a friend.\n\nUpdate in place to keep your saved plans, favorites and downloaded artwork.",
-      "downloadURL": "https://raw.githubusercontent.com/noahmumbert-hub/noahmumbert-hub-pivot-ios-build/0ff14ed6920d3c7f1a081f7abf92f33fb9d84992/PIVOT-1.19.0-100.458.1.ipa",
-      "size": 9286338,
+      "version": "1.19.1",
+      "versionDate": "2026-12-14T00:55:28Z",
+      "versionDescription": "Explore Disneyland, Disney California Adventure and Universal Studios Hollywood with 68 ride queues, park hours, shows and maps.\n\nSearch for Anaheim or Universal Hollywood, or use your location to pick the nearest park. Each Disneyland Railroad station has its own queue.\n\nUpdate in place to keep your favorites, saved plans and downloaded artwork.",
+      "downloadURL": "https://raw.githubusercontent.com/noahmumbert-hub/noahmumbert-hub-pivot-ios-build/c67ce2cd06370e89bf4b95553b119cb49ed84611/PIVOT-1.19.1-100.459.2.ipa",
+      "size": 9866480,
       "versions": [
+        {
+          "version": "1.19.1",
+          "buildVersion": "100.459.2",
+          "date": "2026-12-14T00:55:28Z",
+          "localizedDescription": "Explore Disneyland, Disney California Adventure and Universal Studios Hollywood with 68 ride queues, park hours, shows and maps.\n\nSearch for Anaheim or Universal Hollywood, or use your location to pick the nearest park. Each Disneyland Railroad station has its own queue.\n\nUpdate in place to keep your favorites, saved plans and downloaded artwork.",
+          "downloadURL": "https://raw.githubusercontent.com/noahmumbert-hub/noahmumbert-hub-pivot-ios-build/c67ce2cd06370e89bf4b95553b119cb49ed84611/PIVOT-1.19.1-100.459.2.ipa",
+          "size": 9866480,
+          "minOSVersion": "17.0"
+        },
         {
           "version": "1.19.0",
           "buildVersion": "100.458.1",
