@@ -983,7 +983,14 @@ final class PIVOTUITests: XCTestCase {
     private func observedHistoryFixture(_ extra: [String] = []) -> XCUIApplication {
         let app = rootFixture(["--reference-ui-park=5", "--reference-ui-ride=10916", "--ride-history-ui-test"] + extra)
         let history = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Recent observed waits'")).firstMatch
-        reveal(history, in: app)
+        if extra.contains("--ui-largest-type") {
+            // A fast swipe can leave the control just beneath the status bar
+            // while the list is still settling. Position the whole button.
+            centerFullyVisible(history, in: app, snapshotIdentifier: "wait-history-toggle-10916")
+            XCTAssertTrue(history.isHittable)
+        } else {
+            reveal(history, in: app)
+        }
         history.tap()
         return app
     }
@@ -1541,7 +1548,9 @@ final class PIVOTUITests: XCTestCase {
     private func checkLargestHistoryDetails(observations: Range<Int>) {
         let app = rootFixture(["--reference-ui-park=5", "--reference-ui-ride=10916", "--ride-history-ui-test", "--ui-largest-type", "--ui-dark"])
         let ride = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Guardians of the Galaxy'")).firstMatch
-        reveal(ride, in: app); ride.tap()
+        centerFullyVisible(ride, in: app, snapshotIdentifier: "ride-row-action-10916")
+        XCTAssertTrue(ride.isHittable)
+        ride.tap()
         XCTAssertTrue(app.navigationBars["Ride information"].waitForExistence(timeout: 5))
         let bodySize = app.staticTexts["Ride information body size"]
         XCTAssertTrue(bodySize.waitForExistence(timeout: 5))
@@ -3736,6 +3745,12 @@ final class PIVOTUITests: XCTestCase {
         assertContained(hours.frame, in: safeContentViewport(in: app), "Audit the fully visible park schedule")
         XCTAssertEqual(app.staticTexts["waits-feed-health"].label, "Live")
         try audit("Waits")
+        // The system size sweep changes the content size of reused list
+        // cells. Start Shows with a clean size environment and keep the full
+        // system audit, including Dynamic Type, on the expanded schedule.
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(app.tabBars.buttons["Shows"].waitForExistence(timeout: 10))
         app.tabBars.buttons["Shows"].tap()
         let show = app.buttons["show-disclosure-mariachi"]
         centerFullyVisible(show, in: app)
@@ -4867,6 +4882,11 @@ final class PIVOTUITests: XCTestCase {
             park.tap()
             XCTAssertTrue(app.navigationBars["Choose a park"].waitForExistence(timeout: 5), file: file, line: line)
             app.buttons["Done"].tap()
+            let restored = NSPredicate { _, _ in
+                !app.navigationBars["Choose a park"].exists && park.exists && park.isHittable
+            }
+            XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: restored, object: nil)], timeout: 10),
+                           .completed, "One Done tap must restore the usable park selector", file: file, line: line)
             XCTAssertTrue(park.waitForExistence(timeout: 5), file: file, line: line)
             XCTAssertTrue(park.isHittable, file: file, line: line)
         }
