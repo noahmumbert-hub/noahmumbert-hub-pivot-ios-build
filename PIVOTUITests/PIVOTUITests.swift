@@ -3717,8 +3717,21 @@ final class PIVOTUITests: XCTestCase {
             let standardSearch = search.frame
             let standardBrowse = browse.frame
             try audit("Map")
+            // The first system audit runs through every content size. Open
+            // the filters in a fresh scene so that the next complete audit
+            // starts with the search field and list at their default size.
+            app.terminate()
+            app.launch()
+            XCTAssertTrue(app.tabBars.buttons["Map"].waitForExistence(timeout: 10))
+            app.tabBars.buttons["Map"].tap()
+            XCTAssertTrue(filters.waitForExistence(timeout: 8))
+            XCTAssertTrue(legal.waitForExistence(timeout: 10))
+            waitForSettledFrames([filters, legal, search, browse])
+            XCTAssertEqual(search.frame.height, standardSearch.height, accuracy: 1)
+            XCTAssertEqual(browse.frame.height, standardBrowse.height, accuracy: 1)
             filters.tap()
-            waitForSettledFrames([app.buttons["Cancel map categories"], legal])
+            waitForSettledFrames([app.buttons["Cancel map categories"], app.buttons["All places"].firstMatch,
+                                  app.buttons["Rides"].firstMatch, search, legal])
             try audit("Map filters")
             app.terminate()
             app.launchArguments.append("--ui-largest-type")

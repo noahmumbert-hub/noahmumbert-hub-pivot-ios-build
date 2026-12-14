@@ -109,6 +109,51 @@ final class NativeWaitForecastTests: XCTestCase {
     }
 
     @MainActor
+    func testSharedForecastCrossesMidnightOnlyDuringTheSameVerifiedLiveSession() throws {
+        let fetched = date("2026-10-14T03:59:46Z")
+        let midnight = date("2026-10-14T04:00:00Z")
+        let reading = midnight.addingTimeInterval(24)
+        var snapshot = try liveSnapshot { data in
+            data["fetchedAt"] = fetched.timeIntervalSince1970
+            var rides = data["rides"] as! [[String: Any]]
+            rides[0]["lastUpdated"] = fetched.timeIntervalSince1970
+            data["rides"] = rides
+        }
+        let previous = hours(close: "2026-10-14T04:02:00Z", at: fetched)
+        snapshot.parkHours = previous
+        let json = """
+        {"parkId":6,"rideId":1,"waitForecast":{"generatedAt":"2026-10-13T08:15:00Z","observedDays":10,
+         "points":[{"start":"2026-10-14T04:00:00Z","end":"2026-10-14T04:02:00Z","minutes":10,
+         "lower":5,"upper":20,"days":7,"sameWeekday":false,"crowdAdjusted":false,
+         "latestObservationAt":"2026-10-12T18:00:00Z","correctionMinutes":0,"scoredDays":2}]}}
+        """
+        snapshot.rides[0].learning = try PivotAPIClient.makeDecoder().decode(SharedRideLearning.self, from: Data(json.utf8))
+        func resolve(_ time: Date, failed: Bool = false) -> LowestWaitPrediction {
+            LowestWaitPrediction.resolve(history: WaitLearningHistory(), rideID: 1, park: park,
+                hours: ParkHoursSnapshot.current(for: park, candidates: [snapshot.parkHours], at: time),
+                snapshot: snapshot, failed: failed, now: time)
+        }
+        XCTAssertNil(ParkHoursSnapshot.current(for: park, candidates: [previous], at: reading),
+                     "The park picker must still require today's dated schedule")
+        XCTAssertEqual(resolve(fetched).window?.minutes, 10)
+        XCTAssertEqual(resolve(midnight).window?.minutes, 10)
+        XCTAssertEqual(resolve(reading).window?.start, reading)
+        XCTAssertEqual(resolve(midnight.addingTimeInterval(119)).window?.minutes, 10)
+        XCTAssertNil(resolve(midnight.addingTimeInterval(120)).window)
+        XCTAssertNil(resolve(reading, failed: true).window)
+        snapshot.parkHours = hours(close: "2026-10-14T05:00:00Z", at: fetched)
+        XCTAssertNil(WaitLearningHistory.sessionAcrossMidnight(snapshot, park: park, failed: false,
+            now: fetched.addingTimeInterval(DashboardFeedHealth.maximumAge)))
+        snapshot.parkHours = hours(close: "2026-10-14T04:00:00Z", at: fetched)
+        XCTAssertNil(resolve(reading).window)
+        snapshot.parkHours = nil
+        XCTAssertNil(resolve(reading).window)
+        snapshot.parkHours = previous
+        snapshot.rides[0].learning = nil
+        XCTAssertNil(resolve(reading).window, "Local history must not assume a previous schedule is current")
+    }
+
+    @MainActor
     func testSharedForecastWinsOnFirstLaunchAndDoesNotDoubleCountLocalHistory() throws {
         let json = """
         {"parkId":6,"rideId":1,"waitForecast":{"generatedAt":"2026-10-13T08:00:00.000Z","observedDays":16,

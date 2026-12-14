@@ -114,8 +114,13 @@ struct LowestWaitPrediction: Equatable {
 
     static func resolve(history: WaitLearningHistory, rideID: Int, park: FloridaPark,
                         hours: ParkHoursSnapshot?, snapshot: LiveParkSnapshot?, failed: Bool, now: Date) -> Self {
-        let period = WaitLearningHistory.interval(hours, park: park, now: now)
         let shared = snapshot?.rides.first(where: { $0.id == rideID })?.learning
+        let period: ParkHoursPeriod?
+        if hours == nil, shared != nil {
+            period = WaitLearningHistory.sessionAcrossMidnight(snapshot, park: park, failed: failed, now: now)
+        } else {
+            period = WaitLearningHistory.interval(hours, park: park, now: now)
+        }
         // Never add overlapping local samples to the collector's day counts.
         // Preserve the old calculation for snapshots from pre-upgrade servers.
         let points = shared.map { data -> [WaitForecastPoint] in
@@ -212,6 +217,23 @@ struct WaitLearningHistory: Codable, Equatable, Sendable {
               snapshot.themeParksWiki?.fetchedAt.map({ fresh($0, now: now) }) != false else { return false }
         return snapshot.parkActive && DashboardFeedHealth.presentation(parkSelected: true,
             snapshot: snapshot, isLoading: false, refreshFailed: failed, at: now).isLive
+    }
+
+    /// The date picker drops yesterday's calendar at midnight. A fresh live
+    /// response from just before midnight can still contain an open session
+    /// and an issued forecast. Bridge only until the next refresh or expiry.
+    static func sessionAcrossMidnight(_ snapshot: LiveParkSnapshot?, park: FloridaPark,
+                                      failed: Bool, now: Date) -> ParkHoursPeriod? {
+        guard let snapshot, usable(snapshot, park: park, failed: failed, now: now),
+              let saved = snapshot.parkHours, saved.timezone == park.timeZoneIdentifier,
+              let session = saved.regular, session.type == "OPERATING",
+              session.openingTime <= snapshot.fetchedAt, snapshot.fetchedAt <= now,
+              saved.date == dayKey(session.openingTime, park: park),
+              saved.date == dayKey(snapshot.fetchedAt, park: park),
+              saved.date != dayKey(now, park: park), calendar(for: park).component(.hour, from: now) < 4,
+              let verified = interval(saved, park: park, now: now),
+              verified.openingTime == session.openingTime, verified.closingTime == session.closingTime else { return nil }
+        return session
     }
 
     static func interval(_ hours: ParkHoursSnapshot?, park: FloridaPark, now: Date) -> ParkHoursPeriod? {
