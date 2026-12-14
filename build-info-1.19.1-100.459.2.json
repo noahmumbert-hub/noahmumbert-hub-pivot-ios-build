@@ -1,0 +1,18 @@
+{
+  "filename": "PIVOT-1.19.1-100.459.2.ipa",
+  "sha256": "75128126b9acba4ce84fbe7d601c25e5f24e6f7a454ad042f5e92d8c3f5e6da1",
+  "size": 9866480,
+  "bundleIdentifier": "com.noahmumbert.PIVOT",
+  "version": "1.19.1",
+  "build": "100.459.2",
+  "minimumOSVersion": "17.0",
+  "signed": false,
+  "commit": "ab7f8fec159c2200b68f584012d8dca5bb602835",
+  "run": "49158876586",
+  "ordinaryGitLimitBytes": 104857600,
+  "appBinaryHeadroomBytes": 94991120,
+  "minimumAppBinaryHeadroomBytes": 33554432,
+  "bundledIllustrationJPEGs": 0,
+  "downloadableIllustrations": 1082,
+  "downloadableOriginalJPEGBytes": 218526843
+}
