@@ -7,7 +7,7 @@
   "localizedDescription": "PIVOT updates for SideStore. Uses the existing PIVOT app identity.",
   "website": "https://github.com/noahmumbert-hub/noahmumbert-hub-pivot-ios-build",
   "websiteURL": "https://github.com/noahmumbert-hub/noahmumbert-hub-pivot-ios-build",
-  "iconURL": "https://raw.githubusercontent.com/noahmumbert-hub/noahmumbert-hub-pivot-ios-build/c67ce2cd06370e89bf4b95553b119cb49ed84611/icon.png",
+  "iconURL": "https://raw.githubusercontent.com/noahmumbert-hub/noahmumbert-hub-pivot-ios-build/f2d907b36df17a3043c426ad503e1cd19d7fac27/icon.png",
   "tintColor": "78E3BF",
   "apps": [
     {
@@ -16,14 +16,23 @@
       "developerName": "Noah Mumbert",
       "subtitle": "Theme park companion",
       "localizedDescription": "Park wait times, ride status, weather observations, planning, shows and Live Activities.",
-      "iconURL": "https://raw.githubusercontent.com/noahmumbert-hub/noahmumbert-hub-pivot-ios-build/c67ce2cd06370e89bf4b95553b119cb49ed84611/icon.png",
+      "iconURL": "https://raw.githubusercontent.com/noahmumbert-hub/noahmumbert-hub-pivot-ios-build/f2d907b36df17a3043c426ad503e1cd19d7fac27/icon.png",
       "tintColor": "78E3BF",
-      "version": "1.19.1",
-      "versionDate": "2026-12-14T00:55:28Z",
-      "versionDescription": "Explore Disneyland, Disney California Adventure and Universal Studios Hollywood with 68 ride queues, park hours, shows and maps.\n\nSearch for Anaheim or Universal Hollywood, or use your location to pick the nearest park. Each Disneyland Railroad station has its own queue.\n\nUpdate in place to keep your favorites, saved plans and downloaded artwork.",
-      "downloadURL": "https://raw.githubusercontent.com/noahmumbert-hub/noahmumbert-hub-pivot-ios-build/c67ce2cd06370e89bf4b95553b119cb49ed84611/PIVOT-1.19.1-100.459.2.ipa",
-      "size": 9866480,
+      "version": "1.19.2",
+      "versionDate": "2026-12-14T07:51:45Z",
+      "versionDescription": "See the lowest predicted wait on your first visit. PIVOT now uses shared posted waits that it collects even when the app is closed. Each predicted hour needs readings from at least three previous days.\n\nExpand Recent observed waits and choose Saved waits and reopenings. Tap a day to see its readings or open Reopenings for confirmed returns and their earlier forecasts. You can also check when PIVOT last collected data for the park. Forecasts can change as new observations come in.\n\nUpdate in place to keep your favorites, plans and downloaded artwork. Includes Disneyland, Disney California Adventure and Universal Studios Hollywood.",
+      "downloadURL": "https://raw.githubusercontent.com/noahmumbert-hub/noahmumbert-hub-pivot-ios-build/f2d907b36df17a3043c426ad503e1cd19d7fac27/PIVOT-1.19.2-100.463.1.ipa",
+      "size": 9982502,
       "versions": [
+        {
+          "version": "1.19.2",
+          "buildVersion": "100.463.1",
+          "date": "2026-12-14T07:51:45Z",
+          "localizedDescription": "See the lowest predicted wait on your first visit. PIVOT now uses shared posted waits that it collects even when the app is closed. Each predicted hour needs readings from at least three previous days.\n\nExpand Recent observed waits and choose Saved waits and reopenings. Tap a day to see its readings or open Reopenings for confirmed returns and their earlier forecasts. You can also check when PIVOT last collected data for the park. Forecasts can change as new observations come in.\n\nUpdate in place to keep your favorites, plans and downloaded artwork. Includes Disneyland, Disney California Adventure and Universal Studios Hollywood.",
+          "downloadURL": "https://raw.githubusercontent.com/noahmumbert-hub/noahmumbert-hub-pivot-ios-build/f2d907b36df17a3043c426ad503e1cd19d7fac27/PIVOT-1.19.2-100.463.1.ipa",
+          "size": 9982502,
+          "minOSVersion": "17.0"
+        },
         {
           "version": "1.19.1",
           "buildVersion": "100.459.2",
