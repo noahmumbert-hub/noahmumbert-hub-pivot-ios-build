@@ -453,13 +453,18 @@ struct ReopeningGuidance: Equatable, Sendable {
             return uncertain("The ride history used for this estimate could not be verified.",
                              title: recorded == nil ? "Ride history unavailable" : "Reopening time uncertain")
         }
-        // A long outage can outlast the whole measured log. The service can
-        // explain the longest verified closure even for a legacy window.
-        if count == 0, let recorded, recorded > 0,
-           let decision = estimate.reliability, decision.status == "NO_COMPARABLES",
+        // A later observation can outlast every comparison in a locked
+        // forecast. Keep its original evidence separate from the latest check.
+        if let recorded, recorded > 0, let decision = estimate.reliability,
            !decision.showRange, !decision.showBestGuess,
            !decision.reason.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            return uncertain(decision.reason)
+            if count == 0, decision.status == "NO_COMPARABLES" {
+                return uncertain(decision.reason)
+            }
+            if count > 0, decision.status == "OUTLASTED_HISTORY",
+               let history, history.completed >= count, recorded >= history.completed {
+                return uncertain(decision.reason)
+            }
         }
         if history?.completed == 0 || (history == nil && estimate.sampleSize == 0) {
             if let recorded, recorded > 0 {
@@ -469,12 +474,13 @@ struct ReopeningGuidance: Equatable, Sendable {
                              title: recorded == nil ? "Ride history unavailable" : "Reopening time uncertain")
         }
         guard count >= 4 else {
-            let reason = count == 0 ? "No comparable closures for this ride lasted this long."
-                : "Only \(count) comparable \(count == 1 ? "closure lasted" : "closures lasted") this long. At least four are needed."
+            let reason = count == 0 ? "No comparable closures for this ride had lasted this long at forecast time."
+                : "Only \(count) comparable \(count == 1 ? "closure" : "closures") had lasted this long at forecast time. At least four are needed."
             return uncertain(reason)
         }
         guard recent(provenance.trainedThrough), history.map({ recent($0.trainedThrough) }) != false else {
-            return uncertain("Recent closure history for this ride could not be verified.", title: "Ride history unavailable")
+            return uncertain("Recent closure history for this forecast could not be verified.",
+                             title: recorded == nil ? "Ride history unavailable" : "Reopening time uncertain")
         }
         guard estimate.effectiveSampleSize >= 4, estimate.distinctDayCount >= 3, estimate.recentSampleSize >= 4,
               history.map({ $0.completed >= count && $0.recent >= 4 && $0.distinctDays >= 3 && $0.effectiveSampleSize >= 4 }) != false else {

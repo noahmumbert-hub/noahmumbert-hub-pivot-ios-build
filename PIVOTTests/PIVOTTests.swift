@@ -3233,6 +3233,16 @@ final class PIVOTTests: XCTestCase {
             "showRange": false, "showBestGuess": false, "reason": reason]])
         XCTAssertEqual(verified.recordedHistory, older.recordedHistory)
         XCTAssertEqual(verified.detail, reason)
+        let one: [String: Any] = ["completed": 1, "recent": 1, "distinctDays": 1, "effectiveSampleSize": 1]
+        let later: [String: Any] = ["sampleSize": 1, "sameRideSampleSize": 1, "sameRideHistory": one,
+            "reliability": ["status": "OUTLASTED_HISTORY", "showRange": false, "showBestGuess": false, "reason": reason]]
+        let outlasted = try render(log, later)
+        XCTAssertEqual(outlasted.detail, reason)
+        XCTAssertEqual(outlasted.recordedHistory, older.recordedHistory)
+        XCTAssertNil(outlasted.range)
+        XCTAssertNil(outlasted.estimatedBestPrediction)
+        let earlier = try render(log, ["sampleSize": 1, "sameRideSampleSize": 1, "sameRideHistory": one])
+        XCTAssertTrue(earlier.detail.contains("at forecast time"))
         let conflict = try render(log, ["reliability": ["status": "NO_COMPARABLES",
             "showRange": true, "showBestGuess": true, "reason": reason]])
         XCTAssertEqual(conflict.detail, older.detail)
