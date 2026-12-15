@@ -373,7 +373,8 @@ struct ReopeningGuidance: Equatable, Sendable {
             return uncertain("Waiting for a fresh report for this ride.", title: "Current ride status unavailable")
         }
         let recorded = ride.learning?.confirmedCount(park: snapshot.parkId, ride: ride.id, at: now)
-        var result = forecast(ride: ride, snapshot: snapshot, recorded: recorded, at: now, timeZone: timeZone)
+        var result = forecast(ride: ride, snapshot: snapshot, feedHealth: feedHealth,
+                              recorded: recorded, at: now, timeZone: timeZone)
         if let count = recorded {
             result.recordedHistory = count == 0 ? "No confirmed reopenings recorded yet"
                 : "\(count) confirmed \(count == 1 ? "reopening" : "reopenings") for this ride"
@@ -381,8 +382,8 @@ struct ReopeningGuidance: Equatable, Sendable {
         return result
     }
 
-    private static func forecast(ride: LiveRide, snapshot: LiveParkSnapshot, recorded: Int?,
-                                 at now: Date, timeZone: TimeZone) -> Self {
+    private static func forecast(ride: LiveRide, snapshot: LiveParkSnapshot, feedHealth: DashboardFeedHealth,
+                                 recorded: Int?, at now: Date, timeZone: TimeZone) -> Self {
         if ride.estimateUnavailableReason == "HISTORY_UNAVAILABLE" {
             return uncertain("The forecast history could not be loaded. PIVOT will check again.", title: "Forecast unavailable")
         }
