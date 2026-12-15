@@ -664,13 +664,14 @@ struct NativeWaitHistoryView: View {
     var body: some View {
         TimelineView(.periodic(from: .now, by: 60)) { context in
             let samples = WaitHistoryPresentation.samples(ride.waitHistory, at: context.date)
-            let historyLabel = "Recent observed waits · \(samples.count) \(samples.count == 1 ? "sample" : "samples")"
+            let historyLabel = samples.isEmpty ? "Recent observed waits · None in 6 hr"
+                : "Recent observed waits · \(samples.count) \(samples.count == 1 ? "sample" : "samples")"
             DisclosureGroup(isExpanded: $expanded) {
                 // A collapsed ride must not construct a chart or resolve its forecast.
                 if expanded {
                     VStack(alignment: .leading, spacing: 12) {
                         if samples.isEmpty {
-                            Text("No recent observations yet. History appears after fresh park snapshots are collected.")
+                            Text("No posted standby waits in the last 6 hours. PIVOT records reopenings separately.")
                                 .font(.subheadline).foregroundStyle(Color.pivotMuted)
                                 .lineLimit(nil).fixedSize(horizontal: false, vertical: true)
                                 .accessibilityIdentifier("wait-history-empty-\(ride.id)")

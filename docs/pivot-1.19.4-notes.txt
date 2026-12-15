@@ -1,0 +1,5 @@
+Down, Reopen Radar and ride details now show how many times the ride has been confirmed open again. The recent waits chart covers the past six hours. A ride can have an empty wait chart and still have a reopening history.
+
+When there are too few similar closures or reopening times vary too much, PIVOT explains why it cannot give a reliable time. Temporary downtime and scheduled closures keep their separate labels.
+
+Update PIVOT in place to keep your favorites, plans and downloaded artwork.

@@ -459,6 +459,11 @@ struct RideDetailContent: View {
                 Text(guidance.bestPredictionLabel)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("reopening-best-prediction-\(ride.id)")
+                if let history = guidance.recordedHistory {
+                    Text(history).font(.subheadline).foregroundStyle(Color.pivotMuted)
+                        .lineLimit(nil).fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("reopening-history-\(ride.id)")
+                }
                 Text(guidance.detail).foregroundStyle(Color.pivotMuted)
                     .lineLimit(nil).fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("reopening-detail-\(ride.id)")

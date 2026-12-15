@@ -334,6 +334,9 @@ case "${PIVOT_TEST_SCOPE:-all}" in
     ) ;;
   reopening)
     test_options+=(
+      -only-testing:PIVOTTests/PIVOTTests/testReopeningLogSurvivesZeroWaitSamplesAndZeroComparables
+      -only-testing:PIVOTTests/PIVOTTests/testRadarEvidenceDistinguishesMissingSparseStaleAndUnavailable
+      -only-testing:PIVOTUITests/PIVOTUITests/testLongClosureKeepsConfirmedReopeningsSeparateFromWaitSamples
       -only-testing:PIVOTTests/PIVOTTests/testSparseReopeningHistoryCannotShowAnExactGuess
       -only-testing:PIVOTTests/PIVOTTests/testReopeningRangeNeedsHistoryAndPointNeedsScoredSameRideSupport
       -only-testing:PIVOTTests/PIVOTTests/testBestReopeningPredictionUsesForecastMedianAndParkLocalTime

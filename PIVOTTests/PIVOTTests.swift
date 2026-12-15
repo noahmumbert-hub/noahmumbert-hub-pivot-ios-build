@@ -3207,6 +3207,52 @@ final class PIVOTTests: XCTestCase {
         }
     }
 
+    func testReopeningLogSurvivesZeroWaitSamplesAndZeroComparables() throws {
+        let original = try reopeningFixture()
+        let ride = original.rides[0]
+        let event: [String: Any] = ["reopenedAt": "2026-10-12T17:00:00Z",
+                                    "confirmedAt": "2026-10-12T17:05:00Z", "kind": "OPERATIONAL"]
+        let log: [String: Any] = ["parkId": original.parkId, "rideId": ride.id, "reopeningCount": 1,
+                                  "latestReopenings": [event]]
+        func render(_ learning: [String: Any], _ evidence: [String: Any] = [:]) throws -> ReopeningGuidance {
+            let empty: [String: Any] = ["sampleSize": 0, "sameRideSampleSize": 0]
+            let item = try reopeningFixture(estimate: empty.merging(evidence) { _, new in new },
+                                            ride: ["learning": learning, "waitHistory": [Any]()])
+            return reopeningGuidance(item)
+        }
+        let older = try render(log)
+        XCTAssertEqual(older.headline, "Reopening time uncertain")
+        XCTAssertEqual(older.recordedHistory, "1 confirmed reopening for this ride")
+        XCTAssertTrue(older.detail.contains("qualified"))
+        let long = try render(log, ["sameRideHistory": ["completed": 1, "recent": 0,
+            "distinctDays": 0, "effectiveSampleSize": 0]])
+        XCTAssertEqual(long.recordedHistory, older.recordedHistory)
+        XCTAssertTrue(long.detail.contains("lasted this long"))
+        let none = try render(["parkId": original.parkId, "rideId": ride.id, "reopeningCount": 0,
+                               "latestReopenings": [Any]()])
+        XCTAssertEqual(none.recordedHistory, "No confirmed reopenings recorded yet")
+        let bulletin = try reopeningFixture(ride: ["learning": log, "estimate": NSNull(),
+            "estimateUnavailableReason": "HISTORY_UNAVAILABLE"])
+        XCTAssertEqual(reopeningGuidance(bulletin).recordedHistory, older.recordedHistory)
+        XCTAssertEqual(reopeningGuidance(bulletin).headline, "Forecast unavailable")
+        XCTAssertNil(reopeningGuidance(bulletin, failed: true).recordedHistory)
+        for result in [older, long, none, reopeningGuidance(bulletin)] {
+            XCTAssertNil(result.range)
+            XCTAssertNil(result.estimatedBestPrediction)
+            XCTAssertNil(result.bestGuess)
+        }
+        var future = event
+        future["confirmedAt"] = "2026-10-14T18:00:00Z"
+        let invalid: [[String: Any]] = [
+            ["parkId": original.parkId + 1], ["rideId": ride.id + 1], ["reopeningCount": -1],
+            ["reopeningCount": 2], ["latestReopenings": [future]],
+            ["reopeningCount": 2, "latestReopenings": [event, event]], ["latestReopenings": NSNull()]
+        ]
+        for changes in invalid {
+            XCTAssertNil(try render(log.merging(changes) { _, new in new }).recordedHistory)
+        }
+    }
+
     func testRadarEvidenceUsesOnlyTheUniqueCurrentRideAndExpiresAt300Seconds() throws {
         let original = try reopeningFixture(estimate: ["calibration": reopeningCalibration])
         XCTAssertEqual(DashboardFeedHealth.maximumAge, 300)

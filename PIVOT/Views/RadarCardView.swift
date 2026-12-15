@@ -117,6 +117,11 @@ struct RadarCardView: View {
                     Text(guidance.bestPredictionLabel).font(.subheadline)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("reopening-best-prediction-\(ride.id)")
+                    if let history = guidance.recordedHistory {
+                        Text(history).font(.subheadline).foregroundStyle(.secondary)
+                            .lineLimit(nil).fixedSize(horizontal: false, vertical: true)
+                            .accessibilityIdentifier("reopening-history-\(ride.id)")
+                    }
                     Text(guidance.detail).font(.subheadline).foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("reopening-detail-\(ride.id)")

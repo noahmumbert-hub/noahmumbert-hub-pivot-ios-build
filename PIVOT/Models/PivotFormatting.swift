@@ -345,6 +345,7 @@ struct ReopeningGuidance: Equatable, Sendable {
     // On-screen model estimate; bestGuess keeps the stricter ActivityKit contract.
     var estimatedBestPrediction: String? = nil
     var bestPredictionHasPassed = false
+    var recordedHistory: String? = nil
 
     var bestPredictionLabel: String {
         guard let prediction = estimatedBestPrediction ?? bestGuess else { return "Best prediction unavailable" }
@@ -352,11 +353,12 @@ struct ReopeningGuidance: Equatable, Sendable {
         return "\(title) · \(prediction) (estimate)"
     }
 
+    private static func uncertain(_ detail: String, title: String = "Reopening time uncertain") -> Self {
+        Self(headline: title, range: nil, bestGuess: nil, detail: detail)
+    }
+
     static func presentation(ride: LiveRide, snapshot: LiveParkSnapshot?, feedHealth: DashboardFeedHealth,
                              at now: Date, timeZone: TimeZone) -> Self {
-        func uncertain(_ detail: String, title: String = "Reopening time uncertain") -> Self {
-            Self(headline: title, range: nil, bestGuess: nil, detail: detail)
-        }
         guard feedHealth.isLive, let snapshot,
               DashboardFeedHealth.presentation(parkSelected: true, snapshot: snapshot,
                 isLoading: false, refreshFailed: false, at: now).isLive else {
@@ -370,8 +372,19 @@ struct ReopeningGuidance: Equatable, Sendable {
               RadarObservation.fresh(RadarObservation.observedAt(ride, in: snapshot), at: now) else {
             return uncertain("Waiting for a fresh report for this ride.", title: "Current ride status unavailable")
         }
+        let recorded = ride.learning?.confirmedCount(park: snapshot.parkId, ride: ride.id, at: now)
+        var result = forecast(ride: ride, snapshot: snapshot, recorded: recorded, at: now, timeZone: timeZone)
+        if let count = recorded {
+            result.recordedHistory = count == 0 ? "No confirmed reopenings recorded yet"
+                : "\(count) confirmed \(count == 1 ? "reopening" : "reopenings") for this ride"
+        }
+        return result
+    }
+
+    private static func forecast(ride: LiveRide, snapshot: LiveParkSnapshot, recorded: Int?,
+                                 at now: Date, timeZone: TimeZone) -> Self {
         if ride.estimateUnavailableReason == "HISTORY_UNAVAILABLE" {
-            return uncertain("Closure history is temporarily unavailable.", title: "Ride history unavailable")
+            return uncertain("The forecast history could not be loaded. PIVOT will check again.", title: "Forecast unavailable")
         }
         guard let estimate = ride.estimate else {
             return uncertain("No reliable reopening estimate for this closure.")
@@ -435,9 +448,16 @@ struct ReopeningGuidance: Equatable, Sendable {
             return uncertain("This forecast could not be verified.")
         }
         let history = estimate.sameRideHistory
-        guard let count = estimate.sameRideSampleSize, count >= 0, history != nil || estimate.sampleSize > 0,
-              history?.completed != 0, let provenance = estimate.historyProvenance else {
-            return uncertain("No verified closure history is available for this ride.", title: "Ride history unavailable")
+        guard let count = estimate.sameRideSampleSize, count >= 0, let provenance = estimate.historyProvenance else {
+            return uncertain("The ride history used for this estimate could not be verified.",
+                             title: recorded == nil ? "Ride history unavailable" : "Reopening time uncertain")
+        }
+        if history?.completed == 0 || (history == nil && estimate.sampleSize == 0) {
+            if let recorded, recorded > 0 {
+                return uncertain("No prior closures for this ride qualified for this estimate.")
+            }
+            return uncertain("No usable operational closure history for this estimate.",
+                             title: recorded == nil ? "Ride history unavailable" : "Reopening time uncertain")
         }
         guard count >= 4 else {
             let reason = count == 0 ? "No comparable closures for this ride lasted this long."

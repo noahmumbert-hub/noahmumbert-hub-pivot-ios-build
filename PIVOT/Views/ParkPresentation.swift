@@ -425,6 +425,13 @@ enum ReferenceParkUITestFixture {
             }
             if index == 2 && radarScenario {
                 ride["downSince"] = now.timeIntervalSince1970 - 2580
+                if ProcessInfo.processInfo.arguments.contains("--reopening-long-test"), let id = point.rideId {
+                    let earlier = now.timeIntervalSince1970 - 86_400
+                    let entry: [String: Any] = ["reopenedAt": earlier, "confirmedAt": earlier + 300, "kind": "OPERATIONAL"]
+                    ride["learning"] = ["parkId": park.id, "rideId": id, "reopeningCount": 1,
+                                        "latestReopenings": [entry]] as [String: Any]
+                    ride["waitHistory"] = [Any]()
+                }
                 if !ProcessInfo.processInfo.arguments.contains("--reopening-missing") {
                     ride["estimate"] = reopeningEstimate(at: now)
                 }
@@ -511,6 +518,12 @@ enum ReferenceParkUITestFixture {
             "lateMinutes": 0, "revision": 0, "revisionReason": "INITIAL", "lockedForOutage": true,
             "historyProvenance": ["trainedThrough": trained, "confirmedTransitionCount": 12,
                 "forecastLifecycleCount": 12, "activeCensoredCount": 0, "legacyCount": 0]]
+        if ProcessInfo.processInfo.arguments.contains("--reopening-long-test") {
+            result["sampleSize"] = 0
+            result["sameRideSampleSize"] = 0
+            result["sameRideHistory"] = ["completed": 1, "recent": 0, "distinctDays": 0, "effectiveSampleSize": 0]
+            return result
+        }
         if !ProcessInfo.processInfo.arguments.contains("--reopening-unsupported") {
             result["calibration"] = ["version": "PIVOT-ONLINE-CALIBRATION-v4", "basis": "same-ride residuals",
                 "sampleSize": 25, "effectiveSampleSize": 20, "distinctRideCount": 1, "distinctParkCount": 1,

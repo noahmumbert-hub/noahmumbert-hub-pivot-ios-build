@@ -77,6 +77,16 @@ struct SharedRideLearning: Codable, Sendable {
             .sorted { $0.reopenedAt > $1.reopenedAt }
     }
 
+    /// Only quote a total when this ride's own dated confirmations support it.
+    /// Older responses without this record must not become a count of zero.
+    func confirmedCount(park: Int, ride: Int, at now: Date) -> Int? {
+        guard parkId == park, rideId == ride, let count = reopeningCount, count >= 0,
+              let list = latestReopenings, list.count == min(count, 3),
+              confirmed(park: park, ride: ride, at: now).count == list.count,
+              list.allSatisfy({ $0.confirmedAt <= now && $0.reopenedAt.timeIntervalSince1970 > 0 }) else { return nil }
+        return count
+    }
+
     func remaining(park: FloridaPark, ride: Int, period: ParkHoursPeriod?, at now: Date) -> [WaitForecastPoint] {
         guard parkId == park.id, rideId == ride, let forecast = waitForecast, let period,
               forecast.generatedAt <= now.addingTimeInterval(120),

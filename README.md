@@ -2,7 +2,7 @@
 
 In a ride’s **Recent observed waits**, choose **Saved waits and reopenings** to inspect the daily lows, open an individual day, compare earlier recommendations with later averages or look through confirmed returns. The sheet reads one park and ride from the shared history. Opening the sheet never refreshes the provider. The collection link shows the park’s latest background check. Park data is [Powered by ThemeParks.wiki](https://www.themeparks.wiki/).
 
-**PIVOT 1.19.3** shows Down for a temporary ride outage and keeps scheduled closures separate. Waits, Map, Plan and ride details use the same distinction. Shared wait history, reopening estimates and all 35 parks are included. See the [release notes](docs/pivot-1.19.3-notes.txt), [dashboard walkthrough](docs/dashboard-review.md) and [Plan checks](docs/plan-next-stop.md). The [SideStore source](https://raw.githubusercontent.com/noahmumbert-hub/noahmumbert-hub-pivot-ios-build/ipa-builds/source.json) lists the latest published build.
+**PIVOT 1.19.4 candidate** shows the number of confirmed reopenings separately from recent posted waits. When a closure outlasts the available comparisons, Down, ride details and Reopen Radar explain why the window is uncertain. Shared wait history, reopening estimates and all 35 parks are included. See the [release notes](docs/pivot-1.19.4-notes.txt), [dashboard walkthrough](docs/dashboard-review.md) and [Plan checks](docs/plan-next-stop.md). The [SideStore source](https://raw.githubusercontent.com/noahmumbert-hub/noahmumbert-hub-pivot-ios-build/ipa-builds/source.json) lists the latest published build.
 
 Public iOS source and GitHub-hosted macOS builds for installing PIVOT through
 SideStore. The web application, backend implementation, and private repository
@@ -11,7 +11,7 @@ history are not included here. The app uses the existing PIVOT backend.
 ## Build an IPA
 
 1. Open **Actions → Build SideStore IPA → Run workflow**.
-2. Select `release/pivot-ios-1.19.3` and the `all` scope. Wait for all three iPhone checks and the archive to finish successfully.
+2. Select `fix/reopening-coverage-20261215` and the `all` scope. Wait for all three iPhone checks and the archive to finish successfully.
 3. Download the **PIVOT-SideStore** artifact at the bottom of the run page.
 4. Extract the downloaded ZIP. It contains an `.ipa`, `SHA256SUMS`, and
    `build-info.json` identifying the source commit and app version.
@@ -32,7 +32,7 @@ public, although GitHub may require login to download Actions artifacts.
 ## Build from a cloud chat
 
 ```bash
-gh workflow run build-ipa.yml --repo noahmumbert-hub/noahmumbert-hub-pivot-ios-build --ref release/pivot-ios-1.19.3 -f scope=all
+gh workflow run build-ipa.yml --repo noahmumbert-hub/noahmumbert-hub-pivot-ios-build --ref fix/reopening-coverage-20261215 -f scope=all
 gh run list --repo noahmumbert-hub/noahmumbert-hub-pivot-ios-build --workflow build-ipa.yml
 gh run download RUN_ID --repo noahmumbert-hub/noahmumbert-hub-pivot-ios-build --name ARTIFACT_NAME
 ```
