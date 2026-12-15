@@ -3228,6 +3228,14 @@ final class PIVOTTests: XCTestCase {
             "distinctDays": 0, "effectiveSampleSize": 0]])
         XCTAssertEqual(long.recordedHistory, older.recordedHistory)
         XCTAssertTrue(long.detail.contains("lasted this long"))
+        let reason = "This outage has already lasted longer than this ride’s longest recorded operational closure."
+        let verified = try render(log, ["reliability": ["status": "NO_COMPARABLES",
+            "showRange": false, "showBestGuess": false, "reason": reason]])
+        XCTAssertEqual(verified.recordedHistory, older.recordedHistory)
+        XCTAssertEqual(verified.detail, reason)
+        let conflict = try render(log, ["reliability": ["status": "NO_COMPARABLES",
+            "showRange": true, "showBestGuess": true, "reason": reason]])
+        XCTAssertEqual(conflict.detail, older.detail)
         let none = try render(["parkId": original.parkId, "rideId": ride.id, "reopeningCount": 0,
                                "latestReopenings": [Any]()])
         XCTAssertEqual(none.recordedHistory, "No confirmed reopenings recorded yet")
@@ -3236,7 +3244,7 @@ final class PIVOTTests: XCTestCase {
         XCTAssertEqual(reopeningGuidance(bulletin).recordedHistory, older.recordedHistory)
         XCTAssertEqual(reopeningGuidance(bulletin).headline, "Forecast unavailable")
         XCTAssertNil(reopeningGuidance(bulletin, failed: true).recordedHistory)
-        for result in [older, long, none, reopeningGuidance(bulletin)] {
+        for result in [older, long, verified, conflict, none, reopeningGuidance(bulletin)] {
             XCTAssertNil(result.range)
             XCTAssertNil(result.estimatedBestPrediction)
             XCTAssertNil(result.bestGuess)

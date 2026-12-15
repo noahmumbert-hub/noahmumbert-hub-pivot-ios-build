@@ -453,6 +453,14 @@ struct ReopeningGuidance: Equatable, Sendable {
             return uncertain("The ride history used for this estimate could not be verified.",
                              title: recorded == nil ? "Ride history unavailable" : "Reopening time uncertain")
         }
+        // A long outage can outlast the whole measured log. The service can
+        // explain the longest verified closure even for a legacy window.
+        if count == 0, let recorded, recorded > 0,
+           let decision = estimate.reliability, decision.status == "NO_COMPARABLES",
+           !decision.showRange, !decision.showBestGuess,
+           !decision.reason.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            return uncertain(decision.reason)
+        }
         if history?.completed == 0 || (history == nil && estimate.sampleSize == 0) {
             if let recorded, recorded > 0 {
                 return uncertain("No prior closures for this ride qualified for this estimate.")
