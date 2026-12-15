@@ -4,15 +4,15 @@ In SideStore, open Sources, tap **+** and add this URL.
 
 https://raw.githubusercontent.com/noahmumbert-hub/noahmumbert-hub-pivot-ios-build/ipa-builds/source.json
 
-**1.19.3 / build 100.468.1**, iOS 17.0+.
+**1.19.4 / build 100.470.1**, iOS 17.0+.
 
-Waits now shows Down when a ride temporarily stops, including during a weather hold. Scheduled closures and refurbishments still show Closed. If the live feed is missing or out of date, Waits shows Data unavailable.
+Down, Reopen Radar and ride details now show how many times the ride has been confirmed open again. The recent waits chart covers the past six hours. A ride can have an empty wait chart and still have a reopening history.
 
-Ride details, Map, favorites, Plan, Reopen Radar and alerts now use consistent wording for downtime. Tap Down in Waits to see the affected rides and any available reopening estimates.
+When there are too few similar closures or reopening times vary too much, PIVOT explains why it cannot give a reliable time. Temporary downtime and scheduled closures keep their separate labels.
 
 Update PIVOT in place to keep your favorites, plans and downloaded artwork.
 
-SHA-256 `ff0e7aa1d4b558aed45063aa160764b9fac5b85442a374576ee5c0c5f13b2333`. [Tested build](https://github.com/noahmumbert-hub/noahmumbert-hub-pivot-ios-build/actions/runs/49447315904).
+SHA-256 `8ef6de21e8c31453eca8d651a64b79636c2f7cad14c7585a4d60794c95fc15b4`. [Tested build](https://github.com/noahmumbert-hub/noahmumbert-hub-pivot-ios-build/actions/runs/49457520047).
 The unsigned IPA preserves `com.noahmumbert.PIVOT` and its Live Activity extension.
 Install as an update using the same signing identity. Keep the existing app installed to retain saved data.
 Native unit and simulator UI tests passed for this build. Physical SideStore installation remains untested.
