@@ -146,6 +146,9 @@ struct RadarCardView: View {
                             } else {
                                 Text("\(estimate.modelVersion) · \(basisName(estimate.basis)). Complete NOAA lightning-density frames run a 30-minute clear clock across PIVOT’s modeled five-mile zone; the scalar NOAA radar trend describes intensity changes, not storm movement or the final lightning strike.")
                             }
+                        } else if let profile = estimate.recoveryProfile {
+                            Text("\(profile.group) · \(profile.completed) measured closures on this ride. \(profile.comparable) lasted longer than the \(profile.elapsedMinutes) min already observed.")
+                            Text("\(profile.peerCount) comparable returns on \(profile.peerRides) other Florida rides. PIVOT updates this estimate when a new report confirms the ride is still down past the predicted time.")
                         } else {
                             Text("\(estimate.modelVersion) · \(basisName(estimate.basis)) · \(estimate.sampleSize) completed and \(estimate.censoredSampleSize) ongoing comparable closures across \(estimate.distinctDayCount) park days.")
                             if let sameRideSampleSize = estimate.sameRideSampleSize,
@@ -157,7 +160,7 @@ struct RadarCardView: View {
                             }
                         }
 
-                        if let history = estimate.historyProvenance {
+                        if estimate.recoveryProfile == nil, let history = estimate.historyProvenance {
                             Text("PIVOT history through \(ParkTimeFormatter.modelTimestamp(history.trainedThrough)): \(history.confirmedTransitionCount) confirmed transitions, \(history.forecastLifecycleCount) forecast-lifecycle episodes, \(history.activeCensoredCount) active censored episodes, and \(history.legacyCount) legacy episodes.")
                         }
 

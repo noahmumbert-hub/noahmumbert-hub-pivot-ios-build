@@ -3407,6 +3407,55 @@ final class PIVOTTests: XCTestCase {
         XCTAssertEqual(advice()?.alternative, "No nearby ride has a verified live wait.")
     }
 
+    func testFloridaProfileCoversFirstReportsLongDelaysAndColdStarts() throws {
+        let issued = "2026-10-13T18:00:00Z"
+        let anchor = "2026-10-13T17:00:00Z"
+        func make(_ fields: [String: Any] = [:], estimate: [String: Any] = [:]) throws -> LiveParkSnapshot {
+            var profile: [String: Any] = [
+                "parkId": 6, "rideId": 126, "group": "Roller coaster", "source": "PEERS",
+                "elapsedMinutes": 60, "lowerMinutes": 5, "estimateMinutes": 20, "upperMinutes": 105,
+                "completed": 0, "comparable": 0, "peerCount": 24, "peerRides": 3, "distinctDays": 0,
+                "trainedThrough": "2026-10-13T16:50:00Z"]
+            profile.merge(fields) { _, new in new }
+            let decision: [String: Any] = ["status": "PROFILE", "showRange": true, "showBestGuess": true,
+                                           "reason": "Based on other rides"]
+            var changes: [String: Any] = [
+                "modelVersion": RideRecoveryProfile.model, "issuedAt": issued, "episodeAnchorAt": anchor,
+                "sameRideSampleSize": 0, "sampleSize": 24, "windowEnd": "2026-10-13T19:45:00Z",
+                "closureSignal": "first-seen", "startQuality": "unknown", "reliability": decision, "recoveryProfile": profile]
+            changes.merge(estimate) { _, new in new }
+            return try reopeningFixture(estimate: changes, ride: ["statusObservedAt": issued, "statusEpisodeAnchorAt": anchor])
+        }
+        let pooled = try make()
+        let result = reopeningGuidance(pooled)
+        XCTAssertEqual(normalizedDisplaySpaces(result.range), "2:05 PM–3:45 PM")
+        XCTAssertEqual(normalizedDisplaySpaces(result.bestPredictionLabel), "Rough estimate · 2:20 PM")
+        XCTAssertTrue(result.detail.contains("3 other Florida rides"))
+        XCTAssertTrue(reopeningGuidance(try make(["completed": 8])).detail.contains("outlasted"))
+        let own = try make(["source": "RIDE", "comparable": 8, "completed": 9, "distinctDays": 4],
+                           estimate: ["startQuality": "observed", "closureSignal": "confirmed",
+                                      "sampleSize": 32, "sameRideSampleSize": 8])
+        XCTAssertFalse(reopeningGuidance(own).isRoughEstimate)
+        XCTAssertNotNil(reopeningGuidance(own).bestGuess)
+        let baseline = try make(["source": "BASELINE", "peerCount": 0, "peerRides": 0, "trainedThrough": NSNull()],
+                                estimate: ["sampleSize": 0])
+        XCTAssertTrue(reopeningGuidance(baseline).detail.contains("General baseline"))
+        XCTAssertNil(reopeningGuidance(pooled, failed: true).range)
+        XCTAssertNil(reopeningGuidance(pooled, at: pooled.fetchedAt.addingTimeInterval(301)).range)
+        let invalid: [[String: Any]] = [["parkId": 5], ["rideId": 129], ["elapsedMinutes": 10], ["peerRides": 25],
+            ["estimateMinutes": 21], ["source": "RIDE"], ["source": "OTHER"], ["trainedThrough": "2026-10-14T16:50:00Z"]]
+        for fields in invalid { XCTAssertNil(reopeningGuidance(try make(fields)).range, "\(fields)") }
+        let closed = try make(estimate: ["serviceEndsAt": "2026-10-13T18:15:00Z"])
+        XCTAssertNil(reopeningGuidance(closed).bestGuess)
+        XCTAssertTrue(reopeningGuidance(closed).headline.contains("closing"))
+        let short = try make(estimate: ["serviceEndsAt": "2026-10-13T18:30:00Z"])
+        XCTAssertEqual(normalizedDisplaySpaces(reopeningGuidance(short).range), "2:05 PM–2:30 PM")
+        let target = try XCTUnwrap(PIVOTLiveActivityTargetBuilder.makeTarget(selectedPark: .magicKingdom,
+            snapshot: short, featuredRide: short.rides[0]))
+        XCTAssertEqual(target.state.windowEnd, short.rides[0].estimate?.serviceEndsAt)
+        XCTAssertEqual(target.state.bestGuess, short.rides[0].estimate?.historicalMedianAt)
+    }
+
     func testSparseReopeningHistoryCannotShowAnExactGuess() throws {
         for count in [0, 1, 3] {
             let snapshot = try reopeningFixture(estimate: ["sameRideSampleSize": count])

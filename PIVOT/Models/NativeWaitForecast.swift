@@ -57,8 +57,9 @@ struct SharedRideLearning: Codable, Sendable {
     let lastLow: ObservedLow?
     let reopeningCount: Int?
     let latestReopenings: [Reopening]?
+    let recoveryProfile: RideRecoveryProfile?
 
-    enum CodingKeys: String, CodingKey { case parkId, rideId, waitForecast, lastLow, reopeningCount, latestReopenings }
+    enum CodingKeys: String, CodingKey { case parkId, rideId, waitForecast, lastLow, reopeningCount, latestReopenings, recoveryProfile }
     init(from decoder: Decoder) throws {
         let fields = try? decoder.container(keyedBy: CodingKeys.self)
         parkId = try? fields?.decode(Int.self, forKey: .parkId)
@@ -67,6 +68,7 @@ struct SharedRideLearning: Codable, Sendable {
         lastLow = try? fields?.decode(ObservedLow.self, forKey: .lastLow)
         reopeningCount = try? fields?.decode(Int.self, forKey: .reopeningCount)
         latestReopenings = try? fields?.decode([Reopening].self, forKey: .latestReopenings)
+        recoveryProfile = try? fields?.decode(RideRecoveryProfile.self, forKey: .recoveryProfile)
     }
 
     func confirmed(park: Int?, ride: Int, at now: Date) -> [Reopening] {

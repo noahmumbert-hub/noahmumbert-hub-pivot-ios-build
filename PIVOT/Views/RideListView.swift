@@ -393,8 +393,7 @@ private struct RideRowView: View {
 
                 NativeWaitHistoryView(ride: ride, timeZone: timeZone)
 
-                // The Down filter and Radar retain the full guidance. In All,
-                // the same evidence is one tap away in the ride detail.
+                // Use the same validated guidance in both list filters.
                 if showReopening && (ride.status == .down || (ride.status == .stale && ride.lastVerifiedStatus != nil)) {
                     let guidance = ReopeningGuidance.presentation(ride: ride, snapshot: store.snapshot,
                         feedHealth: store.feedHealth(at: date), at: date, timeZone: timeZone)
@@ -438,6 +437,15 @@ private struct RideRowView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     .padding(.bottom, 8)
+                } else if !showReopening, ride.status == .down, ride.estimate?.recoveryProfile != nil {
+                    let guidance = ReopeningGuidance.presentation(ride: ride, snapshot: store.snapshot,
+                        feedHealth: store.feedHealth(at: date), at: date, timeZone: timeZone)
+                    if guidance.range != nil {
+                        Label(guidance.bestPredictionLabel, systemImage: "clock")
+                            .font(.caption.weight(.semibold)).foregroundStyle(.primary)
+                            .lineLimit(nil).fixedSize(horizontal: false, vertical: true).padding(.bottom, 8)
+                            .accessibilityIdentifier("ride-reopening-summary-\(ride.id)")
+                    }
                 }
 
             }

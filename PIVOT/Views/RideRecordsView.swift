@@ -1,5 +1,22 @@
 import SwiftUI
 
+struct RideRecoverySummary: View {
+    let profile: RideRecoveryProfile
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Typical downtime · about \(profile.estimateMinutes) min").font(.subheadline.weight(.semibold))
+            Text("\(profile.group) · \(profile.lowerMinutes)–\(profile.upperMinutes) min at the start of a delay.")
+            Text(profile.basis)
+            Text("For unscheduled ride delays only. Weather and maintenance follow separate timelines.")
+                .font(.caption).foregroundStyle(.secondary)
+        }
+        .font(.subheadline).fixedSize(horizontal: false, vertical: true)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("ride-recovery-profile")
+    }
+}
+
 /// Only the requested ride is read. Additional history is loaded one page
 /// at a time, and a day's individual readings only when the user opens it.
 struct RideRecordsView: View {
@@ -13,6 +30,9 @@ struct RideRecordsView: View {
     @State private var checkedAt: Date?
     @State private var days: [RideRecordPage.Day] = []
     @State private var reopenings: [RideRecordPage.Opening] = []
+    @State private var interruptions: [RideRecordPage.Interruption] = []
+    @State private var profile: RideRecoveryProfile?
+    @State private var earlierInterruptions: String?
     @State private var other: [RideRecordPage.Opening] = []
     @State private var planned: [RideRecordPage.PlannedReturn] = []
     @State private var earlierDays: String?
@@ -61,6 +81,10 @@ struct RideRecordsView: View {
             }
             .scrollContentBackground(.hidden).background(Color.pivotBackground)
             .navigationTitle("Ride records").navigationBarTitleDisplayMode(.inline)
+            .refreshable {
+                guard loading == nil else { return }
+                await load(.recent)
+            }
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
             .task(id: loading) {
                 if let loading { await load(loading) }
@@ -133,6 +157,32 @@ struct RideRecordsView: View {
 
     @ViewBuilder
     private var openingList: some View {
+        if let profile {
+            Section("Reopening profile") { RideRecoverySummary(profile: profile) }
+        }
+        if !interruptions.isEmpty {
+            Section {
+                ForEach(interruptions) { item in
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text(item.title).font(.headline)
+                        Text("First reported \(stamp(item.firstDownAt))")
+                        Text("Last down \(stamp(item.lastDownAt)) · \(item.downReports) \(item.downReports == 1 ? "report" : "reports")")
+                            .font(.caption).foregroundStyle(.secondary)
+                        if let open = item.firstOpenObservedAt {
+                            Text("First open report \(stamp(open))").font(.caption)
+                        }
+                    }.fixedSize(horizontal: false, vertical: true)
+                }
+                if let earlierInterruptions {
+                    Button("Earlier interruptions") { loading = .olderInterruptions(earlierInterruptions) }
+                        .disabled(loading != nil)
+                }
+            } header: {
+                Text("No confirmed return")
+            } footer: {
+                Text("PIVOT keeps these interruptions in the log. They do not count as reopenings.")
+            }
+        }
         Section {
             if reopenings.isEmpty {
                 Text("No confirmed reopenings on this page.").foregroundStyle(.secondary)
@@ -140,6 +190,15 @@ struct RideRecordsView: View {
             ForEach(reopenings) { event in
                 VStack(alignment: .leading, spacing: 6) {
                     Text(stamp(event.reopenedAt)).font(.headline)
+                    if let start = event.startedAt ?? event.firstDownAt, start < event.reopenedAt {
+                        let minutes = Int((event.reopenedAt.timeIntervalSince(start) / 60).rounded())
+                        let duration = minutes == 0 ? "under 1 min" : "\(minutes) min"
+                        Text("Down \(stamp(start)) · \(event.startedAt == nil ? "at least " : "")\(duration)")
+                            .font(.subheadline)
+                    }
+                    if let reports = event.downReports {
+                        Text("\(reports) down \(reports == 1 ? "report" : "reports")").font(.caption)
+                    }
                     Text(event.source == "PROVIDER" ? "Provider time" :
                             event.source == "OBSERVATION" ? "First observed open" : "Recorded return")
                         .font(.subheadline).foregroundStyle(.secondary)
@@ -148,6 +207,11 @@ struct RideRecordsView: View {
                         let start = ParkTimeFormatter.time(estimate.windowStart, timeZone: park.timeZone)
                         let end = ParkTimeFormatter.time(estimate.windowEnd, timeZone: park.timeZone)
                         Text("First checked prediction · \(start)–\(end)").font(.subheadline)
+                        if let predicted = estimate.estimatedAt, let error = estimate.signedErrorMinutes {
+                            let time = ParkTimeFormatter.time(predicted, timeZone: park.timeZone)
+                            let result = error == 0 ? "on time" : "\(error.magnitude) min \(error > 0 ? "later" : "earlier")"
+                            Text("Estimated \(time) · reopened \(result)").font(.caption).foregroundStyle(.secondary)
+                        }
                         Text(estimate.outcome == "IN_WINDOW" ? "Reopened within the window" :
                                 estimate.outcome == "EARLY" ? "Reopened earlier" : "Reopened later")
                             .font(.subheadline.weight(.semibold))
@@ -187,8 +251,22 @@ struct RideRecordsView: View {
             if case .recent = query {
                 current = page.currentDay
                 planned = page.refurbishmentReturns
+                days = []
+                reopenings = []
+                other = []
+                interruptions = []
+                profile = page.recoveryProfile.flatMap {
+                    $0.elapsedMinutes == 0 && $0.valid(park: park.id, ride: rideID, at: page.checkedAt) ? $0 : nil
+                }
             }
-            // Day and opening cursors advance independently.
+            // Day, interruption and opening cursors advance independently.
+            switch query {
+            case .recent, .olderInterruptions:
+                let known = Set(interruptions.map(\.id))
+                interruptions.append(contentsOf: (page.interruptions ?? []).filter { !known.contains($0.id) })
+                earlierInterruptions = page.nextInterruptionBefore
+            default: break
+            }
             switch query {
             case .recent, .olderDays:
                 let known = Set(days.map(\.day))

@@ -1,0 +1,5 @@
+Florida rides now show a reopening estimate and a range during unscheduled delays. PIVOT labels rough estimates when a ride has little history or a delay lasts longer than earlier closures. Fresh reports can update the estimate.
+
+Open Saved waits and reopenings, then Reopenings, to see typical downtime, interruptions with no confirmed return and how the first prediction compared with the actual reopening. Weather holds and planned closures follow their own schedules.
+
+Update PIVOT in place to keep your favorites, plans and downloaded artwork.

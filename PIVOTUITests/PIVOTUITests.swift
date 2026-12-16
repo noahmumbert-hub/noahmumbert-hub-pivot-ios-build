@@ -1716,6 +1716,19 @@ final class PIVOTUITests: XCTestCase {
         checkReopeningPredictions(in: ["supported", "v3", "uncalibrated"])
     }
 
+    func testPooledReopeningShowsAnEstimateAndItsSource() {
+        let app = rootFixture(["--reference-ui-park=5", "--reopening-ui-test", "--reopening-pooled", "--ui-dark"])
+        defer { app.terminate() }
+        selectDownRides(in: app)
+        let prediction = app.staticTexts["reopening-best-prediction-159"].firstMatch
+        reveal(prediction, in: app)
+        XCTAssertTrue(prediction.label.hasPrefix("Rough estimate ·"), prediction.label)
+        let detail = app.staticTexts["reopening-detail-159"].firstMatch
+        XCTAssertTrue(detail.label.contains("4 other Florida rides"), detail.label)
+        XCTAssertTrue(app.staticTexts["reopening-window-159"].firstMatch.label.contains("–"))
+        screenshot("Florida profile with no measured ride history", app: app)
+    }
+
     func testLongClosureKeepsConfirmedReopeningsSeparateFromWaitSamples() {
         let app = rootFixture(["--reference-ui-park=5", "--reopening-ui-test", "--reopening-long-test", "--ui-dark"])
         defer { app.terminate() }
@@ -4393,7 +4406,7 @@ final class PIVOTUITests: XCTestCase {
         app.tabBars.buttons["More"].tap()
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Settings'")).firstMatch.tap()
         XCTAssertEqual(app.buttons["accent-purple"].value as? String, "Selected")
-        let version = app.staticTexts["PIVOT 1.19.4"]
+        let version = app.staticTexts["PIVOT 1.20.0"]
         reveal(version, in: app)
         XCTAssertTrue(version.exists)
         let build = app.staticTexts["PIVOT build number"]

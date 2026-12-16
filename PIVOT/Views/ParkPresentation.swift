@@ -433,7 +433,23 @@ enum ReferenceParkUITestFixture {
                     ride["waitHistory"] = [Any]()
                 }
                 if !ProcessInfo.processInfo.arguments.contains("--reopening-missing") {
-                    ride["estimate"] = reopeningEstimate(at: now)
+                    var forecast = reopeningEstimate(at: now)
+                    if ProcessInfo.processInfo.arguments.contains("--reopening-pooled"), let id = point.rideId {
+                        ride["statusEpisodeAnchorAt"] = forecast["episodeAnchorAt"]
+                        forecast["modelVersion"] = RideRecoveryProfile.model
+                        forecast["closureSignal"] = "first-seen"
+                        forecast["sameRideSampleSize"] = 0
+                        forecast["windowEnd"] = now.timeIntervalSince1970 + 5400
+                        forecast["recoveryProfile"] = [
+                            "parkId": park.id, "rideId": id, "group": "Dark ride", "source": "PEERS",
+                            "elapsedMinutes": 43, "lowerMinutes": 5, "estimateMinutes": 15, "upperMinutes": 90,
+                            "completed": 0, "comparable": 0, "peerCount": 12, "peerRides": 4,
+                            "distinctDays": 0, "trainedThrough": now.timeIntervalSince1970 - 20000
+                        ] as [String: Any]
+                        forecast["reliability"] = ["status": "PROFILE", "showRange": true, "showBestGuess": true,
+                                                   "reason": "Based on Florida rides"] as [String: Any]
+                    }
+                    ride["estimate"] = forecast
                 }
             }
             if park == .islandsOfAdventure, point.rideId == 5994,

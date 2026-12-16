@@ -821,7 +821,8 @@ final class DashboardStore: ObservableObject {
                 selectedPark: selectedPark,
                 snapshot: snapshot,
                 featuredRide: featuredRadarRide,
-                accentName: UserDefaults.standard.string(forKey: PivotAccent.storageKey) ?? "mint"
+                accentName: UserDefaults.standard.string(forKey: PivotAccent.storageKey) ?? "mint",
+                at: Date()
             )
         )
     }

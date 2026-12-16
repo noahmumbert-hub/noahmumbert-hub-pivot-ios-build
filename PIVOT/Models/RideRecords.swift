@@ -6,6 +6,7 @@ enum RideRecordRequest: Equatable, Sendable {
     case recent
     case olderDays(String)
     case olderOpenings(String)
+    case olderInterruptions(String)
     case readings(String)
 
     func url(base: URL, park: Int, ride: Int) throws -> URL {
@@ -16,6 +17,7 @@ enum RideRecordRequest: Equatable, Sendable {
         case .recent: break
         case .olderDays(let day): items.append(URLQueryItem(name: "beforeDay", value: day))
         case .olderOpenings(let date): items.append(URLQueryItem(name: "before", value: date))
+        case .olderInterruptions(let date): items.append(URLQueryItem(name: "beforeInterruption", value: date))
         case .readings(let day): items.append(URLQueryItem(name: "day", value: day))
         }
         parts.queryItems = items
@@ -43,10 +45,32 @@ struct RideRecordPage: Decodable, Sendable {
     }
     struct Estimate: Decodable, Sendable {
         let issuedAt, windowStart, windowEnd: Date
+        let estimatedAt: Date?
+        let signedErrorMinutes: Int?
         let outcome: String
+    }
+    struct Interruption: Decodable, Identifiable, Sendable {
+        let firstDownAt, lastDownAt: Date
+        let startedAt, resolvedAt, firstOpenObservedAt: Date?
+        let downReports: Int
+        let kind, status, signal: String
+        var id: Date { firstDownAt }
+
+        var title: String {
+            switch status {
+            case "DOWN": return "Down at last check"
+            case "PENDING": return "Open once · awaiting confirmation"
+            case "GAP": return "Updates stopped"
+            case "SCHEDULE": return "Operating period ended"
+            default: return "Observation ended"
+            }
+        }
     }
     struct Opening: Decodable, Identifiable, Sendable {
         let reopenedAt, confirmedAt: Date
+        let startedAt, firstDownAt, lastDownAt: Date?
+        let downReports: Int?
+        let kind: String?
         let firstOpenObservedAt: Date?
         let verified: Bool
         let source: String
@@ -64,8 +88,18 @@ struct RideRecordPage: Decodable, Sendable {
     let reopenings, otherOpenings: [Opening]
     let refurbishmentReturns: [PlannedReturn]
     let nextBefore, nextDayBefore: String?
+    let recoveryProfile: RideRecoveryProfile?
+    let interruptions: [Interruption]?
+    let nextInterruptionBefore: String?
 
     func validate(parkID: Int, rideID: Int, now: Date) throws {
+        let stops = interruptions ?? []
+        guard stops.count <= 50, Set(stops.map(\.id)).count == stops.count,
+              stops.allSatisfy({ item in
+                  item.downReports > 0 && item.firstDownAt <= item.lastDownAt && item.lastDownAt <= checkedAt &&
+                  (item.resolvedAt ?? checkedAt) >= item.lastDownAt && (item.resolvedAt ?? checkedAt) <= checkedAt &&
+                  ["DOWN", "PENDING", "GAP", "SCHEDULE", "RESET"].contains(item.status)
+              }) else { throw PivotAPIError.invalidResponse }
         guard park == parkID, ride == rideID, checkedAt <= now.addingTimeInterval(120),
               days.count <= 14, reopenings.count + otherOpenings.count <= 50,
               Set(days.map(\.day)).count == days.count,

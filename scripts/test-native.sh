@@ -334,6 +334,8 @@ case "${PIVOT_TEST_SCOPE:-all}" in
     ) ;;
   reopening)
     test_options+=(
+      -only-testing:PIVOTTests/PIVOTTests/testFloridaProfileCoversFirstReportsLongDelaysAndColdStarts
+      -only-testing:PIVOTUITests/PIVOTUITests/testPooledReopeningShowsAnEstimateAndItsSource
       -only-testing:PIVOTTests/PIVOTTests/testReopeningLogSurvivesZeroWaitSamplesAndZeroComparables
       -only-testing:PIVOTTests/PIVOTTests/testRadarEvidenceDistinguishesMissingSparseStaleAndUnavailable
       -only-testing:PIVOTUITests/PIVOTUITests/testLongClosureKeepsConfirmedReopeningsSeparateFromWaitSamples

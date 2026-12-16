@@ -545,9 +545,16 @@ private struct RecordedRideHistory: View {
         let low = learning.lastLow.flatMap { value in
             value.at < now && value.samples > 0 && (0...1440).contains(value.minutes) ? value : nil
         }
-        if low != nil || !reopenings.isEmpty {
+        let profile = learning.recoveryProfile.flatMap {
+            $0.elapsedMinutes == 0 && $0.valid(park: park.id, ride: ride, at: now) ? $0 : nil
+        }
+        if low != nil || !reopenings.isEmpty || profile != nil {
             VStack(alignment: .leading, spacing: 10) {
                 PivotSectionTitle("Recorded by PIVOT")
+                if let profile {
+                    RideRecoverySummary(profile: profile)
+                    if low != nil || !reopenings.isEmpty { Divider() }
+                }
                 if let low {
                     Text("Lowest posted wait on the last sampled day")
                         .font(.subheadline.weight(.semibold))

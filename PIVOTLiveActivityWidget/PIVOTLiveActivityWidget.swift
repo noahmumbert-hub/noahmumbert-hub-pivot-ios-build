@@ -100,7 +100,7 @@ private struct PIVOTActivityFamilyView: View {
                 if context.isStale {
                     Text("Open PIVOT to refresh").font(.caption2)
                 } else if context.state.guidanceVersion == 1, let bestGuess = context.state.bestGuess,
-                          let end = context.state.windowEnd, end >= Date() {
+                          bestGuess > Date(), let end = context.state.windowEnd, end >= Date() {
                     HStack(spacing: 4) {
                         Text("Est. reopen")
                         Text(bestGuess, style: .time)
@@ -289,8 +289,8 @@ private struct PIVOTCompactForecastView: View {
                 }
                 .monospacedDigit()
                 Spacer(minLength: 4)
-                if let bestGuess = context.state.bestGuess {
-                    Text("Best").foregroundStyle(.secondary)
+                if let bestGuess = context.state.bestGuess, bestGuess > Date() {
+                    Text("Est.").foregroundStyle(.secondary)
                     Text(bestGuess, style: .time).monospacedDigit().fontWeight(.bold)
                         .contentTransition(.numericText(value: bestGuess.timeIntervalSinceReferenceDate))
                 }

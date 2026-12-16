@@ -346,9 +346,13 @@ struct ReopeningGuidance: Equatable, Sendable {
     var estimatedBestPrediction: String? = nil
     var bestPredictionHasPassed = false
     var recordedHistory: String? = nil
+    var isRoughEstimate = false
 
     var bestPredictionLabel: String {
         guard let prediction = estimatedBestPrediction ?? bestGuess else { return "Best prediction unavailable" }
+        if isRoughEstimate {
+            return (bestPredictionHasPassed ? "Earlier estimate · " : "Rough estimate · ") + prediction
+        }
         let title = bestPredictionHasPassed ? "Earlier best prediction" : "Best prediction"
         return "\(title) · \(prediction) (estimate)"
     }
@@ -435,6 +439,9 @@ struct ReopeningGuidance: Equatable, Sendable {
                         estimatedBestPrediction: showPrediction ? times.best : nil,
                         bestPredictionHasPassed: showPrediction && now > estimate.historicalMedianAt)
         }
+        if estimate.modelVersion == RideRecoveryProfile.model || estimate.recoveryProfile != nil {
+            return profileGuidance(estimate, ride: ride, snapshot: snapshot, at: now, timeZone: timeZone)
+        }
         guard estimate.startQuality == "observed", estimate.closureSignal == "confirmed" else {
             return uncertain("Waiting for the downtime start or a second report that the ride is down.")
         }
@@ -514,7 +521,48 @@ struct ReopeningGuidance: Equatable, Sendable {
                     estimatedBestPrediction: showPrediction ? times.best : nil,
                     bestPredictionHasPassed: showPrediction && now > estimate.historicalMedianAt)
     }
+
+    private static func profileGuidance(_ estimate: ReopeningEstimate, ride: LiveRide, snapshot: LiveParkSnapshot,
+                                        at now: Date, timeZone: TimeZone) -> Self {
+        let issue = estimate.issuedAt
+        let anchor = estimate.episodeAnchorAt
+        guard estimate.modelVersion == RideRecoveryProfile.model, estimate.estimateKind == "OPERATIONAL",
+              let profile = estimate.recoveryProfile,
+              profile.valid(park: snapshot.parkId, ride: ride.id, at: issue),
+              estimate.lockedForOutage, let decision = estimate.reliability,
+              ride.statusEpisodeAnchorAt == anchor, let observed = ride.statusObservedAt,
+              observed == snapshot.fetchedAt, observed >= anchor, issue >= anchor,
+              snapshot.themeParksWiki?.cacheStale == false,
+              estimate.sameRideSampleSize == profile.comparable,
+              estimate.sampleSize == profile.comparable + profile.peerCount,
+              abs(estimate.windowStart.timeIntervalSince(issue) - Double(profile.lowerMinutes) * 60) < 0.01,
+              abs(estimate.historicalMedianAt.timeIntervalSince(issue) - Double(profile.estimateMinutes) * 60) < 0.01,
+              abs(estimate.windowEnd.timeIntervalSince(issue) - Double(profile.upperMinutes) * 60) < 0.01,
+              floor((issue.timeIntervalSince(anchor) + 0.00001) / 60) == Double(profile.elapsedMinutes)
+        else { return uncertain("Waiting for a verified profile for this closure.") }
+        guard estimate.displayEnd > now, estimate.historicalMedianAt < estimate.displayEnd else {
+            return uncertain("The estimate reaches closing time. Check the park’s next operating hours.",
+                             title: "May stay down through closing")
+        }
+        guard decision.status == "PROFILE", decision.showRange else {
+            return uncertain("Waiting for a fresh ride report.")
+        }
+        let times = ParkTimeFormatter.reopeningTimes(start: estimate.windowStart, best: estimate.historicalMedianAt,
+                                                     end: estimate.displayEnd, timeZone: timeZone, at: now)
+        let passed = estimate.historicalMedianAt <= now
+        guard decision.showBestGuess || passed else { return uncertain("Waiting for an updated prediction.") }
+        let first = estimate.closureSignal != "confirmed"
+        let rough = first || estimate.startQuality != "observed" || profile.source != "RIDE"
+        var detail = first ? "First report. " : estimate.startQuality == "unknown" ? "Start time unknown. " : ""
+        detail += profile.basis
+        if estimate.displayEnd < estimate.windowEnd { detail += " Range ends at closing." }
+        if passed { detail += " Waiting for a new ride update." }
+        return Self(headline: estimate.revisionReason == "STILL_DOWN" ? "Updated reopening range" : "Estimated reopening range",
+                    range: times.range, bestGuess: passed ? nil : times.best, detail: detail,
+                    estimatedBestPrediction: times.best, bestPredictionHasPassed: passed, isRoughEstimate: rough)
+    }
 }
+
 struct DownTimePresentation: Equatable, Sendable {
     let text: String
     let accessibilityLabel: String
@@ -597,6 +645,7 @@ enum ShowScheduleRowFormatter {
         }
         return start
     }
+
 }
 
 private enum ClosureDurationFormatter {

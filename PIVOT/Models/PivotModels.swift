@@ -431,6 +431,51 @@ struct SameRideHistory: Codable, Sendable {
     let trainedThrough: String?
 }
 
+/// One model fit at the time of issue. Peer counts, lower bounds and
+/// uncaptured returns never inflate this attraction's completed history.
+struct RideRecoveryProfile: Codable, Sendable {
+    static let model = "PIVOT Ride Recovery v10"
+    let parkId, rideId: Int
+    let group, source: String
+    let elapsedMinutes, lowerMinutes, estimateMinutes, upperMinutes: Int
+    let completed, comparable, peerCount, peerRides, distinctDays: Int
+    let trainedThrough: Date?
+
+    func valid(park: Int, ride: Int, at cutoff: Date) -> Bool {
+        guard park == parkId, ride == rideId, rideId > 0, FloridaPark(rawValue: park)?.region == "FL",
+              !group.isEmpty, (0...1440).contains(elapsedMinutes),
+              0 <= lowerMinutes, lowerMinutes < estimateMinutes,
+              estimateMinutes < upperMinutes, upperMinutes <= 360,
+              (0...120).contains(completed), (0...completed).contains(comparable),
+              (0...comparable).contains(distinctDays), (comparable == 0) == (distinctDays == 0),
+              (0...100_000).contains(peerCount), (0...peerCount).contains(peerRides),
+              (peerRides > 0) == (peerCount > 0) else { return false }
+        if comparable + peerCount > 0 {
+            guard let trainedThrough, trainedThrough <= cutoff, trainedThrough.timeIntervalSince1970 > 0 else { return false }
+        } else if trainedThrough != nil { return false }
+        switch source {
+        case "RIDE": return comparable >= 8 && distinctDays >= 3
+        case "BLENDED": return comparable > 0
+        case "PEERS": return comparable == 0 && peerCount > 0
+        case "BASELINE": return comparable == 0 && peerCount == 0
+        default: return false
+        }
+    }
+
+    var basis: String {
+        let own = "\(comparable) comparable \(comparable == 1 ? "closure" : "closures") on this ride"
+        switch source {
+        case "RIDE": return "\(own) across \(distinctDays) days."
+        case "BLENDED": return own + (peerCount > 0 ? " plus other Florida rides." : " plus a general baseline.")
+        case "PEERS":
+            let others = "\(peerRides) other Florida \(peerRides == 1 ? "ride" : "rides")"
+            return completed == 0 ? "Based on \(others). No timed closures here yet."
+                : "This delay has outlasted this ride’s comparisons. Based on \(others)."
+        default: return "General baseline. No comparable closures yet."
+        }
+    }
+}
+
 struct ReopeningEstimate: Codable, Sendable {
     var sameRideHistory: SameRideHistory? = nil
     let modelVersion: String
@@ -476,6 +521,10 @@ struct ReopeningEstimate: Codable, Sendable {
     let revisionReason: String
     let lockedForOutage: Bool
     var reliability: ForecastReliability? = nil
+    var recoveryProfile: RideRecoveryProfile? = nil
+    var serviceEndsAt: Date? = nil
+
+    var displayEnd: Date { min(windowEnd, serviceEndsAt ?? windowEnd) }
 }
 
 struct ProviderAttractionHours: Codable, Sendable {

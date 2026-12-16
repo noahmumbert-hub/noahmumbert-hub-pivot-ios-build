@@ -58,7 +58,8 @@ enum PIVOTLiveActivityTargetBuilder {
         selectedPark: FloridaPark?,
         snapshot: LiveParkSnapshot?,
         featuredRide: LiveRide?,
-        accentName: String? = nil
+        accentName: String? = nil,
+        at displayDate: Date? = nil
     ) -> PIVOTLiveActivityTarget? {
         guard let selectedPark,
               let snapshot,
@@ -75,10 +76,11 @@ enum PIVOTLiveActivityTargetBuilder {
         }
 
         let estimate = featuredRide.estimate
+        let checked = displayDate ?? snapshot.fetchedAt
         let guidance = ReopeningGuidance.presentation(ride: featuredRide, snapshot: snapshot,
             feedHealth: DashboardFeedHealth.presentation(parkSelected: true, snapshot: snapshot,
-                isLoading: false, refreshFailed: false, at: snapshot.fetchedAt),
-            at: snapshot.fetchedAt, timeZone: selectedPark.timeZone)
+                isLoading: false, refreshFailed: false, at: checked),
+            at: checked, timeZone: selectedPark.timeZone)
         // A freshly fetched snapshot is a fresh observation even when the
         // provider's per-ride timestamp is old. Use the successful snapshot
         // observation for ActivityKit freshness, duration copy, and staleness.
@@ -130,13 +132,13 @@ enum PIVOTLiveActivityTargetBuilder {
                 forecastRevisionReason: estimate?.revisionReason,
                 windowStart: guidance.range == nil ? nil : estimate?.windowStart,
                 bestGuess: guidance.bestGuess == nil ? nil : estimate?.historicalMedianAt,
-                windowEnd: guidance.range == nil ? nil : estimate?.windowEnd,
+                windowEnd: guidance.range == nil ? nil : estimate?.displayEnd,
                 evidenceStrength: estimate?.evidenceStrength,
                 lastUpdated: snapshotObservedAt,
                 guidanceVersion: 1
             ),
             staleDate: min(snapshotObservedAt.addingTimeInterval(sourceStaleInterval),
-                           guidance.range == nil ? .distantFuture : (estimate?.windowEnd ?? .distantFuture)),
+                           guidance.range == nil ? .distantFuture : (estimate?.displayEnd ?? .distantFuture)),
             episodeIdentifier: episodeIdentifier
         )
     }

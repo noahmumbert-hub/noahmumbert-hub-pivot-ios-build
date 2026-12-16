@@ -23,6 +23,7 @@ final class NativeWaitForecastTests: XCTestCase {
         let base = try XCTUnwrap(URL(string: "https://example.invalid"))
         let when = "2026-10-12T16:05:00.321Z"
         for (query, name, value) in [(RideRecordRequest.olderDays("2026-10-12"),"beforeDay","2026-10-12"),
+                                      (.olderInterruptions(when),"beforeInterruption",when),
                                       (.olderOpenings(when),"before",when),(.readings("2026-10-10"),"day","2026-10-10")] {
             let url = try query.url(base: base, park: 5, ride: 10916)
             XCTAssertEqual(url.path, "/api/ride-history")
@@ -37,6 +38,17 @@ final class NativeWaitForecastTests: XCTestCase {
         XCTAssertEqual(page.days.first?.lowestPostedWait?.minutes,0)
         XCTAssertEqual(page.days.first?.lowestHourComparison?.extraMinutes,25)
         XCTAssertEqual(page.reopenings.first?.earliestScoredForecast?.outcome,"IN_WINDOW")
+        var payload = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        let interruption: [String: Any] = ["firstDownAt": "2026-10-13T17:00:00Z", "lastDownAt": "2026-10-13T17:15:00Z",
+            "resolvedAt": "2026-10-13T17:30:00Z", "downReports": 3, "status": "GAP", "kind": "OPERATIONAL", "signal": "DOWN"]
+        payload["interruptions"] = [interruption]
+        let withGap = try decoder.decode(RideRecordPage.self, from: JSONSerialization.data(withJSONObject: payload))
+        try withGap.validate(parkID: 5, rideID: 10916, now: check)
+        XCTAssertEqual(withGap.interruptions?.first?.title, "Updates stopped")
+        XCTAssertEqual(withGap.reopenings.count, 1)
+        payload["interruptions"] = [interruption, interruption]
+        let duplicate = try decoder.decode(RideRecordPage.self, from: JSONSerialization.data(withJSONObject: payload))
+        XCTAssertThrowsError(try duplicate.validate(parkID: 5, rideID: 10916, now: check))
         XCTAssertThrowsError(try page.validate(parkID: 6, rideID: 10916, now: check))
         XCTAssertThrowsError(try page.validate(parkID: 5, rideID: 1, now: check))
         XCTAssertThrowsError(try page.validate(parkID: 5, rideID: 10916, now: check.addingTimeInterval(-3600)))
