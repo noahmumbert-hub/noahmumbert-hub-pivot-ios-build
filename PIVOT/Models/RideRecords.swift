@@ -126,6 +126,9 @@ struct RideRecordPage: Decodable, Sendable {
         var id: Date { firstDownAt }
 
         var title: String {
+            if signal == "HISTORY_DOWN" || signal == "HISTORY_CLOSED" {
+                return "Earlier status change · return unconfirmed"
+            }
             switch status {
             case "DOWN": return "Down at last check"
             case "PENDING": return "Open once · awaiting confirmation"

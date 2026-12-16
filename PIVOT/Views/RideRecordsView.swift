@@ -343,7 +343,8 @@ struct RideRecordsView: View {
                     if let reports = event.downReports {
                         Text("\(reports) down \(reports == 1 ? "report" : "reports")").font(.caption)
                     }
-                    Text(event.source == "PROVIDER" ? "Provider time" :
+                    Text(event.source == "STATUS_HISTORY" ? "Verified from earlier status changes" :
+                            event.source == "PROVIDER" ? "Provider time" :
                             event.source == "OBSERVATION" ? "First observed open" : "Recorded return")
                         .font(.subheadline).foregroundStyle(.secondary)
                     Text("Confirmed \(stamp(event.confirmedAt))").font(.caption).foregroundStyle(.secondary)

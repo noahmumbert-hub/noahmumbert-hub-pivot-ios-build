@@ -68,6 +68,12 @@ final class NativeWaitForecastTests: XCTestCase {
         try withGap.validate(parkID: 5, rideID: 10916, now: check)
         XCTAssertEqual(withGap.interruptions?.first?.title, "Updates stopped")
         XCTAssertEqual(withGap.reopenings.count, 1)
+        var earlier = interruption
+        earlier["signal"] = "HISTORY_CLOSED"
+        payload["interruptions"] = [earlier]
+        let historical = try decoder.decode(RideRecordPage.self, from: JSONSerialization.data(withJSONObject: payload))
+        try historical.validate(parkID: 5, rideID: 10916, now: check)
+        XCTAssertEqual(historical.interruptions?.first?.title, "Earlier status change · return unconfirmed")
         payload["interruptions"] = [interruption, interruption]
         let duplicate = try decoder.decode(RideRecordPage.self, from: JSONSerialization.data(withJSONObject: payload))
         XCTAssertThrowsError(try duplicate.validate(parkID: 5, rideID: 10916, now: check))
