@@ -166,6 +166,21 @@ actor PivotAPIClient {
         }
     }
 
+    func floridaRideDirectory() async throws -> FloridaRideDirectory {
+#if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("--saved-records-ui-test") {
+            return FloridaRideDirectory(checkedAt: Date(), parks: [
+                .init(id: 5, rides: [.init(id: 10916, name: "Guardians of the Galaxy: Cosmic Rewind",
+                                         confirmedReopenings: 1, profile: nil)])
+            ])
+        }
+#endif
+        let data = try await historyResponse(url: baseURL.appendingPathComponent("api/reopening-profiles"))
+        let directory = try Self.makeDecoder().decode(FloridaRideDirectory.self, from: data)
+        try directory.validate(at: Date())
+        return directory
+    }
+
     private func recordedData(park: FloridaPark, ride: Int, query: RideRecordRequest) async throws -> Data {
 #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("--saved-records-ui-test") {
@@ -173,6 +188,10 @@ actor PivotAPIClient {
         }
 #endif
         let url = try query.url(base: baseURL, park: park.id, ride: ride)
+        return try await historyResponse(url: url)
+    }
+
+    private func historyResponse(url: URL) async throws -> Data {
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 20)
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         let (data, response) = try await session.data(for: request)

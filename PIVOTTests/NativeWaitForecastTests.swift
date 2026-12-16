@@ -19,11 +19,33 @@ final class NativeWaitForecastTests: XCTestCase {
         XCTAssertEqual(WaitLearningHistory.interval(schedule, park: park, now: midnight)?.openingTime, schedule.regular?.openingTime)
     }
 
+    func testDirectoryGroupsByParkAndFindsRidesWithoutLiveReadings() throws {
+        let json = """
+        {"checkedAt":"2026-10-13T14:29:00.000Z","parks":[
+          {"id":1101,"rides":[{"id":164280134837040,"name":"Galacticoaster","confirmedReopenings":0,"profile":null}]},
+          {"id":5,"rides":[{"id":160,"name":"Test Track","confirmedReopenings":13}]},
+          {"id":1103,"rides":[{"id":228404367803254,"name":"Summit Plummet","confirmedReopenings":0}]}]}
+        """
+        let decoder = PivotAPIClient.makeDecoder()
+        let directory = try decoder.decode(FloridaRideDirectory.self, from: Data(json.utf8))
+        try directory.validate(at: now)
+        XCTAssertEqual(directory.matching("", preferred: .legolandFlorida).first?.park, .legolandFlorida)
+        XCTAssertEqual(directory.matching("EPcot track", preferred: .blizzardBeach).first?.rides.first?.id, 160)
+        let result = try XCTUnwrap(directory.matching("disney's plumm", preferred: .epcot).first)
+        XCTAssertNil(result.rides.first?.profile)
+        XCTAssertEqual(result.park, .blizzardBeach)
+        XCTAssertTrue(directory.matching("nonexistent", preferred: nil).isEmpty)
+        let duplicate = FloridaRideDirectory(checkedAt: now, parks: directory.parks + directory.parks)
+        XCTAssertThrowsError(try duplicate.validate(at: now))
+        XCTAssertThrowsError(try directory.validate(at: now.addingTimeInterval(-3600)))
+    }
+
     func testRecordedWaitPagesKeepTheRideAndCursorsSeparate() throws {
         let base = try XCTUnwrap(URL(string: "https://example.invalid"))
         let when = "2026-10-12T16:05:00.321Z"
         for (query, name, value) in [(RideRecordRequest.olderDays("2026-10-12"),"beforeDay","2026-10-12"),
                                       (.olderInterruptions(when),"beforeInterruption",when),
+                                      (.olderMaintenance(when),"beforeMaintenance",when),
                                       (.olderOpenings(when),"before",when),(.readings("2026-10-10"),"day","2026-10-10")] {
             let url = try query.url(base: base, park: 5, ride: 10916)
             XCTAssertEqual(url.path, "/api/ride-history")
@@ -55,6 +77,42 @@ final class NativeWaitForecastTests: XCTestCase {
         let json = String(decoding: data, as: UTF8.self).replacingOccurrences(of: "15:10:00.000Z", with: "15:44:00.000Z")
         let invalid = try decoder.decode(RideRecordPage.self, from: Data(json.utf8))
         XCTAssertThrowsError(try invalid.validate(parkID: 5, rideID: 10916, now: check))
+    }
+
+    func testMaintenanceNoticesRequireTwoDistinctOpenChecksAndStaySeparateFromReopenings() throws {
+        let decoder = PivotAPIClient.makeDecoder()
+        let data = try RideRecordRequest.recent.fixture(park: 64, ride: 5994)
+        var payload = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        payload["reopenings"] = []
+        let notice: [String: Any] = [
+            "kind": "REFURBISHMENT", "source": "Operator", "reports": 2,
+            "firstSeenAt": "2026-10-13T14:00:00.000Z", "lastNoticeAt": "2026-10-13T14:05:00.000Z",
+            "expectedDate": "2026-10-14", "firstOpenObservedAt": "2026-10-14T13:50:00.000Z",
+            "confirmedAt": "2026-10-14T13:55:00.000Z"
+        ]
+        let check = date("2026-10-14T14:00:00Z")
+        func page(_ rows: [[String: Any]]) throws -> RideRecordPage {
+            payload["maintenance"] = rows
+            let result = try decoder.decode(RideRecordPage.self, from: JSONSerialization.data(withJSONObject: payload))
+            try result.validate(parkID: 64, rideID: 5994, now: check)
+            return result
+        }
+        let confirmed = try page([notice])
+        XCTAssertEqual(confirmed.maintenance?.first?.title, "Refurbishment")
+        XCTAssertTrue(confirmed.reopenings.isEmpty)
+        XCTAssertThrowsError(try page([notice, notice]))
+        var changed = notice
+        changed["firstOpenObservedAt"] = nil
+        XCTAssertThrowsError(try page([changed]))
+        changed["confirmedAt"] = nil
+        changed["kind"] = "EXTENDED"
+        changed["expectedDate"] = nil
+        XCTAssertEqual(try page([changed]).maintenance?.first?.title, "Extended closure")
+        changed["reports"] = 0
+        XCTAssertThrowsError(try page([changed]))
+        changed = notice
+        changed["expectedDate"] = "2026-02-31"
+        XCTAssertThrowsError(try page([changed]))
     }
 
     func testRecordedWaitLogExcludesEarlyEntryAndUnconfirmedOpeningsAndKeepsZero() throws {

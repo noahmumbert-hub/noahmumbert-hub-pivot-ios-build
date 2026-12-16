@@ -1,5 +1,72 @@
 import Foundation
 
+/// A directory entry is a history summary. It does not assert current service
+/// or supply a live ETA, which always needs a matching, fresh park snapshot.
+struct FloridaRideDirectory: Decodable, Sendable {
+    struct Ride: Decodable, Identifiable, Sendable {
+        let id: Int
+        let name: String
+        let confirmedReopenings: Int
+        let profile: RideRecoveryProfile?
+    }
+
+    struct Park: Decodable, Identifiable, Sendable {
+        let id: Int
+        let rides: [Ride]
+    }
+
+    struct Group: Identifiable {
+        let park: FloridaPark
+        let rides: [Ride]
+        var id: Int { park.id }
+    }
+
+    let checkedAt: Date
+    let parks: [Park]
+
+    func validate(at now: Date) throws {
+        guard checkedAt.timeIntervalSince1970 > 0, checkedAt <= now.addingTimeInterval(120),
+              !parks.isEmpty, parks.count <= 100, Set(parks.map(\.id)).count == parks.count
+        else { throw PivotAPIError.invalidResponse }
+        for group in parks {
+            guard !group.rides.isEmpty, group.rides.count <= 500,
+                  Set(group.rides.map(\.id)).count == group.rides.count else { throw PivotAPIError.invalidResponse }
+            for ride in group.rides {
+                guard ride.id > 0, !ride.name.isEmpty, ride.confirmedReopenings >= 0 else {
+                    throw PivotAPIError.invalidResponse
+                }
+                if let profile = ride.profile {
+                    guard profile.parkId == group.id, profile.rideId == ride.id else {
+                        throw PivotAPIError.invalidResponse
+                    }
+                }
+            }
+        }
+    }
+
+    // Searching across resorts must never change the park used for alerts.
+    func matching(_ query: String, preferred: FloridaPark?) -> [Group] {
+        func terms(_ value: String) -> [String] {
+            value.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
+                .replacingOccurrences(of: "’", with: "").replacingOccurrences(of: "'", with: "")
+                .split { !$0.isLetter && !$0.isNumber }.map(String.init)
+        }
+        let words = terms(query)
+        return parks.compactMap { group -> Group? in
+            guard let park = FloridaPark(rawValue: group.id), park.region == "FL" else { return nil }
+            let rides = group.rides.filter { ride in
+                if words.isEmpty { return true }
+                let index = terms(park.name + " " + park.destination + " " + ride.name).joined(separator: " ")
+                return words.allSatisfy { index.contains($0) }
+            }.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+            return rides.isEmpty ? nil : Group(park: park, rides: rides)
+        }.sorted { a, b in
+            if a.park == preferred || b.park == preferred { return a.park == preferred && b.park != preferred }
+            return a.park.name.localizedStandardCompare(b.park.name) == .orderedAscending
+        }
+    }
+}
+
 /// Read-only PIVOT records. A ride and its operating day always belong to a
 /// specific park, even when the phone is in a different time zone.
 enum RideRecordRequest: Equatable, Sendable {
@@ -7,6 +74,7 @@ enum RideRecordRequest: Equatable, Sendable {
     case olderDays(String)
     case olderOpenings(String)
     case olderInterruptions(String)
+    case olderMaintenance(String)
     case readings(String)
 
     func url(base: URL, park: Int, ride: Int) throws -> URL {
@@ -18,6 +86,7 @@ enum RideRecordRequest: Equatable, Sendable {
         case .olderDays(let day): items.append(URLQueryItem(name: "beforeDay", value: day))
         case .olderOpenings(let date): items.append(URLQueryItem(name: "before", value: date))
         case .olderInterruptions(let date): items.append(URLQueryItem(name: "beforeInterruption", value: date))
+        case .olderMaintenance(let date): items.append(URLQueryItem(name: "beforeMaintenance", value: date))
         case .readings(let day): items.append(URLQueryItem(name: "day", value: day))
         }
         parts.queryItems = items
@@ -81,6 +150,32 @@ struct RideRecordPage: Decodable, Sendable {
         let scheduledReopenAt, providerOperatingAt: Date
         var id: Date { scheduledReopenAt }
     }
+    struct Maintenance: Decodable, Identifiable, Sendable {
+        let firstSeenAt, lastNoticeAt: Date
+        let firstOpenObservedAt, confirmedAt: Date?
+        let kind, source: String
+        let expectedDate: String?
+        let reports: Int
+        var id: Date { firstSeenAt }
+        var title: String { kind == "EXTENDED" ? "Extended closure" : "Refurbishment" }
+
+        func valid(at checked: Date) -> Bool {
+            guard ["EXTENDED", "REFURBISHMENT"].contains(kind), !source.isEmpty, reports > 0,
+                  firstSeenAt <= lastNoticeAt, lastNoticeAt <= checked else { return false }
+            if let date = expectedDate {
+                let parser = ISO8601DateFormatter()
+                parser.formatOptions = [.withFullDate]
+                guard let parsed = parser.date(from: date), parser.string(from: parsed) == date else { return false }
+            }
+            if let first = firstOpenObservedAt {
+                guard first > lastNoticeAt, first <= checked else { return false }
+            }
+            if let confirmed = confirmedAt {
+                guard let first = firstOpenObservedAt, first < confirmed, confirmed <= checked else { return false }
+            }
+            return true
+        }
+    }
     let park, ride: Int
     let checkedAt: Date
     let currentDay: Day?
@@ -91,8 +186,19 @@ struct RideRecordPage: Decodable, Sendable {
     let recoveryProfile: RideRecoveryProfile?
     let interruptions: [Interruption]?
     let nextInterruptionBefore: String?
+    let maintenance: [Maintenance]?
+    let nextMaintenanceBefore: String?
 
     func validate(parkID: Int, rideID: Int, now: Date) throws {
+        let notices = maintenance ?? []
+        guard notices.count <= 50, Set(notices.map(\.id)).count == notices.count,
+              notices.allSatisfy({ $0.valid(at: checkedAt) }) else { throw PivotAPIError.invalidResponse }
+        if let cursor = nextMaintenanceBefore {
+            let parser = ISO8601DateFormatter()
+            parser.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+            guard notices.count == 50, let last = notices.last, let before = parser.date(from: cursor),
+                  abs(before.timeIntervalSince(last.firstSeenAt)) < 0.001 else { throw PivotAPIError.invalidResponse }
+        }
         let stops = interruptions ?? []
         guard stops.count <= 50, Set(stops.map(\.id)).count == stops.count,
               stops.allSatisfy({ item in

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-13T20:19:33.899Z",
+  "generatedAt": "2026-12-16T03:05:05.000Z",
   "source": {
     "name": "ThemeParks.wiki",
     "url": "https://www.themeparks.wiki/",
@@ -919,6 +919,15 @@
           "locationSource": "CURRENT_CATALOG"
         },
         {
+          "id": "888fb4a4-7adf-47a1-8ba2-c258cc64fd75",
+          "name": "Main Street Vehicles",
+          "category": "RIDE",
+          "rideId": 261456880025418,
+          "latitude": 28.4168698711,
+          "longitude": -81.5815081252,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
           "id": "012a211b-4c91-451c-8a0e-5e3ab398eda8",
           "name": "Meet Ariel at Her Grotto",
           "category": "SHOW",
@@ -1241,6 +1250,15 @@
           "rideId": 127,
           "longitude": -81.5799752427,
           "latitude": 28.4211203226,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "e40ac396-cbac-43f4-8752-764ed60ccceb",
+          "name": "Walt Disney World Railroad - Fantasyland",
+          "category": "RIDE",
+          "rideId": 113230799693727,
+          "latitude": 28.420934,
+          "longitude": -81.578368,
           "locationSource": "CURRENT_CATALOG"
         }
       ],
@@ -1921,6 +1939,15 @@
           "category": "RESTAURANT",
           "latitude": 28.35874,
           "longitude": -81.590306,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "4f391f0e-52be-4f9d-99d6-b3ae0373b43c",
+          "name": "Wildlife Express Train",
+          "category": "RIDE",
+          "rideId": 94420463145439,
+          "latitude": 28.3598097347,
+          "longitude": -81.5914175464,
           "locationSource": "CURRENT_CATALOG"
         },
         {
@@ -3365,6 +3392,15 @@
           "category": "RESTAURANT",
           "latitude": 28.0383216344308,
           "longitude": -82.4231541452365,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "4112770b-fea6-4ba0-acb6-c7d8a49e2d42",
+          "name": "Treetop Drop",
+          "category": "RIDE",
+          "rideId": 208165304808638,
+          "latitude": 28.038998,
+          "longitude": -82.424847,
           "locationSource": "CURRENT_CATALOG"
         },
         {
@@ -26220,6 +26256,921 @@
       "sourceEntityIds": [
         "bc4005c5-8c7e-41d7-b349-cdddf1796427"
       ]
+    },
+    "1101": {
+      "name": "LEGOLAND Florida",
+      "points": [
+        {
+          "id": "2f17f837-9882-4995-a8ef-30d3a3ec31b2",
+          "name": "(W)rap Masters Show",
+          "category": "SHOW",
+          "latitude": 27.99352473477,
+          "longitude": -81.690493210976,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "4e641a94-d9b6-4f4e-acf5-462c08c77c7e",
+          "name": "AQUAZONE® Wave Racers",
+          "category": "RIDE",
+          "rideId": 233596997926155,
+          "latitude": 27.992771648627,
+          "longitude": -81.691592543655,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "ff384add-efe4-4764-8f46-7bb62255cc1d",
+          "name": "Battle of Bricksburg",
+          "category": "RIDE",
+          "rideId": 204374945877890,
+          "latitude": 27.988783109123,
+          "longitude": -81.690101608459,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "0e495045-954e-496f-a212-ab5f42a4f451",
+          "name": "Beach Bar (Water Park)",
+          "category": "RESTAURANT",
+          "latitude": 27.995795789893,
+          "longitude": -81.691303238098,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "de64386d-54e4-46a7-a337-d0950bbb9ac8",
+          "name": "Beach Street Bites",
+          "category": "RESTAURANT",
+          "latitude": 27.996493413634,
+          "longitude": -81.691812857811,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "69eaccd5-1c0c-45ab-8138-5d874076f400",
+          "name": "Beach-N-Bricks Grill (Water Park)",
+          "category": "RESTAURANT",
+          "latitude": 27.995729685438,
+          "longitude": -81.691206678574,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "ffee794e-51c9-4d32-9fb3-57d5083208a6",
+          "name": "Beetle Bounce",
+          "category": "RIDE",
+          "rideId": 66088930801014,
+          "latitude": 27.991246669886,
+          "longitude": -81.690170972877,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "6cfdd571-1b0e-4b1b-af32-7e8e60bdead8",
+          "name": "Brickolini's Pizza and Pasta Buffet",
+          "category": "RESTAURANT",
+          "latitude": 27.990512162918,
+          "longitude": -81.691184847885,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "590005de-56ce-4f6c-8ada-537de3707cc2",
+          "name": "Bricks Family Restaurant (LEGOLAND Hotel)",
+          "category": "RESTAURANT",
+          "latitude": 27.988233616543,
+          "longitude": -81.691850408737,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "1d1ae6f7-72fe-471f-b2a5-eee649e49218",
+          "name": "Build-a-Raft River (Water Park)",
+          "category": "RIDE",
+          "rideId": 14261743645910,
+          "latitude": 27.995973689811,
+          "longitude": -81.691528170639,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "12a08739-8e8c-406f-a884-9bcb6f5ad24e",
+          "name": "Coast Guard Academy",
+          "category": "RIDE",
+          "rideId": 12109858863332,
+          "latitude": 27.993568615255,
+          "longitude": -81.691140591436,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "6d143942-c5c0-4db0-9692-5fa210ada415",
+          "name": "Coastersaurus",
+          "category": "RIDE",
+          "rideId": 279967073581682,
+          "latitude": 27.992705267923,
+          "longitude": -81.690439566795,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "39f32cdb-e6e6-49d7-9167-f7b40b4c8d13",
+          "name": "Coca-Cola® Freestyle Station - Land of Adventure",
+          "category": "RESTAURANT",
+          "latitude": 27.990794409208,
+          "longitude": -81.690253941341,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "716a981e-3f63-4b33-af0e-a4e7b27f5227",
+          "name": "Coca-Cola® Freestyle Station - LEGO® NINJAGO® World",
+          "category": "RESTAURANT",
+          "latitude": 27.993366934192,
+          "longitude": -81.690361782734,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "2cbce5d4-061e-4b9b-8cc6-5fd055184d13",
+          "name": "Coca-Cola® Freestyle Station - The Beginning",
+          "category": "RESTAURANT",
+          "latitude": 27.989396335896,
+          "longitude": -81.691641196434,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "3faf6c85-f788-448d-a5c1-a255fd360910",
+          "name": "Coca-Cola® Freestyle Station – DUPLO Valley",
+          "category": "RESTAURANT",
+          "latitude": 27.989289966176,
+          "longitude": -81.690587088291,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "6b26a8ae-c95a-41d1-a99a-46fe629d10bd",
+          "name": "Deli Takeover",
+          "category": "RESTAURANT",
+          "latitude": 27.99350578763,
+          "longitude": -81.691791400139,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "c3a22bbd-4eec-4e98-8114-239dc3d05670",
+          "name": "Dragon’s Den",
+          "category": "RESTAURANT",
+          "latitude": 27.990116629626,
+          "longitude": -81.690079777771,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "a61b2335-55b2-40f1-b831-2196e78e5c13",
+          "name": "Driving School",
+          "category": "RIDE",
+          "rideId": 122690843544877,
+          "latitude": 27.994528993658,
+          "longitude": -81.690793245368,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "696ab5fe-8954-4afc-a954-499fd829fe85",
+          "name": "DUPLO® Tractor",
+          "category": "RIDE",
+          "rideId": 128016011598465,
+          "latitude": 27.989747148114,
+          "longitude": -81.690924673611,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "9150a4e4-1ce7-4429-931b-39fac645bfc4",
+          "name": "DUPLO® Train",
+          "category": "RIDE",
+          "rideId": 16238977161062,
+          "latitude": 27.989784978473,
+          "longitude": -81.690597817127,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "9a7faf22-0881-4f6f-bc37-e6240feae2fc",
+          "name": "Firehouse Ice Cream",
+          "category": "RESTAURANT",
+          "latitude": 27.994173737541,
+          "longitude": -81.691477208668,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "a1687062-590b-4ae4-b957-6427afa8e9bb",
+          "name": "Fun Town Treats",
+          "category": "RESTAURANT",
+          "latitude": 27.990038470181,
+          "longitude": -81.691136568123,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "bcb56e59-5050-4a6d-931b-a0df4fcb2c93",
+          "name": "Funnel Cake Factory",
+          "category": "RESTAURANT",
+          "latitude": 27.992560794798,
+          "longitude": -81.69121740741,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "037a8082-26e9-4010-8c7d-fc4eea8fde54",
+          "name": "Galacticoaster",
+          "category": "RIDE",
+          "rideId": 164280134837040,
+          "latitude": 27.99515891306,
+          "longitude": -81.69056294841,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "0c585074-6424-4776-80fb-613b5a7732c9",
+          "name": "Granny's Apple Fries",
+          "category": "RESTAURANT",
+          "latitude": 27.989749516589,
+          "longitude": -81.691270678574,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "8f48ff62-6513-478d-a3f4-6cfd281d4bb1",
+          "name": "Jr. Driving School",
+          "category": "RIDE",
+          "rideId": 48587567278611,
+          "latitude": 27.994031634764,
+          "longitude": -81.69110304051,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "8b99a73e-cc04-4ab6-b766-14374fbd9820",
+          "name": "Kick'n Chicken Co.",
+          "category": "RESTAURANT",
+          "latitude": 27.99444613488,
+          "longitude": -81.691429301922,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "c1a8f511-1181-4d08-964f-815163ddf4de",
+          "name": "Kid Power Towers",
+          "category": "RIDE",
+          "rideId": 240770795899233,
+          "latitude": 27.992826122017,
+          "longitude": -81.692102163368,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "02c30053-d12b-4460-b20a-559aceff5c8b",
+          "name": "Kingdom Cones",
+          "category": "RESTAURANT",
+          "latitude": 27.99025163217,
+          "longitude": -81.690267532402,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "43fcf5a9-f2e1-4476-b6fe-9d81f5a0ba79",
+          "name": "LEGOLAND® Coffee Co.",
+          "category": "RESTAURANT",
+          "latitude": 27.989199963695,
+          "longitude": -81.691332742398,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "c5653e12-e73f-42be-8071-d1cd84385913",
+          "name": "LEGO® City 4D: Officer in Pursuit",
+          "category": "SHOW",
+          "latitude": 27.990417359298,
+          "longitude": -81.690670236771,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "0dd47875-37cd-4706-91aa-287926fe4f10",
+          "name": "LEGO® DREAMZzz™ 4D: Z-Blob Rescue Rush",
+          "category": "SHOW",
+          "latitude": 27.990407885456,
+          "longitude": -81.690917,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "b7888767-2a88-4274-b63c-2dce0ecd9936",
+          "name": "LEGO® Friends 4D: Alien Invasion",
+          "category": "SHOW",
+          "latitude": 27.99036051623,
+          "longitude": -81.69097332639,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "2a89b5a7-0005-4b7b-a367-cab5f098283a",
+          "name": "LEGO® NINJAGO® The Ride",
+          "category": "RIDE",
+          "rideId": 232900749845115,
+          "latitude": 27.992603491469,
+          "longitude": -81.689843743378,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "3ce55c25-22cf-49ca-9a4e-7af9f8495839",
+          "name": "LEGO® Santa’s Holiday Light Spectacular Drone Show",
+          "category": "SHOW",
+          "latitude": 27.992321584772,
+          "longitude": -81.69233320636,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "7bacd290-6b96-404b-a36e-dfc78a091d60",
+          "name": "LEGO® Yeti's Home",
+          "category": "SHOW",
+          "latitude": 27.989995772494,
+          "longitude": -81.690219625656,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "c81fa3bd-424e-4349-ae43-1e23a94f3cf5",
+          "name": "Loop & Kernel",
+          "category": "RESTAURANT",
+          "latitude": 27.991843163128,
+          "longitude": -81.690517350857,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "7ebc3725-c531-46b2-bbf8-11236905c197",
+          "name": "Lost Kingdom Adventure",
+          "category": "RIDE",
+          "rideId": 32416664612771,
+          "latitude": 27.991023748735,
+          "longitude": -81.690015404755,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "cdcb8bb6-bd02-4979-ab6c-309af7513e30",
+          "name": "Meet a Holiday Minifigure!",
+          "category": "SHOW",
+          "latitude": 27.988986799627,
+          "longitude": -81.690412744705,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "31a5ee6e-7fde-4ca8-a47f-aef88506868d",
+          "name": "Meet LEGO® Nutcracker",
+          "category": "SHOW",
+          "latitude": 27.989318387996,
+          "longitude": -81.69048248214,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "49a439e3-7509-4595-831b-3588b319670b",
+          "name": "Meet LEGO® Reindeer Girl",
+          "category": "SHOW",
+          "latitude": 27.993330526427,
+          "longitude": -81.691780671303,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "188ae2b5-931a-429e-8c70-9478db4351fb",
+          "name": "Meet LEGO® Santa",
+          "category": "SHOW",
+          "latitude": 27.988977325658,
+          "longitude": -81.690415426914,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "fe711ce1-6ec9-4e97-8c89-f032d5a7b309",
+          "name": "Meet LEGO® Yeti",
+          "category": "SHOW",
+          "latitude": 27.990040773411,
+          "longitude": -81.690155252639,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "e58af29c-6ff2-45f4-ae03-d07236db4bfd",
+          "name": "Meet One of the LEGO® (W)rap Masters",
+          "category": "SHOW",
+          "latitude": 27.993463156553,
+          "longitude": -81.69048248214,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "05ab4399-b0f1-4d00-96bb-71dcf50d35a4",
+          "name": "Merlin's Challenge",
+          "category": "RIDE",
+          "rideId": 109044174086690,
+          "latitude": 27.989863203341,
+          "longitude": -81.690251439148,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "fc717266-499c-40ad-97f8-90c79c5f5b90",
+          "name": "Mia's Riding Adventure",
+          "category": "RIDE",
+          "rideId": 22580176664748,
+          "latitude": 27.99039847685,
+          "longitude": -81.691581814819,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "93ced6dd-0c2c-4a01-a8ff-410de1ae9093",
+          "name": "Pepper & Roni's Pizza Stop",
+          "category": "RESTAURANT",
+          "latitude": 27.989396613202,
+          "longitude": -81.691386013561,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "371e70f9-843a-4af7-98c2-52b85125be13",
+          "name": "Pumpkin Pie Apple Fries",
+          "category": "RESTAURANT",
+          "latitude": 27.989758925251,
+          "longitude": -81.691265687172,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "c720ce77-8c82-490e-b6d7-f1a5401761c5",
+          "name": "Reindeer Refuel",
+          "category": "SHOW",
+          "latitude": 27.993212106534,
+          "longitude": -81.691957697098,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "9e8b1c39-2ad3-4a3c-887a-ef09372af707",
+          "name": "Rescue Academy",
+          "category": "RIDE",
+          "rideId": 4396288391506,
+          "latitude": 27.993848530761,
+          "longitude": -81.691568776791,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "b87f0a71-1c8e-4382-b4cd-cd301a4748a1",
+          "name": "River Raft ICEE",
+          "category": "RESTAURANT",
+          "latitude": 27.995883627704,
+          "longitude": -81.691659971897,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "db904c79-af9a-481f-b193-c1466a1541aa",
+          "name": "Royal Joust",
+          "category": "RIDE",
+          "rideId": 140838738944756,
+          "latitude": 27.990566637449,
+          "longitude": -81.689808874661,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "d3fc4261-e338-449c-afec-5a55b3cc3e51",
+          "name": "Safari Trek",
+          "category": "RIDE",
+          "rideId": 50515479305989,
+          "latitude": 27.992155860572,
+          "longitude": -81.690616219574,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "9e1a5fe8-07f2-4e34-9177-528ce8918e94",
+          "name": "Shipwreck Restaurant",
+          "category": "RESTAURANT",
+          "latitude": 27.988025187589,
+          "longitude": -81.691791400139,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "237a0c57-f408-44af-85ae-36b1c42e2466",
+          "name": "Skyline Lounge (LEGOLAND Hotel)",
+          "category": "RESTAURANT",
+          "latitude": 27.988330725349,
+          "longitude": -81.691523179237,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "ec6755b9-84b7-4979-924f-29a0f869f07b",
+          "name": "Splash Out (Water Park)",
+          "category": "RIDE",
+          "rideId": 10823631096108,
+          "latitude": 27.99593091497,
+          "longitude": -81.693411081367,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "e321b24f-a5c2-4bea-a705-ac757fefd675",
+          "name": "Taco Everyday",
+          "category": "RESTAURANT",
+          "latitude": 27.988818636564,
+          "longitude": -81.690434202377,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "9203a3b3-a842-4f0e-ac29-1bf91f35de43",
+          "name": "Technicycle",
+          "category": "RIDE",
+          "rideId": 160876889723913,
+          "latitude": 27.99109,
+          "longitude": -81.690917,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "c6707728-15a3-4c16-b078-492e8d02246e",
+          "name": "The Burger Kitchen",
+          "category": "RESTAURANT",
+          "latitude": 27.993099672752,
+          "longitude": -81.690960883432,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "a059e7a9-0923-4da6-a8c0-26724941d4a7",
+          "name": "The Dragon",
+          "category": "RIDE",
+          "rideId": 255543268526964,
+          "latitude": 27.989744779639,
+          "longitude": -81.68983837896,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "04720c0c-da50-4820-a62d-906613fbcd40",
+          "name": "The Grand Carousel",
+          "category": "RIDE",
+          "rideId": 162550789295751,
+          "latitude": 27.989957942209,
+          "longitude": -81.691313593918,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "391fdd37-f479-48d5-bc73-667a25ac1d64",
+          "name": "The Great LEGO® Race",
+          "category": "RIDE",
+          "rideId": 203841842446128,
+          "latitude": 27.992274281625,
+          "longitude": -81.691367238098,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "8ebd5507-8925-46b4-ba8b-d7e11c936e10",
+          "name": "The Grove",
+          "category": "RESTAURANT",
+          "latitude": 27.992802372701,
+          "longitude": -81.69061659259,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "7db79a64-7f11-457f-8a99-17c5e8ef954f",
+          "name": "THE LEGO® MOVIE™ Masters of Flight",
+          "category": "RIDE",
+          "rideId": 198776249931381,
+          "latitude": 27.989024695492,
+          "longitude": -81.690125748341,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "4e8de557-3fc8-4235-8a89-6dce31714acd",
+          "name": "Traffic Cart",
+          "category": "RESTAURANT",
+          "latitude": 27.993522366378,
+          "longitude": -81.691316649143,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "e763eb1a-10b9-412f-9921-5c53f3d70acd",
+          "name": "Twin Chasers (Water Park)",
+          "category": "RIDE",
+          "rideId": 82307452830484,
+          "latitude": 27.995784222568,
+          "longitude": -81.692673473888,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "29e7ff99-dbaa-4c84-a85a-a0185e3595c9",
+          "name": "Unikitty’s Disco Drop",
+          "category": "RIDE",
+          "rideId": 132843151753240,
+          "latitude": 27.989185752771,
+          "longitude": -81.690243765537,
+          "locationSource": "CURRENT_CATALOG"
+        }
+      ],
+      "missing": []
+    },
+    "1102": {
+      "name": "Peppa Pig Theme Park Florida",
+      "points": [
+        {
+          "id": "6fd13b59-b1f2-49cc-b0cb-70259be5ad93",
+          "name": "Daddy Pig's Roller Coaster",
+          "category": "RIDE",
+          "rideId": 205969208469883,
+          "latitude": 27.986852133787,
+          "longitude": -81.6889103303,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "224be571-36e5-4336-b34d-392de1bf1258",
+          "name": "Grampy Rabbit's Dinosaur Adventure",
+          "category": "RIDE",
+          "rideId": 117961458698032,
+          "latitude": 27.987658618262,
+          "longitude": -81.689061875108,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "4622d1c7-08d3-4dea-8824-8f8296193862",
+          "name": "Grandad Dog’s Pirate Boat Ride",
+          "category": "RIDE",
+          "rideId": 160896691348688,
+          "latitude": 27.987369658292,
+          "longitude": -81.68863406277,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "28dc231a-65fc-4bf4-b256-e047eca4818f",
+          "name": "Meet & Greet",
+          "category": "SHOW",
+          "latitude": 27.986294341435,
+          "longitude": -81.689191962246,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "9283213f-c97a-4457-afd6-e4d12a1d5925",
+          "name": "Miss Rabbit's Diner",
+          "category": "RESTAURANT",
+          "latitude": 27.987343604485,
+          "longitude": -81.689174527887,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "cb3df677-f137-4483-8de0-c6d5db0d7125",
+          "name": "Mr. Bull's High Striker",
+          "category": "RIDE",
+          "rideId": 111659397893034,
+          "latitude": 27.986428164491,
+          "longitude": -81.688837910656,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "2f550d0c-ff3a-4182-a921-5d851d63a0bf",
+          "name": "Mr. Potato's Snack Cart",
+          "category": "RESTAURANT",
+          "latitude": 27.986409216104,
+          "longitude": -81.68894922233,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "dfdd970a-c64f-40cf-b922-1386e336f387",
+          "name": "Peppa Pig Comes to Play!",
+          "category": "SHOW",
+          "latitude": 27.986342896723,
+          "longitude": -81.689173186783,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "67e97291-34d2-4ea1-930c-305568cd0028",
+          "name": "Peppa Pig’s Balloon Ride",
+          "category": "RIDE",
+          "rideId": 239171330323937,
+          "latitude": 27.986599884099,
+          "longitude": -81.688687706951,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "1d2b41b5-a1cd-4c5a-a423-2907cf29d236",
+          "name": "Peppa's Pedal Bike Tour and George's Tricycle Trail",
+          "category": "RIDE",
+          "rideId": 244729772897501,
+          "latitude": 27.98722162522,
+          "longitude": -81.68890764809,
+          "locationSource": "CURRENT_CATALOG"
+        }
+      ],
+      "missing": []
+    },
+    "1103": {
+      "name": "Disney’s Blizzard Beach",
+      "points": [
+        {
+          "id": "7220bf88-61e6-4d04-b134-635336dbbd6b",
+          "name": "Avalunch",
+          "category": "RESTAURANT",
+          "latitude": 28.3522776001,
+          "longitude": -81.5746162087,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "97011c19-a864-4922-b63b-6519ca9e6ed0",
+          "name": "Chairlift",
+          "category": "RIDE",
+          "rideId": 2996326242391,
+          "latitude": 28.3521916073,
+          "longitude": -81.5742527498,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "2b3e5eeb-0cbc-4d19-a46e-07b5ddf8a700",
+          "name": "Cross Country Creek",
+          "category": "RIDE",
+          "rideId": 280315320507597,
+          "latitude": 28.3513399635,
+          "longitude": -81.5736767258,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "fdc8e386-4fc9-4d0f-ba0d-d3df695df071",
+          "name": "Downhill Double Dipper",
+          "category": "RIDE",
+          "rideId": 2083145851154,
+          "latitude": 28.351215713,
+          "longitude": -81.5756836496,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "17ecbbd6-4d5b-4ad8-9f77-3ee8f69795dc",
+          "name": "Frostbite Freddy's Frozen Refreshments",
+          "category": "RESTAURANT",
+          "latitude": 28.3523550694,
+          "longitude": -81.5736693497,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "9f14a00b-54f5-4a71-b904-decd4bcc6957",
+          "name": "Lottawatta Lodge",
+          "category": "RESTAURANT",
+          "latitude": 28.351487,
+          "longitude": -81.573231,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "c0feb82e-f296-4f4d-9474-f31797e32e5a",
+          "name": "Polar Pub",
+          "category": "RESTAURANT",
+          "latitude": 28.3510474667,
+          "longitude": -81.5740509331,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "ada6a611-31ef-426a-a1f4-bfce8503f4a6",
+          "name": "Runoff Rapids",
+          "category": "RIDE",
+          "rideId": 140210870702227,
+          "latitude": 28.351462,
+          "longitude": -81.576098,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "161f82e8-eaf8-4401-811b-fe2b45cccd0e",
+          "name": "Slush Gusher",
+          "category": "RIDE",
+          "rideId": 152382774414858,
+          "latitude": 28.3518728427,
+          "longitude": -81.5757836401,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "896053f3-55e7-40f9-9473-208d4bc43d33",
+          "name": "Snow Stormers",
+          "category": "RIDE",
+          "rideId": 51502902430835,
+          "latitude": 28.3514397089,
+          "longitude": -81.5756890923,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "b9516054-a8b4-4d4c-aa0b-a60f3c3dc360",
+          "name": "Summit Plummet",
+          "category": "RIDE",
+          "rideId": 228404367803254,
+          "latitude": 28.3519232056,
+          "longitude": -81.5758319199,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "6f427ef0-9c56-4041-8f78-357ad2fcf390",
+          "name": "Teamboat Springs",
+          "category": "RIDE",
+          "rideId": 106580842059615,
+          "latitude": 28.351967,
+          "longitude": -81.575911,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "849728c7-0043-4bbe-af64-e65679679e09",
+          "name": "Toboggan Racers",
+          "category": "RIDE",
+          "rideId": 54016334292397,
+          "latitude": 28.351715,
+          "longitude": -81.575773,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "8854deed-264b-4dcd-bf1a-6dd83e023f13",
+          "name": "Warming Hut",
+          "category": "RESTAURANT",
+          "latitude": 28.3507657218,
+          "longitude": -81.5746757006,
+          "locationSource": "CURRENT_CATALOG"
+        }
+      ],
+      "missing": []
+    },
+    "1104": {
+      "name": "Disney’s Typhoon Lagoon",
+      "points": [
+        {
+          "id": "1b39b2bc-8bf3-4482-b0cf-9ad7329dc42f",
+          "name": "Bay Slides",
+          "category": "RIDE",
+          "rideId": 146736377182346,
+          "latitude": 28.365402,
+          "longitude": -81.529838,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "5327448f-463d-4567-8c5d-f1a169f4c14f",
+          "name": "Castaway Creek",
+          "category": "RIDE",
+          "rideId": 181115268365711,
+          "latitude": 28.3660367345,
+          "longitude": -81.5287544578,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "9fd9c4e3-2fbc-4705-975e-67abe45c4281",
+          "name": "Crush 'n' Gusher",
+          "category": "RIDE",
+          "rideId": 184146742015505,
+          "latitude": 28.3666932987,
+          "longitude": -81.5282974765,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "f8f36470-ca60-4072-ba2c-9d186a337cac",
+          "name": "Gangplank Falls",
+          "category": "RIDE",
+          "rideId": 187940859465377,
+          "latitude": 28.3657380338,
+          "longitude": -81.5305508673,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "7dec8e5f-e082-4453-8fb3-f2f1da8b8aca",
+          "name": "Humunga Kowabunga",
+          "category": "RIDE",
+          "rideId": 163114430608679,
+          "latitude": 28.3665795566,
+          "longitude": -81.5303215741,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "a3886522-e19f-4154-8cdf-1ca7160e4e2b",
+          "name": "Keelhaul Falls",
+          "category": "RIDE",
+          "rideId": 263694247887752,
+          "latitude": 28.3654943759,
+          "longitude": -81.5305106342,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "5e3e0fa5-830f-48e7-aada-242e32bb5a7d",
+          "name": "Leaning Palms",
+          "category": "RESTAURANT",
+          "latitude": 28.3650655553,
+          "longitude": -81.5287088407,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "5389f2e1-4e06-4b45-80ae-6049f805ec80",
+          "name": "Let's Go Slurpin'",
+          "category": "RESTAURANT",
+          "latitude": 28.3661513,
+          "longitude": -81.5288741,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "2d10251f-240c-4e29-a6d6-191e2cff9975",
+          "name": "Lowtide Lou's",
+          "category": "RESTAURANT",
+          "latitude": 28.3655058603,
+          "longitude": -81.5301636136,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "0164bf43-29ab-4528-8052-98befbe81bcb",
+          "name": "Mayday Falls",
+          "category": "RIDE",
+          "rideId": 120872096662869,
+          "latitude": 28.3656245494,
+          "longitude": -81.530521363,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "d298e9e5-cb62-40f7-803a-5e8500023474",
+          "name": "Miss Adventure Falls",
+          "category": "RIDE",
+          "rideId": 151128482084150,
+          "latitude": 28.366796,
+          "longitude": -81.528804,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "f61c4451-d0d6-440a-bdc7-cf059b5ffbc3",
+          "name": "Storm Slides",
+          "category": "RIDE",
+          "rideId": 96495134970370,
+          "latitude": 28.366791097,
+          "longitude": -81.5304308189,
+          "locationSource": "CURRENT_CATALOG"
+        },
+        {
+          "id": "b8db6b26-dd1f-4048-9a07-97324ced97d9",
+          "name": "Typhoon Tilly's",
+          "category": "RESTAURANT",
+          "latitude": 28.366606,
+          "longitude": -81.529416,
+          "locationSource": "CURRENT_CATALOG"
+        }
+      ],
+      "missing": []
     }
   }
 }

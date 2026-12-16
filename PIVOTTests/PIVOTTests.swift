@@ -36,8 +36,10 @@ final class PIVOTTests: XCTestCase {
                 XCTAssertEqual(source.scheme, "https")
                 XCTAssertFalse(try XCTUnwrap(destination.credit).isEmpty)
                 XCTAssertFalse(try XCTUnwrap(destination.license).isEmpty)
+            } else if park == .legolandFlorida || park == .peppaPigFlorida {
+                XCTAssertEqual(destination.assetName, "Twilight")
             } else {
-                XCTAssertTrue([.hurricaneHarborNewJersey, .hurricaneHarborPhoenix].contains(park))
+                XCTAssertTrue([.hurricaneHarborNewJersey, .hurricaneHarborPhoenix, .blizzardBeach, .typhoonLagoon].contains(park))
                 XCTAssertEqual(destination.assetName, "WaterPark")
             }
         }
@@ -325,9 +327,9 @@ final class PIVOTTests: XCTestCase {
         let records = RideIllustrationCatalog.records
         XCTAssertEqual(records.count, 1082, "Every accepted identity is independently downloadable without an intermediate app version")
         XCTAssertEqual(Set(records.map(\.id)).count, 1082)
-        // The original illustration pack stays scoped to its 32 parks. The California
-        // gates use their own photos and must not inherit similarly named rides.
-        let illustratedParks = Set(FloridaPark.allCases.map(\.id)).subtracting([16, 17, 66])
+        // The original illustration pack stays scoped to its 32 parks. Later
+        // additions must never inherit art from similarly named rides.
+        let illustratedParks = Set(FloridaPark.allCases.map(\.id)).subtracting([16, 17, 66, 1101, 1102, 1103, 1104])
         XCTAssertEqual(Set(records.map(\.parkId)), illustratedParks)
         let catalog = try ParkMapCatalog.load()
         let liveOnly: Set<String> = ["58-51320538612942", "58-261088229033589"]
@@ -1362,9 +1364,10 @@ final class PIVOTTests: XCTestCase {
             32, 33, 34, 35, 37, 38, 39, 41, 43, 44,
             50, 57, 58, 59, 60, 61, 62, 64, 65, 66, 67, 69,
             281, 282, 295, 334, 339,
+            1101, 1102, 1103, 1104,
         ])
-        XCTAssertEqual(FloridaPark.allCases.count, 35)
-        XCTAssertEqual(Set(FloridaPark.allCases.map(\.name)).count, 35)
+        XCTAssertEqual(FloridaPark.allCases.count, 39)
+        XCTAssertEqual(Set(FloridaPark.allCases.map(\.name)).count, 39)
         XCTAssertTrue(FloridaPark.allCases.allSatisfy { !$0.destination.isEmpty && !$0.portfolioName.isEmpty })
         XCTAssertTrue(FloridaPark.allCases.allSatisfy { TimeZone(identifier: $0.timeZoneIdentifier) != nil })
         XCTAssertEqual(ParkLocationDetector.coordinates.count, FloridaPark.allCases.count)
@@ -1386,6 +1389,85 @@ final class PIVOTTests: XCTestCase {
         XCTAssertEqual(FloridaPark.sixFlagsMagicMountain.timeZoneIdentifier, "America/Los_Angeles")
         XCTAssertEqual(FloridaPark.sixFlagsOverTexas.timeZoneIdentifier, "America/Chicago")
         XCTAssertEqual(FloridaPark.canadasWonderland.country, "Canada")
+    }
+
+    func testActiveFloridaMapMatchesTheReopeningCatalog() throws {
+        let catalog = try ParkMapCatalog.load()
+        let expected = [5: 11, 6: 23, 7: 9, 8: 7, 21: 18, 24: 25, 64: 18, 65: 12,
+                        67: 13, 334: 11, 1101: 27, 1102: 6, 1103: 9, 1104: 9]
+        var count = 0
+        for park in FloridaPark.allCases where park.region == "FL" {
+            let map = try XCTUnwrap(catalog.parks[String(park.id)])
+            let rides = map.activePoints(for: park).filter { $0.category == .ride }
+            XCTAssertEqual(Set(rides.compactMap(\.rideId)).count, try XCTUnwrap(expected[park.id]), park.name)
+            XCTAssertFalse(rides.contains { $0.name == "Kumba" })
+            count += rides.count
+        }
+        XCTAssertEqual(count, 198)
+    }
+
+    func testEveryMappedFloridaRideCanDisplayItsFirstProfileEstimate() throws {
+        let catalog = try ParkMapCatalog.load()
+        let issued = "2026-10-13T18:00:00Z"
+        var tested = 0
+        for park in FloridaPark.allCases where park.region == "FL" {
+            let map = try XCTUnwrap(catalog.parks[String(park.id)])
+            for point in map.activePoints(for: park) where point.category == .ride {
+                let id = try XCTUnwrap(point.rideId)
+                let profile: [String: Any] = [
+                    "parkId": park.id, "rideId": id, "group": "Water ride", "source": "PEERS",
+                    "elapsedMinutes": 0, "lowerMinutes": 5, "estimateMinutes": 20, "upperMinutes": 40,
+                    "completed": 0, "comparable": 0, "peerCount": 24, "peerRides": 3, "distinctDays": 0,
+                    "trainedThrough": "2026-10-13T16:50:00Z"
+                ]
+                let decision: [String: Any] = ["status": "PROFILE", "showRange": true,
+                    "showBestGuess": true, "reason": "Based on other rides"]
+                let estimate: [String: Any] = [
+                    "modelVersion": RideRecoveryProfile.model, "issuedAt": issued, "episodeAnchorAt": issued,
+                    "sameRideSampleSize": 0, "sampleSize": 24, "closureSignal": "first-seen",
+                    "startQuality": "unknown", "reliability": decision, "recoveryProfile": profile
+                ]
+                let provider: [String: Any] = ["entityId": point.id, "entityName": point.name,
+                    "status": "DOWN", "sourceUpdatedAt": issued, "matchedBy": "ENTITY_ID", "sourceAgeSeconds": 0]
+                let snapshot = try reopeningFixture(estimate: estimate,
+                    ride: ["id": id, "name": point.name, "providerEntityId": point.id, "themeParksWikiStatus": provider,
+                           "statusObservedAt": issued, "statusEpisodeAnchorAt": issued],
+                    snapshot: ["parkId": park.id])
+                let result = reopeningGuidance(snapshot)
+                XCTAssertNotNil(result.range, point.name)
+                XCTAssertNotNil(result.estimatedBestPrediction, point.name)
+                XCTAssertTrue(result.isRoughEstimate, point.name)
+                tested += 1
+            }
+        }
+        XCTAssertEqual(tested, 198)
+    }
+
+    func testFloridaFeedAdditionsMatchTheRightParkAndRideAtBothGatesAndOnTheMap() throws {
+        let catalog = try ParkMapCatalog.load()
+        XCTAssertEqual(FloridaPark.allCases.filter { $0.region == "FL" }.count, 14)
+        XCTAssertEqual(FloridaPark.allCases.filter { ParkBrowser.matches($0, query: "Winter Haven") },
+                       [.legolandFlorida, .peppaPigFlorida])
+        for (park, count, rideID, name) in [
+            (FloridaPark.legolandFlorida, 27, 164280134837040, "Galacticoaster"),
+            (FloridaPark.peppaPigFlorida, 6, 205969208469883, "Daddy Pig's Roller Coaster"),
+            (FloridaPark.blizzardBeach, 9, 228404367803254, "Summit Plummet"),
+            (FloridaPark.typhoonLagoon, 9, 151128482084150, "Miss Adventure Falls")
+        ] {
+            XCTAssertEqual(park.timeZoneIdentifier, "America/New_York")
+            XCTAssertEqual(park.portfolioName, park.id < 1103 ? "Merlin" : "Disney")
+            let gate = try XCTUnwrap(ParkEntranceLocations.coordinates[park])
+            XCTAssertEqual(ParkLocationDetector.nearestPark(latitude: gate.latitude, longitude: gate.longitude)?.park, park)
+            let map = try XCTUnwrap(catalog.parks[String(park.id)])
+            XCTAssertEqual(map.name, park.name)
+            let rides = map.activePoints(for: park).filter { $0.category == .ride }
+            XCTAssertEqual(Set(rides.compactMap(\.rideId)).count, count)
+            XCTAssertEqual(rides.first { $0.rideId == rideID }?.name, name)
+            for point in rides {
+                XCTAssertEqual(ParkLocationDetector.nearestPark(latitude: point.latitude, longitude: point.longitude)?.park,
+                               park, point.name)
+            }
+        }
     }
 
     func testCaliforniaResortParksUseTheirPortfolioAndMatchAtTheGate() throws {

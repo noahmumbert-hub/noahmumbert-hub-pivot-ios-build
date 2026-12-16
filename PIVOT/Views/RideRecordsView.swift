@@ -1,5 +1,105 @@
 import SwiftUI
 
+struct FloridaRideDirectoryView: View {
+    private struct Selection: Identifiable {
+        let park: FloridaPark
+        let ride: FloridaRideDirectory.Ride
+        var id: String { "\(park.id)-\(ride.id)" }
+    }
+    let preferred: FloridaPark?
+    @State private var directory: FloridaRideDirectory?
+    @State private var search = ""
+    @State private var selected: Selection?
+    @State private var loading = false
+    @State private var failed = false
+
+    var body: some View {
+        List {
+            Section {
+                Text("Typical downtime starts with the first report of an unexpected delay. Tap a ride to see its closure log.")
+                    .font(.subheadline).fixedSize(horizontal: false, vertical: true)
+                if let live = URL(string: "https://pivot-reopen-radar.akpotato.chatgpt.site/reopenings") {
+                    Link("Check live reopening times across Florida", destination: live)
+                }
+            } footer: {
+                if let directory {
+                    Text("Records checked \(directory.checkedAt.formatted(date: .abbreviated, time: .shortened)) · Device time")
+                }
+            }
+            if failed {
+                Section {
+                    Text("Couldn’t refresh the ride profiles.")
+                    Button("Try again") { Task { await load() } }.disabled(loading)
+                }
+            }
+            if let directory {
+                let groups = directory.matching(search, preferred: preferred)
+                if groups.isEmpty {
+                    Text("No matching Florida rides. Try a different ride or park name.")
+                }
+                ForEach(groups) { group in
+                    Section(group.park.name) {
+                        ForEach(group.rides) { ride in
+                            Button {
+                                selected = Selection(park: group.park, ride: ride)
+                            } label: {
+                                row(ride, park: group.park, checkedAt: directory.checkedAt)
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityIdentifier("ride-profile-\(group.id)-\(ride.id)")
+                        }
+                    }
+                }
+            } else if loading {
+                ProgressView("Loading ride profiles…")
+            }
+        }
+        .navigationTitle("Florida ride profiles").navigationBarTitleDisplayMode(.inline)
+        .scrollContentBackground(.hidden).background(Color.pivotBackground)
+        .searchable(text: $search, prompt: "Ride or park")
+        .task { if directory == nil { await load() } }
+        .refreshable { await load() }
+        .sheet(item: $selected) { item in
+            RideRecordsView(park: item.park, rideID: item.ride.id, name: item.ride.name, showingReturns: true)
+        }
+    }
+
+    private func row(_ ride: FloridaRideDirectory.Ride, park: FloridaPark, checkedAt: Date) -> some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 5) {
+                Text(ride.name).font(.headline)
+                if let profile = ride.profile, profile.elapsedMinutes == 0,
+                   profile.valid(park: park.id, ride: ride.id, at: checkedAt) {
+                    Text("Typical downtime · about \(profile.estimateMinutes) min").font(.subheadline)
+                    Text(profile.basis).font(.caption).foregroundStyle(.secondary)
+                } else {
+                    Text("Typical downtime unavailable").font(.subheadline)
+                }
+                let count = ride.confirmedReopenings
+                Text("\(count) confirmed \(count == 1 ? "return" : "returns")").font(.caption)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+            Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary).accessibilityHidden(true)
+        }
+        .frame(minHeight: 44).contentShape(Rectangle())
+    }
+
+    @MainActor private func load() async {
+        guard !loading else { return }
+        loading = true
+        defer { loading = false }
+        do {
+            let updated = try await PivotAPIClient.shared.floridaRideDirectory()
+            try Task.checkCancellation()
+            directory = updated
+            failed = false
+        } catch {
+            if !Task.isCancelled { failed = true }
+        }
+    }
+}
+
 struct RideRecoverySummary: View {
     let profile: RideRecoveryProfile
 
@@ -25,7 +125,7 @@ struct RideRecordsView: View {
     let name: String
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var textSize
-    @State private var showingReturns = false
+    @State private var showingReturns: Bool
     @State private var current: RideRecordPage.Day?
     @State private var checkedAt: Date?
     @State private var days: [RideRecordPage.Day] = []
@@ -33,12 +133,21 @@ struct RideRecordsView: View {
     @State private var interruptions: [RideRecordPage.Interruption] = []
     @State private var profile: RideRecoveryProfile?
     @State private var earlierInterruptions: String?
+    @State private var maintenance: [RideRecordPage.Maintenance] = []
+    @State private var earlierMaintenance: String?
     @State private var other: [RideRecordPage.Opening] = []
     @State private var planned: [RideRecordPage.PlannedReturn] = []
     @State private var earlierDays: String?
     @State private var earlierOpenings: String?
     @State private var loading: RideRecordRequest? = .recent
     @State private var failed: RideRecordRequest?
+
+    init(park: FloridaPark, rideID: Int, name: String, showingReturns: Bool = false) {
+        self.park = park
+        self.rideID = rideID
+        self.name = name
+        _showingReturns = State(initialValue: showingReturns)
+    }
 
     var body: some View {
         NavigationStack {
@@ -155,6 +264,40 @@ struct RideRecordsView: View {
         .accessibilityIdentifier("recorded-waits-\(record.day)")
     }
 
+    private var maintenanceList: some View {
+        Section {
+            ForEach(maintenance) { item in
+                VStack(alignment: .leading, spacing: 5) {
+                    Text(item.title).font(.headline)
+                    Text("\(item.source) · \(item.reports) \(item.reports == 1 ? "check" : "checks")")
+                        .font(.caption).foregroundStyle(.secondary)
+                    Text("First seen \(stamp(item.firstSeenAt))")
+                    Text("Last listed \(stamp(item.lastNoticeAt))")
+                    if let date = item.expectedDate {
+                        Text("Published return date \(date)")
+                    }
+                    if let first = item.firstOpenObservedAt {
+                        Text("First open report \(stamp(first))")
+                    }
+                    if let confirmed = item.confirmedAt {
+                        Text("Return confirmed \(stamp(confirmed))")
+                    } else {
+                        Text("No confirmed return yet").foregroundStyle(.secondary)
+                    }
+                }
+                .font(.subheadline).fixedSize(horizontal: false, vertical: true)
+            }
+            if let earlierMaintenance {
+                Button("Earlier notices") { loading = .olderMaintenance(earlierMaintenance) }
+                    .disabled(loading != nil)
+            }
+        } header: {
+            Text("Scheduled and extended closures")
+        } footer: {
+            Text("These notices stay separate from estimates for unexpected delays.")
+        }
+    }
+
     @ViewBuilder
     private var openingList: some View {
         if let profile {
@@ -183,6 +326,7 @@ struct RideRecordsView: View {
                 Text("PIVOT keeps these interruptions in the log. They do not count as reopenings.")
             }
         }
+        if !maintenance.isEmpty { maintenanceList }
         Section {
             if reopenings.isEmpty {
                 Text("No confirmed reopenings on this page.").foregroundStyle(.secondary)
@@ -255,11 +399,19 @@ struct RideRecordsView: View {
                 reopenings = []
                 other = []
                 interruptions = []
+                maintenance = []
                 profile = page.recoveryProfile.flatMap {
                     $0.elapsedMinutes == 0 && $0.valid(park: park.id, ride: rideID, at: page.checkedAt) ? $0 : nil
                 }
             }
-            // Day, interruption and opening cursors advance independently.
+            // Each record type has its own pagination cursor.
+            switch query {
+            case .recent, .olderMaintenance:
+                let known = Set(maintenance.map(\.id))
+                maintenance.append(contentsOf: (page.maintenance ?? []).filter { !known.contains($0.id) })
+                earlierMaintenance = page.nextMaintenanceBefore
+            default: break
+            }
             switch query {
             case .recent, .olderInterruptions:
                 let known = Set(interruptions.map(\.id))

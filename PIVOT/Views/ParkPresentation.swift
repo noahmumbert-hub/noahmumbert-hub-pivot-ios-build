@@ -54,7 +54,9 @@ enum ParkArtworkCatalog {
         case .disneyCaliforniaAdventure: return "sun.max.fill"
         case .hollywoodStudios, .universalStudiosFlorida, .universalStudiosHollywood: return "film.fill"
         case .animalKingdom, .buschGardensTampaBay, .sixFlagsDiscoveryKingdom: return "leaf.fill"
-        case .seaWorldOrlando, .volcanoBay, .hurricaneHarborLosAngeles,
+        case .legolandFlorida: return "square.grid.2x2.fill"
+        case .peppaPigFlorida: return "balloon.fill"
+        case .seaWorldOrlando, .volcanoBay, .blizzardBeach, .typhoonLagoon, .hurricaneHarborLosAngeles,
              .hurricaneHarborNewJersey, .hurricaneHarborPhoenix, .schlitterbahnNewBraunfels: return "water.waves"
         case .epicUniverse: return "sparkle"
         default: return "ticket.fill"
@@ -70,7 +72,13 @@ struct ParkDestination: Decodable, Identifiable {
     let sourceURL: URL?
     let license: String?
     let licenseURL: URL?
-    var assetName: String { sourceURL == nil ? "WaterPark" : "ParkCover-\(id)" }
+    var assetName: String {
+        if sourceURL != nil { return "ParkCover-\(id)" }
+        switch FloridaPark(rawValue: id) {
+        case .legolandFlorida, .peppaPigFlorida: return "Twilight"
+        default: return "WaterPark"
+        }
+    }
 }
 
 struct ParkBannerView: View {

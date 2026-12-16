@@ -204,6 +204,11 @@ struct RootView: View {
                             moreRow("Closures & park weather", icon: "cloud.sun")
                         }
                         Divider()
+                        NavigationLink { FloridaRideDirectoryView(preferred: store.selectedPark) } label: {
+                            moreRow("Florida ride profiles", icon: "clock.arrow.circlepath")
+                        }
+                        .accessibilityIdentifier("florida-ride-directory")
+                        Divider()
                         NavigationLink {
                             ScrollView { dataMethod.padding(PivotLayout.gutter) }
                                 .background(Color.pivotBackground)

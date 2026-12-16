@@ -393,6 +393,22 @@
       "sourceURL": "https://commons.wikimedia.org/wiki/File:Schlitterbahn_-_panoramio.jpg",
       "license": "CC BY-SA 3.0",
       "licenseURL": "https://creativecommons.org/licenses/by-sa/3.0"
+    },
+    {
+      "id": 1101,
+      "city": "Winter Haven"
+    },
+    {
+      "id": 1102,
+      "city": "Winter Haven"
+    },
+    {
+      "id": 1103,
+      "city": "Orlando"
+    },
+    {
+      "id": 1104,
+      "city": "Orlando"
     }
   ]
 }

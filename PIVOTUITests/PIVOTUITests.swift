@@ -923,6 +923,27 @@ final class PIVOTUITests: XCTestCase {
         return (count, badge, freshnessValue, rideValue, diagnostic)
     }
 
+    func testFloridaProfilesOpenAClosureLogWithoutSwitchingParks() {
+        let app = rootFixture(["--reference-ui-park=6", "--saved-records-ui-test"])
+        app.tabBars.buttons["More"].tap()
+        let directory = app.buttons["florida-ride-directory"].firstMatch
+        reveal(directory, in: app)
+        directory.tap()
+        let ride = app.buttons["ride-profile-5-10916"].firstMatch
+        XCTAssertTrue(ride.waitForExistence(timeout: 8))
+        reveal(ride, in: app)
+        ride.tap()
+        XCTAssertTrue(app.navigationBars["Ride records"].waitForExistence(timeout: 8))
+        let outcome = app.staticTexts["recorded-reopening-outcome"].firstMatch
+        XCTAssertTrue(outcome.waitForExistence(timeout: 8))
+        XCTAssertEqual(outcome.label, "Reopened within the window")
+        app.buttons["Done"].firstMatch.tap()
+        XCTAssertTrue(ride.waitForExistence(timeout: 5))
+        app.tabBars.buttons["Waits"].tap()
+        XCTAssertTrue(app.buttons["Change park. Current park: Magic Kingdom Park"].waitForExistence(timeout: 8))
+        app.terminate()
+    }
+
     func testArchivedWaitsAndConfirmedReopeningsOpenWithoutDeviceHistory() {
         let app = observedHistoryFixture(["--shared-wait-history", "--saved-records-ui-test"])
         let records = app.buttons["ride-saved-records"].firstMatch
@@ -2620,6 +2641,19 @@ final class PIVOTUITests: XCTestCase {
         let wait = app.staticTexts["45 min wait"]
         revealArtworkDetail(wait, in: app)
         XCTAssertTrue(wait.isHittable)
+    }
+
+    func testFloridaRideFeedParksShowTheRightHeaderAndCurrentRides() {
+        for (id, name) in [(1101, "LEGOLAND Florida"), (1102, "Peppa Pig Theme Park Florida"),
+                           (1103, "Disney’s Blizzard Beach"), (1104, "Disney’s Typhoon Lagoon")] {
+            let app = rootFixture(["--reference-ui-park=\(id)", "--ui-dark"])
+            let park = app.buttons["Change park. Current park: \(name)"]
+            XCTAssertTrue(park.waitForExistence(timeout: 8))
+            XCTAssertTrue(park.isHittable)
+            XCTAssertTrue(app.staticTexts["Current rides"].waitForExistence(timeout: 5))
+            screenshot("Florida rides \(id)", app: app)
+            app.terminate()
+        }
     }
 
     func testCaliforniaParkHeadersAndWaits() {

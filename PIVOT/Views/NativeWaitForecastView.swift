@@ -254,7 +254,9 @@ struct NativeRideLowWaitSummary: View {
                     Button("See hourly estimates") { showForecast = true }
                         .font(.caption).buttonStyle(PivotTextButtonStyle())
                         .accessibilityIdentifier("ride-history-hourly-estimates")
-                    if let shared = ride.learning, shared.parkId == park.id, shared.rideId == ride.id {
+                    // History is available independently of the live wait feed.
+                    if (ride.learning?.parkId == park.id && ride.learning?.rideId == ride.id) ||
+                        (park.region == "FL" && store.snapshot?.parkId == park.id && ride.radarEligible) {
                         Button("Saved waits and reopenings") { showRecords = true }
                             .font(.caption).buttonStyle(PivotTextButtonStyle())
                             .accessibilityIdentifier("ride-saved-records")

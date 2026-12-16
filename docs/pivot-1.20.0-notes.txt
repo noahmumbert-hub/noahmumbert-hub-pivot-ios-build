@@ -1,5 +1,7 @@
 Florida rides now show a reopening estimate and a range during unscheduled delays. PIVOT labels rough estimates when a ride has little history or a delay lasts longer than earlier closures. Fresh reports can update the estimate.
 
-Open Saved waits and reopenings, then Reopenings, to see typical downtime, interruptions with no confirmed return and how the first prediction compared with the actual reopening. Weather holds and planned closures follow their own schedules.
+Open More → Florida ride profiles to search 198 rides across 14 parks. Tap a ride to see typical downtime, interruptions with no confirmed return and how the first prediction compared with the actual reopening. Maintenance notices and weather holds follow separate timelines.
+
+Find LEGOLAND Florida, Peppa Pig Theme Park Florida, Disney’s Blizzard Beach and Disney’s Typhoon Lagoon in the park picker. Seasonal rides keep their profiles when live status is unavailable.
 
 Update PIVOT in place to keep your favorites, plans and downloaded artwork.

@@ -37,6 +37,10 @@ enum FloridaPark: Int, CaseIterable, Codable, Identifiable, Sendable {
     case hurricaneHarborPhoenix = 295
     case epicUniverse = 334
     case schlitterbahnNewBraunfels = 339
+    case legolandFlorida = 1101
+    case peppaPigFlorida = 1102
+    case blizzardBeach = 1103
+    case typhoonLagoon = 1104
 
     var id: Int { rawValue }
 
@@ -112,6 +116,14 @@ enum FloridaPark: Int, CaseIterable, Codable, Identifiable, Sendable {
             ParkProfile(name: "Epic Universe", destination: "Universal Orlando Resort", operatorName: "Universal", portfolioName: "Universal", country: "United States", region: "FL", timeZoneIdentifier: "America/New_York")
         case .schlitterbahnNewBraunfels:
             ParkProfile(name: "Schlitterbahn New Braunfels", destination: "Schlitterbahn New Braunfels", operatorName: "Six Flags", portfolioName: "Legacy Cedar Fair", country: "United States", region: "TX", timeZoneIdentifier: "America/Chicago")
+        case .legolandFlorida:
+            ParkProfile(name: "LEGOLAND Florida", destination: "LEGOLAND Florida Resort", operatorName: "Merlin Entertainments", portfolioName: "Merlin", country: "United States", region: "FL", timeZoneIdentifier: "America/New_York")
+        case .peppaPigFlorida:
+            ParkProfile(name: "Peppa Pig Theme Park Florida", destination: "LEGOLAND Florida Resort", operatorName: "Merlin Entertainments", portfolioName: "Merlin", country: "United States", region: "FL", timeZoneIdentifier: "America/New_York")
+        case .blizzardBeach:
+            ParkProfile(name: "Disney’s Blizzard Beach", destination: "Walt Disney World", operatorName: "Disney", portfolioName: "Disney", country: "United States", region: "FL", timeZoneIdentifier: "America/New_York")
+        case .typhoonLagoon:
+            ParkProfile(name: "Disney’s Typhoon Lagoon", destination: "Walt Disney World", operatorName: "Disney", portfolioName: "Disney", country: "United States", region: "FL", timeZoneIdentifier: "America/New_York")
         }
     }
 
@@ -128,6 +140,7 @@ enum FloridaPark: Int, CaseIterable, Codable, Identifiable, Sendable {
         switch portfolioName {
         case "Disney": "D"
         case "Universal": "U"
+        case "Merlin": "M"
         case "United Parks": "UP"
         case "Legacy Cedar Fair": "CF"
         default: "SF"
@@ -188,7 +201,11 @@ enum ParkLocationDetector {
         .frontierCity: CLLocationCoordinate2D(latitude: 35.58476892857143, longitude: -97.44063714285717),
         .hurricaneHarborPhoenix: CLLocationCoordinate2D(latitude: 33.695868235294114, longitude: -112.14940505882352),
         .epicUniverse: CLLocationCoordinate2D(latitude: 28.4406, longitude: -81.4477),
-        .schlitterbahnNewBraunfels: CLLocationCoordinate2D(latitude: 29.708827093023253, longitude: -98.12138525581396)
+        .schlitterbahnNewBraunfels: CLLocationCoordinate2D(latitude: 29.708827093023253, longitude: -98.12138525581396),
+        .legolandFlorida: CLLocationCoordinate2D(latitude: 27.9902, longitude: -81.6905),
+        .peppaPigFlorida: CLLocationCoordinate2D(latitude: 27.98665, longitude: -81.6891),
+        .blizzardBeach: CLLocationCoordinate2D(latitude: 28.3516808, longitude: -81.5754111),
+        .typhoonLagoon: CLLocationCoordinate2D(latitude: 28.3661284, longitude: -81.529781),
     ]
 
     static func nearestPark(
@@ -248,7 +265,11 @@ enum ParkEntranceLocations {
         .frontierCity: CLLocationCoordinate2D(latitude: 35.58476892857143, longitude: -97.44063714285717),
         .hurricaneHarborPhoenix: CLLocationCoordinate2D(latitude: 33.695868235294114, longitude: -112.14940505882352),
         .epicUniverse: CLLocationCoordinate2D(latitude: 28.4414454548964, longitude: -81.4486740912188),
-        .schlitterbahnNewBraunfels: CLLocationCoordinate2D(latitude: 29.708827093023253, longitude: -98.12138525581396)
+        .schlitterbahnNewBraunfels: CLLocationCoordinate2D(latitude: 29.708827093023253, longitude: -98.12138525581396),
+        .legolandFlorida: CLLocationCoordinate2D(latitude: 27.989351, longitude: -81.688977),
+        .peppaPigFlorida: CLLocationCoordinate2D(latitude: 27.985284, longitude: -81.689899),
+        .blizzardBeach: CLLocationCoordinate2D(latitude: 28.3525184499, longitude: -81.5731637729),
+        .typhoonLagoon: CLLocationCoordinate2D(latitude: 28.3650541008, longitude: -81.5278921081),
     ]
 }
 
@@ -1156,6 +1177,11 @@ enum NativeOpeningEligibility {
 /// https://touringplans.com/universal-studios-florida/attractions/fast-and-furious-supercharged
 enum NativeRetiredAttractions {
     static func excludes(parkID: Int, rideID: Int, name: String, entityID: String? = nil) -> Bool {
+        if parkID == FloridaPark.buschGardensTampaBay.id {
+            // Busch Gardens listed August 2, 2026 as Kumba's final operating day.
+            // Keep its historical asset identity while excluding the retired pin.
+            return rideID == 51_215_365_277_309 || entityID == "b99ed6ce-18ce-48c5-8fec-cdd864792951"
+        }
         if parkID == FloridaPark.sixFlagsMagicMountain.rawValue {
             // Six Flags permanently retired X2. Match its identifiers even if the feed reports OPEN.
             return rideID == 54_316_865_275_675 || entityID == "7ac167da-22ac-45f9-b0c7-4836dd7d8573"
