@@ -3,11 +3,27 @@ import Foundation
 /// A directory entry is a history summary. It does not assert current service
 /// or supply a live ETA, which always needs a matching, fresh park snapshot.
 struct FloridaRideDirectory: Decodable, Sendable {
+    struct Notice: Decodable, Sendable {
+        let lastNoticeAt: Date
+    }
+
     struct Ride: Decodable, Identifiable, Sendable {
         let id: Int
         let name: String
         let confirmedReopenings: Int
         let profile: RideRecoveryProfile?
+        var status: String?
+        var reported: Bool?
+        var checkedAt: Date?
+        var confirmedAfterCheckAt: Date?
+        var notice: Notice?
+
+        func needsLiveCheck(at now: Date) -> Bool {
+            func recent(_ date: Date) -> Bool { (-60...720).contains(now.timeIntervalSince(date)) }
+            guard reported == true, confirmedAfterCheckAt == nil, let checkedAt, recent(checkedAt),
+                  let status, ["DOWN", "CLOSED", "PENDING"].contains(status) else { return false }
+            return notice.map { !recent($0.lastNoticeAt) } ?? true
+        }
     }
 
     struct Park: Decodable, Identifiable, Sendable {
@@ -21,8 +37,70 @@ struct FloridaRideDirectory: Decodable, Sendable {
         var id: Int { park.id }
     }
 
+    struct Current: Identifiable {
+        let park: FloridaPark
+        let ride: Ride
+        let headline: String
+        let range: String?
+        let detail: String
+        var id: String { "\(park.id)-\(ride.id)" }
+        var spokenLabel: String {
+            let parts: [String?] = [ride.name, park.name, headline, range.map { "\($0) ET" }, detail]
+            return parts.compactMap { $0 }.joined(separator: ". ")
+        }
+    }
+
+    // An index entry can trigger a check, but only the live park response can
+    // provide a time. Newer open or scheduled reports retire the old entry.
+    static func current(park: FloridaPark, ride: Ride, snapshot: LiveParkSnapshot?, at now: Date) -> Current? {
+        guard park.region == "FL", ride.needsLiveCheck(at: now), let checkedAt = ride.checkedAt else { return nil }
+        let pending = Current(park: park, ride: ride, headline: "Checking the return", range: nil,
+                              detail: "One open report. Waiting for a second check.")
+        let checking = ride.status == "PENDING" ? pending : Current(park: park, ride: ride,
+            headline: "Waiting for a fresh ride report", range: nil, detail: "Reported down at the last park check.")
+        guard let snapshot, snapshot.parkId == park.id, snapshot.fetchedAt >= checkedAt else { return checking }
+        let health = DashboardFeedHealth.presentation(parkSelected: true, snapshot: snapshot,
+            isLoading: false, refreshFailed: false, at: now)
+        guard health.isLive, snapshot.themeParksWiki?.cacheStale == false else { return checking }
+        let matches = snapshot.rides.filter { $0.id == ride.id }
+        guard matches.count == 1, let live = matches.first, live.status != .stale else { return checking }
+        guard snapshot.parkActive, live.radarEligible, live.scheduledClosure == nil,
+              live.scheduledReason == nil else { return nil }
+        if live.reopenPending { return pending }
+        guard live.status == .down, !live.isOpen else { return nil }
+        let view = ReopeningGuidance.presentation(ride: live, snapshot: snapshot, feedHealth: health,
+                                                 at: now, timeZone: park.timeZone)
+        let hasTime = view.estimatedBestPrediction != nil || view.bestGuess != nil
+        return Current(park: park, ride: ride, headline: hasTime ? view.bestPredictionLabel : view.headline,
+                       range: view.range, detail: view.detail)
+    }
+
+    static func interruptions(in groups: [Group], snapshots: [Int: LiveParkSnapshot], at now: Date) -> [Current] {
+        groups.flatMap { group in
+            group.rides.compactMap { current(park: group.park, ride: $0, snapshot: snapshots[group.id], at: now) }
+        }
+    }
+
     let checkedAt: Date
     let parks: [Park]
+
+    func parksToCheck(at now: Date) -> [FloridaPark] {
+        parks.compactMap { group in
+            guard let park = FloridaPark(rawValue: group.id), park.region == "FL",
+                  group.rides.contains(where: { $0.needsLiveCheck(at: now) }) else { return nil }
+            return park
+        }
+    }
+
+    // The response can cross the dashboard's five-minute limit in transit.
+    // Retry once per park between directory refreshes, without extending it.
+    func expiredParks(in snapshots: [Int: LiveParkSnapshot], excluding retried: Set<Int>, at now: Date) -> [FloridaPark] {
+        parksToCheck(at: now).filter { park in
+            guard !retried.contains(park.id), let snapshot = snapshots[park.id] else { return false }
+            let fetched = min(snapshot.fetchedAt, snapshot.themeParksWiki?.fetchedAt ?? snapshot.fetchedAt)
+            return now.timeIntervalSince(fetched) >= DashboardFeedHealth.maximumAge
+        }
+    }
 
     func validate(at now: Date) throws {
         guard checkedAt.timeIntervalSince1970 > 0, checkedAt <= now.addingTimeInterval(120),
@@ -118,12 +196,33 @@ struct RideRecordPage: Decodable, Sendable {
         let signedErrorMinutes: Int?
         let outcome: String
     }
+    /// The first issue remains visible even if a later forecast was the first
+    /// one eligible for scoring. Never present it as a current estimate.
+    struct SavedEstimate: Decodable, Sendable {
+        let issuedAt, estimatedAt, windowStart, windowEnd: Date
+
+        func valid(from first: Date?, due: Date?, through last: Date?, until end: Date?, checkedAt: Date) -> Bool {
+            guard let first, let due, let last, first <= due, due <= issuedAt, issuedAt <= checkedAt,
+                  issuedAt <= last.addingTimeInterval(12 * 60), issuedAt <= windowStart,
+                  windowStart < estimatedAt, estimatedAt < windowEnd else { return false }
+            return end.map { issuedAt < $0 } ?? true
+        }
+    }
     struct Interruption: Decodable, Identifiable, Sendable {
         let firstDownAt, lastDownAt: Date
         let startedAt, resolvedAt, firstOpenObservedAt: Date?
         let downReports: Int
         let kind, status, signal: String
+        let forecastDueAt: Date?
+        let firstSavedEstimate: SavedEstimate?
         var id: Date { firstDownAt }
+
+        func firstEstimate(checkedAt: Date) -> SavedEstimate? {
+            let end = [resolvedAt, firstOpenObservedAt].compactMap { $0 }.min()
+            guard let saved = firstSavedEstimate, saved.valid(from: firstDownAt, due: forecastDueAt,
+                through: lastDownAt, until: end, checkedAt: checkedAt) else { return nil }
+            return saved
+        }
 
         var title: String {
             if signal == "HISTORY_DOWN" || signal == "HISTORY_CLOSED" {
@@ -147,7 +246,15 @@ struct RideRecordPage: Decodable, Sendable {
         let verified: Bool
         let source: String
         let earliestScoredForecast: Estimate?
+        let forecastDueAt: Date?
+        let firstSavedEstimate: SavedEstimate?
         var id: Date { reopenedAt }
+
+        func firstEstimate(checkedAt: Date) -> SavedEstimate? {
+            guard let saved = firstSavedEstimate, saved.valid(from: firstDownAt, due: forecastDueAt,
+                through: lastDownAt, until: reopenedAt, checkedAt: checkedAt) else { return nil }
+            return saved
+        }
     }
     struct PlannedReturn: Decodable, Identifiable, Sendable {
         let scheduledReopenAt, providerOperatingAt: Date

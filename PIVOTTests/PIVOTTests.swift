@@ -849,7 +849,8 @@ final class PIVOTTests: XCTestCase {
         XCTAssertNil(transition.nextBaseline?.rides[6038])
     }
 
-    private func openingFixture(id: Int, at: String, source: String = "2026-10-18T09:50:22Z", status: String = "DOWN", hours: Bool = true) throws -> LiveParkSnapshot {
+    private func openingFixture(id: Int, at: String, source: String = "2026-10-18T09:50:22Z", status: String = "DOWN",
+                                hours: Bool = true, sessions: [[String: String]]? = nil, forecastAt: String? = nil) throws -> LiveParkSnapshot {
         let encoder = JSONEncoder(); encoder.dateEncodingStrategy = .iso8601
         let raw = makeSnapshot(sourceOffset: 0, ride: makeRide(id: id, status: .down,
             downSince: Date(timeIntervalSince1970: 1792285211.7), elapsedDownMinutes: 695))
@@ -858,6 +859,19 @@ final class PIVOTTests: XCTestCase {
         var rides = try XCTUnwrap(json["rides"] as? [[String: Any]])
         rides[0]["lastUpdated"] = source; rides[0]["status"] = status; rides[0]["isOpen"] = status == "OPEN"
         rides[0]["themeParksWikiStatus"] = ["entityId":"fixture", "entityName":"fixture", "status": status == "OPEN" ? "OPERATING" : "CLOSED", "sourceUpdatedAt":source, "matchedBy":"id"]
+        if let sessions {
+            var provider = try XCTUnwrap(rides[0]["themeParksWikiStatus"] as? [String: Any])
+            provider["operatingHours"] = sessions
+            provider["status"] = status
+            rides[0]["themeParksWikiStatus"] = provider
+        }
+        if let forecastAt {
+            var estimate = try XCTUnwrap(rides[0]["estimate"] as? [String: Any])
+            estimate["episodeAnchorAt"] = forecastAt
+            estimate["issuedAt"] = forecastAt
+            rides[0]["estimate"] = estimate
+            rides[0]["downSince"] = source
+        }
         json["rides"] = rides
         if hours {
             let calendar = makeParkHours(park: .epcot, date: "2026-10-18")
@@ -882,6 +896,46 @@ final class PIVOTTests: XCTestCase {
             XCTAssertEqual(raw.rides[0].estimate?.episodeAnchorAt, originalAnchor)
             XCTAssertEqual(result.fetchedAt, raw.fetchedAt)
         }
+    }
+
+    func testEPCOTAttractionEarlyEntryKeepsTheLiveForecastThroughRegularOpening() throws {
+        let sessions = [
+            ["type":"OPERATING", "startTime":"2026-12-16T14:00:00Z", "endTime":"2026-12-17T02:00:00Z"],
+            ["type":"Early Entry", "startTime":"2026-12-16T13:30:00Z", "endTime":"2026-12-16T14:00:00Z"],
+        ]
+        for at in ["2026-12-16T13:35:37.458Z", "2026-12-16T14:00:00Z", "2026-12-16T14:06:00Z"] {
+            let raw = try openingFixture(id: 160, at: at, source: "2026-12-16T13:33:16.645Z", hours: false,
+                                         sessions: sessions, forecastAt: "2026-12-16T13:35:37.458Z")
+            let ride = NativeOpeningEligibility.applying(to: raw).rides[0]
+            XCTAssertEqual(ride.status, .down)
+            XCTAssertNotNil(ride.estimate)
+            XCTAssertEqual(ride.estimate?.issuedAt, raw.rides[0].estimate?.issuedAt)
+            XCTAssertEqual(ride.downSince, raw.rides[0].downSince)
+        }
+        let before = try openingFixture(id: 160, at: "2026-12-16T13:35:37Z", source: "2026-12-16T13:29:00Z",
+                                        hours: false, sessions: sessions, forecastAt: "2026-12-16T13:35:37Z")
+        XCTAssertEqual(NativeOpeningEligibility.applying(to: before).rides[0].status, .stale)
+        XCTAssertNil(NativeOpeningEligibility.applying(to: before).rides[0].estimate)
+    }
+
+    func testEPCOTRequiresSpecificHoursAndDoesNotJoinSessionsAcrossBreaks() throws {
+        let at = "2026-12-16T13:35:00Z", source = "2026-12-16T13:31:00Z"
+        let regular = ["type":"OPERATING", "startTime":"2026-12-16T14:00:00Z", "endTime":"2026-12-17T02:00:00Z"]
+        for extra in [
+            ["type":"Unknown", "startTime":"2026-12-16T13:30:00Z", "endTime":"2026-12-16T14:00:00Z"],
+            ["type":"Early Entry", "startTime":"2026-12-16T13:30:00Z"],
+            ["type":"Early Entry", "startTime":"2026-12-16T13:30:00Z", "endTime":"2026-12-16T13:20:00Z"]
+        ] {
+            let raw = try openingFixture(id: 160, at: at, source: source, hours: false,
+                                         sessions: [regular,extra], forecastAt: at)
+            XCTAssertEqual(NativeOpeningEligibility.applying(to: raw).rides[0].status, .scheduled)
+            XCTAssertNil(NativeOpeningEligibility.applying(to: raw).rides[0].estimate)
+        }
+        let early = ["type":"Early Entry","startTime":"2026-12-16T13:30:00Z","endTime":"2026-12-16T13:50:00Z"]
+        let next = try openingFixture(id: 160, at: "2026-12-16T14:03:00Z", source: "2026-12-16T14:01:00Z",
+                                      hours: false, sessions: [early,regular], forecastAt: at)
+        XCTAssertEqual(NativeOpeningEligibility.applying(to: next).rides[0].status, .down)
+        XCTAssertNil(NativeOpeningEligibility.applying(to: next).rides[0].estimate)
     }
 
     func testOpeningBoundaryCannotFabricateOpenOrFreshDowntime() throws {
@@ -1437,10 +1491,59 @@ final class PIVOTTests: XCTestCase {
                 XCTAssertNotNil(result.range, point.name)
                 XCTAssertNotNil(result.estimatedBestPrediction, point.name)
                 XCTAssertTrue(result.isRoughEstimate, point.name)
+                let entry = FloridaRideDirectory.Ride(id: id, name: point.name, confirmedReopenings: 0,
+                    profile: nil, status: "DOWN", reported: true, checkedAt: snapshot.fetchedAt)
+                let live = try XCTUnwrap(FloridaRideDirectory.current(park: park, ride: entry, snapshot: snapshot,
+                                                                      at: snapshot.fetchedAt), point.name)
+                XCTAssertEqual(live.headline, result.bestPredictionLabel, point.name)
+                XCTAssertEqual(live.range, result.range, point.name)
                 tested += 1
             }
         }
         XCTAssertEqual(tested, 198)
+    }
+
+    func testFloridaInterruptionListExpiresReportsAndRetiresReopenings() throws {
+        var snapshot = try reopeningFixture(snapshot: ["parkId": 6])
+        let check = snapshot.fetchedAt
+        let id = snapshot.rides[0].id
+        var entry = FloridaRideDirectory.Ride(id: id, name: "Space Mountain", confirmedReopenings: 0,
+            profile: nil, status: "DOWN", reported: true, checkedAt: check)
+        let directory = FloridaRideDirectory(checkedAt: check, parks: [.init(id: 6, rides: [entry])])
+        let current = [6: snapshot]
+        XCTAssertEqual(directory.parksToCheck(at: check), [.magicKingdom])
+        XCTAssertTrue(directory.expiredParks(in: current, excluding: [], at: check.addingTimeInterval(299)).isEmpty)
+        let stale = check.addingTimeInterval(300)
+        XCTAssertEqual(directory.expiredParks(in: current, excluding: [], at: stale), [.magicKingdom])
+        XCTAssertTrue(directory.expiredParks(in: current, excluding: [6], at: stale).isEmpty)
+        XCTAssertTrue(directory.parksToCheck(at: check.addingTimeInterval(721)).isEmpty)
+        XCTAssertTrue(directory.parksToCheck(at: check.addingTimeInterval(-61)).isEmpty)
+        XCTAssertTrue(FloridaRideDirectory.interruptions(in: directory.matching("epcot", preferred: nil),
+                                                        snapshots: current, at: check).isEmpty)
+        func row(_ park: FloridaPark = .magicKingdom, at time: Date? = nil) -> FloridaRideDirectory.Current? {
+            FloridaRideDirectory.current(park: park, ride: entry, snapshot: snapshot, at: time ?? check)
+        }
+        XCTAssertNil(row(.epcot)?.range)
+        XCTAssertNil(row(at: stale)?.range)
+        entry.checkedAt = check.addingTimeInterval(1)
+        XCTAssertNil(row()?.range)
+        entry.checkedAt = check
+        entry.notice = .init(lastNoticeAt: check)
+        XCTAssertNil(row())
+        entry.notice = nil
+        entry.confirmedAfterCheckAt = check
+        XCTAssertNil(row())
+        entry.confirmedAfterCheckAt = nil
+        entry.reported = false
+        XCTAssertNil(row())
+        entry.reported = true
+        snapshot.rides = [makeRide(id: id, status: .open, reopenPending: true)]
+        XCTAssertEqual(row()?.headline, "Checking the return")
+        XCTAssertNil(row()?.range)
+        snapshot.rides = [makeRide(id: id, status: .open)]
+        XCTAssertNil(row())
+        snapshot.rides = [makeRide(id: id, status: .scheduled)]
+        XCTAssertNil(row())
     }
 
     func testFloridaFeedAdditionsMatchTheRightParkAndRideAtBothGatesAndOnTheMap() throws {

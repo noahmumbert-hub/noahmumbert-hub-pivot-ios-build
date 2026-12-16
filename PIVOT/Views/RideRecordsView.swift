@@ -1,4 +1,5 @@
 import SwiftUI
+import Combine
 
 struct FloridaRideDirectoryView: View {
     private struct Selection: Identifiable {
@@ -7,7 +8,10 @@ struct FloridaRideDirectoryView: View {
         var id: String { "\(park.id)-\(ride.id)" }
     }
     let preferred: FloridaPark?
+    @Environment(\.scenePhase) private var scenePhase
     @State private var directory: FloridaRideDirectory?
+    @State private var snapshots = [Int: LiveParkSnapshot]()
+    @State private var now = Date()
     @State private var search = ""
     @State private var selected: Selection?
     @State private var loading = false
@@ -16,14 +20,14 @@ struct FloridaRideDirectoryView: View {
     var body: some View {
         List {
             Section {
-                Text("Typical downtime starts with the first report of an unexpected delay. Tap a ride to see its closure log.")
+                Text("Live estimates use Eastern time. Tap a ride to see its closure log and typical downtime.")
                     .font(.subheadline).fixedSize(horizontal: false, vertical: true)
-                if let live = URL(string: "https://pivot-reopen-radar.akpotato.chatgpt.site/reopenings") {
-                    Link("Check live reopening times across Florida", destination: live)
+                if let log = URL(string: "https://pivot-reopen-radar.akpotato.chatgpt.site/reopenings/log") {
+                    Link("Daily Florida closure log", destination: log)
                 }
             } footer: {
                 if let directory {
-                    Text("Records checked \(directory.checkedAt.formatted(date: .abbreviated, time: .shortened)) · Device time")
+                    Text("Records checked \(ParkTimeFormatter.time(directory.checkedAt, timeZone: FloridaPark.epcot.timeZone)) ET")
                 }
             }
             if failed {
@@ -34,6 +38,21 @@ struct FloridaRideDirectoryView: View {
             }
             if let directory {
                 let groups = directory.matching(search, preferred: preferred)
+                let current = failed ? [] : FloridaRideDirectory.interruptions(in: groups, snapshots: snapshots, at: now)
+                if !current.isEmpty {
+                    Section("Current interruptions · \(current.count)") {
+                        ForEach(current) { item in
+                            Button {
+                                selected = Selection(park: item.park, ride: item.ride)
+                            } label: {
+                                interruptionRow(item)
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(item.spokenLabel)
+                            .accessibilityIdentifier("current-interruption-\(item.id)")
+                        }
+                    }
+                }
                 if groups.isEmpty {
                     Text("No matching Florida rides. Try a different ride or park name.")
                 }
@@ -50,6 +69,16 @@ struct FloridaRideDirectoryView: View {
                         }
                     }
                 }
+                Section {
+                    if let live = URL(string: "https://pivot-reopen-radar.akpotato.chatgpt.site/reopenings") {
+                        Link("Florida profiles and prediction accuracy", destination: live)
+                    }
+                    if let timer = URL(string: "https://pivot-reopen-radar.akpotato.chatgpt.site/reopenings/timer") {
+                        Link("Time a delay in your browser", destination: timer)
+                    }
+                } footer: {
+                    Text("Powered by ThemeParks.wiki. A ride without a recent report may be missing from current interruptions.")
+                }
             } else if loading {
                 ProgressView("Loading ride profiles…")
             }
@@ -57,11 +86,48 @@ struct FloridaRideDirectoryView: View {
         .navigationTitle("Florida ride profiles").navigationBarTitleDisplayMode(.inline)
         .scrollContentBackground(.hidden).background(Color.pivotBackground)
         .searchable(text: $search, prompt: "Ride or park")
-        .task { if directory == nil { await load() } }
+        .task(id: scenePhase == .active && selected == nil) {
+            guard scenePhase == .active, selected == nil else { return }
+            now = Date()
+            while !Task.isCancelled {
+                await load()
+                let refresh = Date().addingTimeInterval(60)
+                var retried = Set<Int>()
+                while !Task.isCancelled && Date() < refresh {
+                    do { try await Task.sleep(for: .seconds(5)) } catch { return }
+                    guard !loading, !failed, let directory else { continue }
+                    let parks = directory.expiredParks(in: snapshots, excluding: retried, at: Date())
+                    guard !parks.isEmpty else { continue }
+                    retried.formUnion(parks.map(\.id))
+                    await refreshExpired(parks)
+                }
+            }
+        }
+        .onReceive(Timer.publish(every: 5, on: .main, in: .common).autoconnect()) { tick in
+            if scenePhase == .active && selected == nil { now = tick }
+        }
         .refreshable { await load() }
         .sheet(item: $selected) { item in
             RideRecordsView(park: item.park, rideID: item.ride.id, name: item.ride.name, showingReturns: true)
         }
+    }
+
+    private func interruptionRow(_ item: FloridaRideDirectory.Current) -> some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 5) {
+                Text(item.park.name).font(.caption).foregroundStyle(.secondary)
+                Text(item.ride.name).font(.headline)
+                Text(item.headline).font(.subheadline.weight(.semibold))
+                if let range = item.range {
+                    Text("\(range) ET").font(.subheadline)
+                }
+                Text(item.detail).font(.caption).foregroundStyle(.secondary)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+            Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary).accessibilityHidden(true)
+        }
+        .frame(minHeight: 44).contentShape(Rectangle())
     }
 
     private func row(_ ride: FloridaRideDirectory.Ride, park: FloridaPark, checkedAt: Date) -> some View {
@@ -77,12 +143,24 @@ struct FloridaRideDirectoryView: View {
                 }
                 let count = ride.confirmedReopenings
                 Text("\(count) confirmed \(count == 1 ? "return" : "returns")").font(.caption)
+                if ride.reported == false, ride.status != "BOUNDARY" {
+                    Text("No current reading").font(.caption).foregroundStyle(.secondary)
+                }
             }
             .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
             Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary).accessibilityHidden(true)
         }
         .frame(minHeight: 44).contentShape(Rectangle())
+    }
+
+    @MainActor private func refreshExpired(_ parks: [FloridaPark]) async {
+        loading = true
+        defer { loading = false }
+        let results = await PivotAPIClient.shared.interruptionSnapshots(for: parks)
+        guard !Task.isCancelled else { return }
+        now = Date()
+        for park in parks { snapshots[park.id] = results[park.id] }
     }
 
     @MainActor private func load() async {
@@ -92,10 +170,18 @@ struct FloridaRideDirectoryView: View {
         do {
             let updated = try await PivotAPIClient.shared.floridaRideDirectory()
             try Task.checkCancellation()
+            now = Date()
             directory = updated
             failed = false
+            let results = await PivotAPIClient.shared.interruptionSnapshots(for: updated.parksToCheck(at: now))
+            try Task.checkCancellation()
+            now = Date()
+            snapshots = results
         } catch {
-            if !Task.isCancelled { failed = true }
+            if !Task.isCancelled {
+                snapshots = [:]
+                failed = true
+            }
         }
     }
 }
@@ -298,6 +384,14 @@ struct RideRecordsView: View {
         }
     }
 
+    private func originalEstimate(_ saved: RideRecordPage.SavedEstimate) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text("First estimate · \(ParkTimeFormatter.time(saved.estimatedAt, timeZone: park.timeZone))")
+                .font(.subheadline)
+            Text("Saved \(stamp(saved.issuedAt)) · Unscored").font(.caption).foregroundStyle(.secondary)
+        }.accessibilityIdentifier("original-unscored-estimate")
+    }
+
     @ViewBuilder
     private var openingList: some View {
         if let profile {
@@ -313,6 +407,9 @@ struct RideRecordsView: View {
                             .font(.caption).foregroundStyle(.secondary)
                         if let open = item.firstOpenObservedAt {
                             Text("First open report \(stamp(open))").font(.caption)
+                        }
+                        if let checkedAt, let saved = item.firstEstimate(checkedAt: checkedAt) {
+                            originalEstimate(saved)
                         }
                     }.fixedSize(horizontal: false, vertical: true)
                 }
@@ -348,6 +445,10 @@ struct RideRecordsView: View {
                             event.source == "OBSERVATION" ? "First observed open" : "Recorded return")
                         .font(.subheadline).foregroundStyle(.secondary)
                     Text("Confirmed \(stamp(event.confirmedAt))").font(.caption).foregroundStyle(.secondary)
+                    if let checkedAt, let saved = event.firstEstimate(checkedAt: checkedAt),
+                       saved.issuedAt != event.earliestScoredForecast?.issuedAt {
+                        originalEstimate(saved)
+                    }
                     if let estimate = event.earliestScoredForecast {
                         let start = ParkTimeFormatter.time(estimate.windowStart, timeZone: park.timeZone)
                         let end = ParkTimeFormatter.time(estimate.windowEnd, timeZone: park.timeZone)

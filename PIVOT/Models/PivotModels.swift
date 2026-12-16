@@ -1099,6 +1099,33 @@ enum NativeOpeningEligibility {
     private static let regularOnly: Set<Int> = [155, 156, 466]
     private static let earlyRides: Set<Int> = [159, 10916, 158, 160, 16467, 153, 2679, 10914]
 
+    // Only hours published for this attraction establish early admission.
+    // Keep a delay across adjacent sessions, never across a break in service.
+    private static func publishedSession(_ hours: [ProviderAttractionHours], at now: Date)
+        -> (start: Date, end: Date)? {
+        let valid = hours.filter { period in
+            guard let end = period.endTime, end > period.startTime else { return false }
+            switch period.type?.trimmingCharacters(in: .whitespacesAndNewlines).uppercased() {
+            case "OPERATING", "EARLY ENTRY", "EXTENDED EVENING", "SPECIAL TICKETED EVENT": return true
+            default: return false
+            }
+        }.sorted { $0.startTime < $1.startTime }
+        var session: (start: Date, end: Date)?
+        for period in valid {
+            guard let end = period.endTime else { continue }
+            if let current = session {
+                if period.startTime <= current.end {
+                    session = (current.start, max(current.end, end))
+                    continue
+                }
+                if current.end > now { break }
+            }
+            session = (period.startTime, end)
+        }
+        guard let session, session.end > now, session.start.timeIntervalSince(now) <= 36 * 3600 else { return nil }
+        return session
+    }
+
     static func applying(to raw: LiveParkSnapshot) -> LiveParkSnapshot {
         guard raw.parkId == 5, raw.fetchedAt >= reviewedStart else { return raw }
         var result = raw
@@ -1115,17 +1142,14 @@ enum NativeOpeningEligibility {
                 opening = regularOpening; closing = regularClosing
                 scheduled = now < regularOpening || now >= regularClosing
                 label = now < regularOpening ? "Opens at 9:00 AM" : "Closed for the scheduled day"
-            } else if let period = original.themeParksWikiStatus?.operatingHours?
-                .filter({ $0.type == "OPERATING" && $0.endTime != nil && $0.endTime! > $0.startTime })
-                .sorted(by: { $0.startTime < $1.startTime })
-                .first(where: { ($0.startTime <= now && now < $0.endTime!) || ($0.startTime > now && $0.startTime.timeIntervalSince(now) <= 36 * 3600) }) {
-                opening = period.startTime; closing = period.endTime
-                scheduled = now < period.startTime
+            } else if let period = publishedSession(original.themeParksWikiStatus?.operatingHours ?? [], at: now) {
+                opening = period.start; closing = period.end
+                scheduled = now < period.start
                 let formatter = DateFormatter()
                 formatter.timeZone = TimeZone(identifier: "America/New_York")
                 formatter.locale = Locale(identifier: "en_US_POSIX")
                 formatter.dateFormat = "h:mm a"
-                label = "Opens at \(formatter.string(from: period.startTime))"
+                label = "Opens at \(formatter.string(from: period.start))"
             } else if let hours = raw.parkHours, !hours.stale, let regular = hours.regular,
                       regular.closingTime > regular.openingTime {
                 opening = regular.openingTime; closing = regular.closingTime

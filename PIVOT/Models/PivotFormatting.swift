@@ -553,7 +553,7 @@ struct ReopeningGuidance: Equatable, Sendable {
         guard decision.showBestGuess || passed else { return uncertain("Waiting for an updated prediction.") }
         let first = estimate.closureSignal != "confirmed"
         let rough = first || estimate.startQuality != "observed" || profile.source != "RIDE"
-        var detail = first ? "First report. " : estimate.startQuality == "unknown" ? "Start time unknown. " : ""
+        var detail = first ? "First report. " : estimate.startQuality == "unknown" ? "Exact start unconfirmed. " : ""
         detail += profile.basis
         if estimate.displayEnd < estimate.windowEnd { detail += " Range ends at closing." }
         if passed { detail += " Waiting for a new ride update." }

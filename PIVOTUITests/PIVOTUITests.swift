@@ -944,6 +944,30 @@ final class PIVOTUITests: XCTestCase {
         app.terminate()
     }
 
+    func testFloridaListShowsALiveEstimateFromAnotherPark() {
+        let app = rootFixture(["--reference-ui-park=6", "--saved-records-ui-test", "--directory-live-ui-test",
+                               "--reopening-ui-test", "--reopening-pooled"])
+        defer { app.terminate() }
+        app.tabBars.buttons["More"].tap()
+        let directory = app.buttons["florida-ride-directory"].firstMatch
+        reveal(directory, in: app)
+        directory.tap()
+        let live = app.buttons["current-interruption-5-159"].firstMatch
+        XCTAssertTrue(live.waitForExistence(timeout: 8))
+        let ready = NSPredicate(format: "label CONTAINS %@ AND label CONTAINS %@", "Rough estimate", "ET")
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: ready, object: live)], timeout: 8), .completed)
+        XCTAssertTrue(live.label.contains("Spaceship Earth"), live.label)
+        XCTAssertTrue(live.label.contains("4 other Florida rides"), live.label)
+        reveal(live, in: app)
+        screenshot("Florida interruptions with estimates from another park", app: app)
+        live.tap()
+        XCTAssertTrue(app.navigationBars["Ride records"].waitForExistence(timeout: 8))
+        app.buttons["Done"].firstMatch.tap()
+        XCTAssertTrue(live.waitForExistence(timeout: 5))
+        app.tabBars.buttons["Waits"].tap()
+        XCTAssertTrue(app.buttons["Change park. Current park: Magic Kingdom Park"].waitForExistence(timeout: 8))
+    }
+
     func testArchivedWaitsAndConfirmedReopeningsOpenWithoutDeviceHistory() {
         let app = observedHistoryFixture(["--shared-wait-history", "--saved-records-ui-test"])
         let records = app.buttons["ride-saved-records"].firstMatch
@@ -4440,7 +4464,7 @@ final class PIVOTUITests: XCTestCase {
         app.tabBars.buttons["More"].tap()
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Settings'")).firstMatch.tap()
         XCTAssertEqual(app.buttons["accent-purple"].value as? String, "Selected")
-        let version = app.staticTexts["PIVOT 1.20.0"]
+        let version = app.staticTexts["PIVOT 1.20.1"]
         reveal(version, in: app)
         XCTAssertTrue(version.exists)
         let build = app.staticTexts["PIVOT build number"]

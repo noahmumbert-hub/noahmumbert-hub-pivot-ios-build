@@ -68,6 +68,27 @@ final class NativeWaitForecastTests: XCTestCase {
         try withGap.validate(parkID: 5, rideID: 10916, now: check)
         XCTAssertEqual(withGap.interruptions?.first?.title, "Updates stopped")
         XCTAssertEqual(withGap.reopenings.count, 1)
+        XCTAssertNil(withGap.interruptions?.first?.firstEstimate(checkedAt: check))
+        var recorded = interruption
+        recorded["forecastDueAt"] = "2026-10-13T17:00:00Z"
+        recorded["firstSavedEstimate"] = ["issuedAt": "2026-10-13T17:00:25Z",
+            "windowStart": "2026-10-13T17:00:25Z", "estimatedAt": "2026-10-13T17:30:25Z",
+            "windowEnd": "2026-10-13T18:20:25Z"]
+        func initial(_ record: [String: Any]) throws -> RideRecordPage.SavedEstimate? {
+            let item = try decoder.decode(RideRecordPage.Interruption.self, from: JSONSerialization.data(withJSONObject: record))
+            return item.firstEstimate(checkedAt: check)
+        }
+        XCTAssertEqual(try initial(recorded)?.estimatedAt, date("2026-10-13T17:30:25Z"))
+        recorded["firstOpenObservedAt"] = "2026-10-13T17:00:20Z"
+        XCTAssertNil(try initial(recorded))
+        recorded["firstOpenObservedAt"] = NSNull()
+        recorded["forecastDueAt"] = "2026-10-13T17:01:00Z"
+        XCTAssertNil(try initial(recorded))
+        recorded["forecastDueAt"] = "2026-10-13T17:00:00Z"
+        recorded["firstSavedEstimate"] = ["issuedAt": "2026-10-13T17:00:25Z",
+            "windowStart": "2026-10-13T17:00:25Z", "estimatedAt": "2026-10-13T18:20:25Z",
+            "windowEnd": "2026-10-13T18:20:25Z"]
+        XCTAssertNil(try initial(recorded))
         var earlier = interruption
         earlier["signal"] = "HISTORY_CLOSED"
         payload["interruptions"] = [earlier]

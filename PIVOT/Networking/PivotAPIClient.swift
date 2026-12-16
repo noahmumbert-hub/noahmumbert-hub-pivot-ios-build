@@ -168,6 +168,13 @@ actor PivotAPIClient {
 
     func floridaRideDirectory() async throws -> FloridaRideDirectory {
 #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("--directory-live-ui-test") {
+            let now = Date()
+            return FloridaRideDirectory(checkedAt: now, parks: [
+                .init(id: 5, rides: [.init(id: 159, name: "Spaceship Earth", confirmedReopenings: 0,
+                                           profile: nil, status: "DOWN", reported: true, checkedAt: now)])
+            ])
+        }
         if ProcessInfo.processInfo.arguments.contains("--saved-records-ui-test") {
             return FloridaRideDirectory(checkedAt: Date(), parks: [
                 .init(id: 5, rides: [.init(id: 10916, name: "Guardians of the Galaxy: Cosmic Rewind",
@@ -179,6 +186,31 @@ actor PivotAPIClient {
         let directory = try Self.makeDecoder().decode(FloridaRideDirectory.self, from: data)
         try directory.validate(at: Date())
         return directory
+    }
+
+    // Keep these reads independent of the selected park and its alert state.
+    // Use at most two simultaneous requests and isolate failures by park.
+    func interruptionSnapshots(for parks: [FloridaPark]) async -> [Int: LiveParkSnapshot] {
+#if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("--directory-live-ui-test") {
+            return [5: ReferenceParkUITestFixture.snapshot(for: .epcot)]
+        }
+#endif
+        return await withTaskGroup(of: LiveParkSnapshot?.self) { group in
+            var queue = parks.makeIterator()
+            var results = [Int: LiveParkSnapshot]()
+            for _ in 0..<2 {
+                guard !Task.isCancelled, let park = queue.next() else { break }
+                group.addTask { try? await self.snapshot(for: park) }
+            }
+            for await result in group {
+                if let result { results[result.parkId] = result }
+                if !Task.isCancelled, let park = queue.next() {
+                    group.addTask { try? await self.snapshot(for: park) }
+                }
+            }
+            return results
+        }
     }
 
     private func recordedData(park: FloridaPark, ride: Int, query: RideRecordRequest) async throws -> Data {

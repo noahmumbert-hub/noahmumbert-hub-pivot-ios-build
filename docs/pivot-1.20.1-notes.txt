@@ -1,0 +1,7 @@
+Open More → Florida ride profiles to see current interruptions across 14 parks in one list. Search 198 rides, check the estimated time and range, then tap a ride to see its closure log. Your selected park and alerts stay the same.
+
+PIVOT now recognizes EPCOT rides with published early entry hours. Their reopening estimates can stay visible as regular hours begin. Estimates are rough when the start is uncertain or comparable rides supply most of the history.
+
+The log keeps the first saved prediction even when a return is still unconfirmed. Check the daily Florida closure log from the same screen.
+
+Update PIVOT in place to keep your favorites, plans and downloaded artwork.
