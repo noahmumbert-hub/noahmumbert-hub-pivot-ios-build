@@ -4,17 +4,17 @@ In SideStore, open Sources, tap **+** and add this URL.
 
 https://raw.githubusercontent.com/noahmumbert-hub/noahmumbert-hub-pivot-ios-build/ipa-builds/source.json
 
-**1.20.0 / build 100.474.1**, iOS 17.0+.
+**1.20.1 / build 100.475.1**, iOS 17.0+.
 
-Florida rides now show a reopening estimate and a range during unscheduled delays. PIVOT labels rough estimates when a ride has little history or a delay lasts longer than earlier closures. Fresh reports can update the estimate.
+Open More → Florida ride profiles to see current interruptions across 14 parks in one list. Search 198 rides, check the estimated time and range, then tap a ride to see its closure log. Your selected park and alerts stay the same.
 
-Open More → Florida ride profiles to search 198 rides across 14 parks. Tap a ride to see typical downtime, interruptions with no confirmed return and how the first prediction compared with the actual reopening. Maintenance notices and weather holds follow separate timelines.
+PIVOT now recognizes EPCOT rides with published early entry hours. Their reopening estimates can stay visible as regular hours begin. Estimates are rough when the start is uncertain or comparable rides supply most of the history.
 
-Find LEGOLAND Florida, Peppa Pig Theme Park Florida, Disney’s Blizzard Beach and Disney’s Typhoon Lagoon in the park picker. Seasonal rides keep their profiles when live status is unavailable.
+The log keeps the first saved prediction even when a return is still unconfirmed. Check the daily Florida closure log from the same screen.
 
 Update PIVOT in place to keep your favorites, plans and downloaded artwork.
 
-SHA-256 `6be9e6c0f9a28bdc1e56647fe78254de80505a85761229bbe01f31acccc0b800`. [Tested build](https://github.com/noahmumbert-hub/noahmumbert-hub-pivot-ios-build/actions/runs/49710161933).
+SHA-256 `2a39de646fed3ed7dc3d7c0aa31105845c26a35550fff7dfb966a63cb8a48ddb`. [Tested build](https://github.com/noahmumbert-hub/noahmumbert-hub-pivot-ios-build/actions/runs/49812217769).
 The unsigned IPA preserves `com.noahmumbert.PIVOT` and its Live Activity extension.
 Install as an update using the same signing identity. Keep the existing app installed to retain saved data.
 Native unit and simulator UI tests passed for this build. Physical SideStore installation remains untested.

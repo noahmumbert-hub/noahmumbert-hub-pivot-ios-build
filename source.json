@@ -7,7 +7,7 @@
   "localizedDescription": "PIVOT updates for SideStore. Uses the existing PIVOT app identity.",
   "website": "https://github.com/noahmumbert-hub/noahmumbert-hub-pivot-ios-build",
   "websiteURL": "https://github.com/noahmumbert-hub/noahmumbert-hub-pivot-ios-build",
-  "iconURL": "https://raw.githubusercontent.com/noahmumbert-hub/noahmumbert-hub-pivot-ios-build/6ca0643ecafd7438c9aca6356ea53dbdae12b730/icon.png",
+  "iconURL": "https://raw.githubusercontent.com/noahmumbert-hub/noahmumbert-hub-pivot-ios-build/40aeda425278c081401ee14c3bfef451eddcdc4c/icon.png",
   "tintColor": "78E3BF",
   "apps": [
     {
@@ -16,14 +16,23 @@
       "developerName": "Noah Mumbert",
       "subtitle": "Theme park companion",
       "localizedDescription": "Park wait times, ride status, weather observations, planning, shows and Live Activities.",
-      "iconURL": "https://raw.githubusercontent.com/noahmumbert-hub/noahmumbert-hub-pivot-ios-build/6ca0643ecafd7438c9aca6356ea53dbdae12b730/icon.png",
+      "iconURL": "https://raw.githubusercontent.com/noahmumbert-hub/noahmumbert-hub-pivot-ios-build/40aeda425278c081401ee14c3bfef451eddcdc4c/icon.png",
       "tintColor": "78E3BF",
-      "version": "1.20.0",
-      "versionDate": "2026-12-16T08:34:20Z",
-      "versionDescription": "Florida rides now show a reopening estimate and a range during unscheduled delays. PIVOT labels rough estimates when a ride has little history or a delay lasts longer than earlier closures. Fresh reports can update the estimate.\n\nOpen More → Florida ride profiles to search 198 rides across 14 parks. Tap a ride to see typical downtime, interruptions with no confirmed return and how the first prediction compared with the actual reopening. Maintenance notices and weather holds follow separate timelines.\n\nFind LEGOLAND Florida, Peppa Pig Theme Park Florida, Disney’s Blizzard Beach and Disney’s Typhoon Lagoon in the park picker. Seasonal rides keep their profiles when live status is unavailable.\n\nUpdate PIVOT in place to keep your favorites, plans and downloaded artwork.",
-      "downloadURL": "https://raw.githubusercontent.com/noahmumbert-hub/noahmumbert-hub-pivot-ios-build/6ca0643ecafd7438c9aca6356ea53dbdae12b730/PIVOT-1.20.0-100.474.1.ipa",
-      "size": 10111242,
+      "version": "1.20.1",
+      "versionDate": "2026-12-16T16:33:29Z",
+      "versionDescription": "Open More → Florida ride profiles to see current interruptions across 14 parks in one list. Search 198 rides, check the estimated time and range, then tap a ride to see its closure log. Your selected park and alerts stay the same.\n\nPIVOT now recognizes EPCOT rides with published early entry hours. Their reopening estimates can stay visible as regular hours begin. Estimates are rough when the start is uncertain or comparable rides supply most of the history.\n\nThe log keeps the first saved prediction even when a return is still unconfirmed. Check the daily Florida closure log from the same screen.\n\nUpdate PIVOT in place to keep your favorites, plans and downloaded artwork.",
+      "downloadURL": "https://raw.githubusercontent.com/noahmumbert-hub/noahmumbert-hub-pivot-ios-build/40aeda425278c081401ee14c3bfef451eddcdc4c/PIVOT-1.20.1-100.475.1.ipa",
+      "size": 10146245,
       "versions": [
+        {
+          "version": "1.20.1",
+          "buildVersion": "100.475.1",
+          "date": "2026-12-16T16:33:29Z",
+          "localizedDescription": "Open More → Florida ride profiles to see current interruptions across 14 parks in one list. Search 198 rides, check the estimated time and range, then tap a ride to see its closure log. Your selected park and alerts stay the same.\n\nPIVOT now recognizes EPCOT rides with published early entry hours. Their reopening estimates can stay visible as regular hours begin. Estimates are rough when the start is uncertain or comparable rides supply most of the history.\n\nThe log keeps the first saved prediction even when a return is still unconfirmed. Check the daily Florida closure log from the same screen.\n\nUpdate PIVOT in place to keep your favorites, plans and downloaded artwork.",
+          "downloadURL": "https://raw.githubusercontent.com/noahmumbert-hub/noahmumbert-hub-pivot-ios-build/40aeda425278c081401ee14c3bfef451eddcdc4c/PIVOT-1.20.1-100.475.1.ipa",
+          "size": 10146245,
+          "minOSVersion": "17.0"
+        },
         {
           "version": "1.20.0",
           "buildVersion": "100.474.1",
