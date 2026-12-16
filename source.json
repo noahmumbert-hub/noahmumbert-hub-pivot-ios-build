@@ -7,7 +7,7 @@
   "localizedDescription": "PIVOT updates for SideStore. Uses the existing PIVOT app identity.",
   "website": "https://github.com/noahmumbert-hub/noahmumbert-hub-pivot-ios-build",
   "websiteURL": "https://github.com/noahmumbert-hub/noahmumbert-hub-pivot-ios-build",
-  "iconURL": "https://raw.githubusercontent.com/noahmumbert-hub/noahmumbert-hub-pivot-ios-build/cb69a0a8abcd6ec806c82cf729ab93d1a0136bae/icon.png",
+  "iconURL": "https://raw.githubusercontent.com/noahmumbert-hub/noahmumbert-hub-pivot-ios-build/6ca0643ecafd7438c9aca6356ea53dbdae12b730/icon.png",
   "tintColor": "78E3BF",
   "apps": [
     {
@@ -16,14 +16,23 @@
       "developerName": "Noah Mumbert",
       "subtitle": "Theme park companion",
       "localizedDescription": "Park wait times, ride status, weather observations, planning, shows and Live Activities.",
-      "iconURL": "https://raw.githubusercontent.com/noahmumbert-hub/noahmumbert-hub-pivot-ios-build/cb69a0a8abcd6ec806c82cf729ab93d1a0136bae/icon.png",
+      "iconURL": "https://raw.githubusercontent.com/noahmumbert-hub/noahmumbert-hub-pivot-ios-build/6ca0643ecafd7438c9aca6356ea53dbdae12b730/icon.png",
       "tintColor": "78E3BF",
-      "version": "1.19.4",
-      "versionDate": "2026-12-15T20:32:18Z",
-      "versionDescription": "Down, Reopen Radar and ride details now show how many times the ride has been confirmed open again. The recent waits chart covers the past six hours. A ride can have an empty wait chart and still have a reopening history.\n\nWhen there are too few similar closures or reopening times vary too much, PIVOT explains why it cannot give a reliable time. Temporary downtime and scheduled closures keep their separate labels.\n\nUpdate PIVOT in place to keep your favorites, plans and downloaded artwork.",
-      "downloadURL": "https://raw.githubusercontent.com/noahmumbert-hub/noahmumbert-hub-pivot-ios-build/cb69a0a8abcd6ec806c82cf729ab93d1a0136bae/PIVOT-1.19.4-100.470.1.ipa",
-      "size": 9986184,
+      "version": "1.20.0",
+      "versionDate": "2026-12-16T08:34:20Z",
+      "versionDescription": "Florida rides now show a reopening estimate and a range during unscheduled delays. PIVOT labels rough estimates when a ride has little history or a delay lasts longer than earlier closures. Fresh reports can update the estimate.\n\nOpen More → Florida ride profiles to search 198 rides across 14 parks. Tap a ride to see typical downtime, interruptions with no confirmed return and how the first prediction compared with the actual reopening. Maintenance notices and weather holds follow separate timelines.\n\nFind LEGOLAND Florida, Peppa Pig Theme Park Florida, Disney’s Blizzard Beach and Disney’s Typhoon Lagoon in the park picker. Seasonal rides keep their profiles when live status is unavailable.\n\nUpdate PIVOT in place to keep your favorites, plans and downloaded artwork.",
+      "downloadURL": "https://raw.githubusercontent.com/noahmumbert-hub/noahmumbert-hub-pivot-ios-build/6ca0643ecafd7438c9aca6356ea53dbdae12b730/PIVOT-1.20.0-100.474.1.ipa",
+      "size": 10111242,
       "versions": [
+        {
+          "version": "1.20.0",
+          "buildVersion": "100.474.1",
+          "date": "2026-12-16T08:34:20Z",
+          "localizedDescription": "Florida rides now show a reopening estimate and a range during unscheduled delays. PIVOT labels rough estimates when a ride has little history or a delay lasts longer than earlier closures. Fresh reports can update the estimate.\n\nOpen More → Florida ride profiles to search 198 rides across 14 parks. Tap a ride to see typical downtime, interruptions with no confirmed return and how the first prediction compared with the actual reopening. Maintenance notices and weather holds follow separate timelines.\n\nFind LEGOLAND Florida, Peppa Pig Theme Park Florida, Disney’s Blizzard Beach and Disney’s Typhoon Lagoon in the park picker. Seasonal rides keep their profiles when live status is unavailable.\n\nUpdate PIVOT in place to keep your favorites, plans and downloaded artwork.",
+          "downloadURL": "https://raw.githubusercontent.com/noahmumbert-hub/noahmumbert-hub-pivot-ios-build/6ca0643ecafd7438c9aca6356ea53dbdae12b730/PIVOT-1.20.0-100.474.1.ipa",
+          "size": 10111242,
+          "minOSVersion": "17.0"
+        },
         {
           "version": "1.19.4",
           "buildVersion": "100.470.1",
